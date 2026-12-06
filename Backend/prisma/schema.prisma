@@ -1,0 +1,275 @@
+generator client {
+  provider = "prisma-client-js"
+  output   = "../generated/prisma"
+}
+
+datasource db {
+  provider  = "postgresql"
+}
+
+// ------------------------------------------------------
+// 1. AUTHENTICATION & RBAC
+// ------------------------------------------------------
+
+model User {
+  id            String    @id @default(uuid())
+  email         String    @unique
+  passwordHash  String
+  status        String    @default("PENDING") // PENDING, ACTIVE, SUSPENDED
+  roleId        String
+  role          Role      @relation(fields: [roleId], references: [id])
+  
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  doctorProfile Doctor?
+  employeeProfile Employee?
+  refreshTokens RefreshToken[]
+  auditLogs     AuditLog[]
+}
+
+model Role {
+  id          String   @id @default(uuid())
+  name        String   @unique 
+  description String?
+  users       User[]
+  permissions RolePermission[]
+}
+
+model Permission {
+  id          String   @id @default(uuid())
+  action      String   @unique 
+  description String?
+  roles       RolePermission[]
+}
+
+model RolePermission {
+  roleId       String
+  permissionId String
+  role         Role       @relation(fields: [roleId], references: [id], onDelete: Cascade)
+  permission   Permission @relation(fields: [permissionId], references: [id], onDelete: Cascade)
+
+  @@id([roleId, permissionId])
+}
+
+model RefreshToken {
+  id        String   @id @default(uuid())
+  token     String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  revoked   Boolean  @default(false)
+  createdAt DateTime @default(now())
+}
+
+model AuditLog {
+  id        String   @id @default(uuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  action    String
+  entity    String
+  entityId  String?
+  timestamp DateTime @default(now())
+}
+
+// ------------------------------------------------------
+// 2. CORE ENTITIES
+// ------------------------------------------------------
+
+model Department {
+  id        String   @id @default(uuid())
+  name      String   @unique
+  doctors   Doctor[]
+  employees Employee[]
+}
+
+model Doctor {
+  id           String     @id @default(uuid())
+  userId       String     @unique
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+  specialization String
+  licenseNumber  String   @unique
+  
+  appointments Appointment[]
+  medicalRecords MedicalRecord[]
+}
+
+model Employee {
+  id           String     @id @default(uuid())
+  userId       String     @unique
+  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId String
+  department   Department @relation(fields: [departmentId], references: [id])
+  designation  String
+  
+  attendances Attendance[]
+  leaves      LeaveRecord[]
+}
+
+model Patient {
+  id            String    @id @default(uuid())
+  firstName     String
+  lastName      String
+  dateOfBirth   DateTime
+  gender        String
+  phone         String
+  address       String?
+  createdAt     DateTime  @default(now())
+  
+  appointments  Appointment[]
+  admissions    Admission[]
+  documents     PatientDocument[]
+  invoices      Invoice[]
+  medicalRecords MedicalRecord[]
+}
+
+model PatientDocument {
+  id        String   @id @default(uuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id], onDelete: Cascade)
+  fileName  String
+  fileType  String
+  fileData  Bytes    // Stores files directly in Postgres
+  uploadedAt DateTime @default(now())
+}
+
+// ------------------------------------------------------
+// 3. OPERATIONS
+// ------------------------------------------------------
+
+model Appointment {
+  id        String   @id @default(uuid())
+  patientId String
+  patient   Patient  @relation(fields: [patientId], references: [id])
+  doctorId  String
+  doctor    Doctor   @relation(fields: [doctorId], references: [id])
+  dateTime  DateTime
+  status    String   @default("SCHEDULED") 
+  reason    String?
+  createdAt DateTime @default(now())
+}
+
+model Admission {
+  id            String   @id @default(uuid())
+  patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id])
+  roomNumber    String
+  admissionDate DateTime @default(now())
+  dischargeDate DateTime?
+  status        String   @default("ADMITTED") 
+}
+
+model MedicalRecord {
+  id          String   @id @default(uuid())
+  patientId   String
+  patient     Patient  @relation(fields: [patientId], references: [id])
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id])
+  diagnosis   String
+  treatment   String?
+  createdAt   DateTime @default(now())
+  
+  prescriptions Prescription[]
+}
+
+// ------------------------------------------------------
+// 4. SERVICES
+// ------------------------------------------------------
+
+model LabTest {
+  id          String   @id @default(uuid())
+  patientId   String
+  doctorId    String   
+  testName    String
+  status      String   @default("REQUESTED") 
+  resultData  String?  
+  createdAt   DateTime @default(now())
+}
+
+model Medicine {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  stockQuantity Int      @default(0)
+  price         Decimal  @db.Decimal(10, 2)
+  expiryDate    DateTime
+  
+  prescriptionItems PrescriptionItem[]
+}
+
+model Prescription {
+  id              String   @id @default(uuid())
+  medicalRecordId String
+  medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id])
+  status          String   @default("PENDING") 
+  
+  items PrescriptionItem[]
+}
+
+model PrescriptionItem {
+  id             String   @id @default(uuid())
+  prescriptionId String
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
+  medicineId     String
+  medicine       Medicine @relation(fields: [medicineId], references: [id])
+  quantity       Int
+  dosage         String
+}
+
+// ------------------------------------------------------
+// 5. FINANCE
+// ------------------------------------------------------
+
+model Invoice {
+  id            String   @id @default(uuid())
+  patientId     String
+  patient       Patient  @relation(fields: [patientId], references: [id])
+  totalAmount   Decimal  @db.Decimal(10, 2)
+  status        String   @default("UNPAID") 
+  createdAt     DateTime @default(now())
+  
+  items         InvoiceItem[]
+  payments      Payment[]
+}
+
+model InvoiceItem {
+  id          String   @id @default(uuid())
+  invoiceId   String
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
+  description String   
+  amount      Decimal  @db.Decimal(10, 2)
+}
+
+model Payment {
+  id            String   @id @default(uuid())
+  invoiceId     String
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id])
+  amount        Decimal  @db.Decimal(10, 2)
+  paymentMethod String   
+  paidAt        DateTime @default(now())
+}
+
+// ------------------------------------------------------
+// 6. STAFF MANAGEMENT
+// ------------------------------------------------------
+
+model Attendance {
+  id         String   @id @default(uuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  date       DateTime
+  clockIn    DateTime
+  clockOut   DateTime?
+  status     String   @default("PRESENT") 
+}
+
+model LeaveRecord {
+  id         String   @id @default(uuid())
+  employeeId String
+  employee   Employee @relation(fields: [employeeId], references: [id])
+  startDate  DateTime
+  endDate    DateTime
+  reason     String
+  status     String   @default("PENDING") 
+}
