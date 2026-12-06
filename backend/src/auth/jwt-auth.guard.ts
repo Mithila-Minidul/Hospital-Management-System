@@ -5,15 +5,19 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { PrismaService } from '../prisma/prisma.service';
 
 @Injectable()
 export class JwtAuthGuard implements CanActivate {
-  constructor(private readonly jwt: JwtService) {}
+  constructor(
+    private readonly jwt: JwtService,
+    private readonly prisma: PrismaService,
+  ) {}
 
   async canActivate(context: ExecutionContext) {
     const request = context.switchToHttp().getRequest<{
       headers: { authorization?: string };
-      user?: unknown;
+      user?: { id: string; email: string; role: string; status: string };
     }>();
 
     const [type, token] = (request.headers.authorization ?? '').split(' ');
@@ -21,11 +25,32 @@ export class JwtAuthGuard implements CanActivate {
       throw new UnauthorizedException('Missing bearer token');
     }
 
+    let payload: { sub?: string };
     try {
-      request.user = await this.jwt.verifyAsync(token);
+      payload = await this.jwt.verifyAsync<{ sub?: string }>(token);
     } catch {
       throw new UnauthorizedException('Invalid or expired token');
     }
+
+    if (!payload?.sub) {
+      throw new UnauthorizedException('Invalid token payload');
+    }
+
+    const user = await this.prisma.user.findUnique({
+      where: { id: payload.sub },
+      include: { role: true },
+    });
+
+    if (!user || user.status !== 'ACTIVE') {
+      throw new UnauthorizedException('Account is not active');
+    }
+
+    request.user = {
+      id: user.id,
+      email: user.email,
+      role: user.role.name,
+      status: user.status,
+    };
 
     return true;
   }

@@ -1,14 +1,4 @@
-import { IsEmail, IsIn, IsString, MinLength } from 'class-validator';
-
-export const ROLES = [
-  'ADMIN',
-  'DOCTOR',
-  'NURSE',
-  'RECEPTIONIST',
-  'LAB',
-  'PHARMACIST',
-  'ACCOUNTANT',
-] as const;
+import { IsEmail, IsString, MinLength } from 'class-validator';
 
 export class RegisterDto {
   @IsEmail()
@@ -17,7 +7,4 @@ export class RegisterDto {
   @IsString()
   @MinLength(8)
   password: string;
-
-  @IsIn([...ROLES])
-  role: (typeof ROLES)[number];
 }
