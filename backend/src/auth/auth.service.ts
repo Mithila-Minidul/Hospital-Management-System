@@ -1,4 +1,10 @@
-import { ConflictException, Injectable, UnauthorizedException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  Injectable,
+  InternalServerErrorException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { PrismaService } from '../prisma/prisma.service';
@@ -13,34 +19,54 @@ export class AuthService {
   ) {}
 
   async register(dto: RegisterDto) {
-    const email = dto.email.toLowerCase();
+    const email = dto.email.trim().toLowerCase();
 
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
       throw new ConflictException('Email is already registered');
     }
 
-    const role = await this.prisma.role.findUnique({ where: { name: dto.role } });
-    if (!role) {
-      throw new ConflictException(`Role ${dto.role} is not seeded in the database`);
+    const unassignedRole = await this.prisma.role.findUnique({
+      where: { name: 'UNASSIGNED' },
+    });
+
+    if (!unassignedRole) {
+      throw new InternalServerErrorException(
+        'UNASSIGNED role is missing from the database',
+      );
     }
 
     const user = await this.prisma.user.create({
       data: {
         email,
-        passwordHash: await argon2.hash(dto.password),
-        roleId: role.id,
-        status: 'ACTIVE',
+        passwordHash: await argon2.hash(dto.password, {
+          type: argon2.argon2id,
+        }),
+        roleId: unassignedRole.id,
+        status: 'PENDING',
       },
-      include: { role: true },
     });
 
-    return this.issueToken(user);
+    await this.prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: 'USER_REGISTERED',
+        entity: 'User',
+        entityId: user.id,
+      },
+    });
+
+    return {
+      id: user.id,
+      email: user.email,
+      status: user.status,
+      message: 'Account created. Wait for admin approval before signing in.',
+    };
   }
 
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({
-      where: { email: dto.email.toLowerCase() },
+      where: { email: dto.email.trim().toLowerCase() },
       include: { role: true },
     });
 
@@ -48,9 +74,22 @@ export class AuthService {
       throw new UnauthorizedException('Invalid email or password');
     }
 
-    if (user.status === 'SUSPENDED') {
-      throw new UnauthorizedException('Account is suspended');
+    if (user.status === 'PENDING') {
+      throw new ForbiddenException('Account awaiting admin approval');
     }
+
+    if (user.status !== 'ACTIVE') {
+      throw new ForbiddenException('Account is not active');
+    }
+
+    await this.prisma.auditLog.create({
+      data: {
+        userId: user.id,
+        action: 'USER_LOGIN',
+        entity: 'User',
+        entityId: user.id,
+      },
+    });
 
     return this.issueToken(user);
   }
