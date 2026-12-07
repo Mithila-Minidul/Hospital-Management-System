@@ -6,6 +6,7 @@ import { AuthController } from './auth.controller';
 import { AuthService } from './auth.service';
 import { JwtAuthGuard } from './jwt-auth.guard';
 import { PermissionsGuard } from './permissions.guard';
+import { ACCESS_TOKEN_TTL } from './auth.constants';
 
 @Module({
   imports: [
@@ -16,7 +17,7 @@ import { PermissionsGuard } from './permissions.guard';
         if (!secret) {
           throw new Error('JWT_ACCESS_SECRET is missing from backend/.env');
         }
-        return { secret, signOptions: { expiresIn: '1d' } };
+        return { secret, signOptions: { expiresIn: ACCESS_TOKEN_TTL } };
       },
     }),
   ],
