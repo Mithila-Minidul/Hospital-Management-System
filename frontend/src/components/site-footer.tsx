@@ -1,4 +1,14 @@
-export function SiteFooter() {
+import { cacheLife } from "next/cache";
+
+async function getCurrentYear() {
+  "use cache";
+  cacheLife("max");
+  return new Date().getFullYear();
+}
+
+export async function SiteFooter() {
+  const year = await getCurrentYear();
+
   return (
     <footer id="contact" className="border-t border-slate-200 bg-slate-900 text-slate-300">
       <div className="mx-auto grid max-w-6xl gap-8 px-4 py-12 sm:px-6 md:grid-cols-3 lg:px-8">
@@ -27,7 +37,7 @@ export function SiteFooter() {
       </div>
 
       <div className="border-t border-slate-800 py-5 text-center text-xs text-slate-500">
-        © {new Date().getFullYear()} MediCore Hospital. All rights reserved.
+        © {year} MediCore Hospital. All rights reserved.
       </div>
     </footer>
   );

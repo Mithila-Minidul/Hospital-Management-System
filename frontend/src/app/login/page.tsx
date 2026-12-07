@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -14,6 +14,14 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
+
+  const [notice, setNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("timeout") === "1") {
+      setNotice("You were signed out after 30 minutes of inactivity.");
+    }
+  }, []);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -42,6 +50,14 @@ export default function LoginPage() {
         <p className="mt-2 text-sm leading-6 text-slate-600">
           Use the email and password you registered with.
         </p>
+                {notice ? (
+          <p
+            role="status"
+            className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+          >
+            {notice}
+          </p>
+        ) : null}
 
         <form onSubmit={handleSubmit} className="mt-6 space-y-4">
           <div>

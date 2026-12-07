@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   ConflictException,
   ForbiddenException,
   Injectable,
@@ -213,7 +214,7 @@ export class AuthService {
     const valid = await argon2.verify(user.passwordHash, dto.currentPassword);
 
     if (!valid) {
-      throw new UnauthorizedException('Current password is incorrect');
+      throw new BadRequestException('Current password is incorrect');
     }
 
     const passwordHash = await argon2.hash(dto.newPassword, {

@@ -1,3 +1,5 @@
+import { clearToken, getToken, saveToken } from "./auth";
+
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 
 export type AuthUser = {
@@ -5,6 +7,7 @@ export type AuthUser = {
   email: string;
   role: string;
   status: string;
+  permissions?: string[];
 };
 
 export type LoginResult = {
@@ -38,10 +41,14 @@ function errorMessage(data: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
-async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> {
+async function apiFetch<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     cache: "no-store",
     ...options,
+    credentials: "include",
     headers: {
       "Content-Type": "application/json",
       ...(options.headers ?? {}),
@@ -55,6 +62,65 @@ async function apiFetch<T>(path: string, options: RequestInit = {}): Promise<T> 
   }
 
   return data as T;
+}
+
+let refreshPromise: Promise<LoginResult> | null = null;
+
+function refreshSession(): Promise<LoginResult> {
+  if (!refreshPromise) {
+    refreshPromise = apiFetch<LoginResult>("/auth/refresh", {
+      method: "POST",
+    })
+      .then((result) => {
+        saveToken(result.accessToken);
+        return result;
+      })
+      .catch((error) => {
+        clearToken();
+        throw error;
+      })
+      .finally(() => {
+        refreshPromise = null;
+      });
+  }
+
+  return refreshPromise;
+}
+
+async function authorizedFetch<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  let token = getToken();
+
+  if (!token) {
+    const session = await refreshSession();
+    token = session.accessToken;
+  }
+
+  try {
+    return await apiFetch<T>(path, {
+      ...options,
+      headers: {
+        ...(options.headers ?? {}),
+        Authorization: `Bearer ${token}`,
+      },
+    });
+  } catch (error) {
+    if (!(error instanceof ApiError) || error.status !== 401) {
+      throw error;
+    }
+
+    const session = await refreshSession();
+
+    return apiFetch<T>(path, {
+      ...options,
+      headers: {
+        ...(options.headers ?? {}),
+        Authorization: `Bearer ${session.accessToken}`,
+      },
+    });
+  }
 }
 
 export function registerRequest(email: string, password: string) {
@@ -71,8 +137,22 @@ export function loginRequest(email: string, password: string) {
   });
 }
 
-export function meRequest(token: string) {
-  return apiFetch<AuthUser>("/auth/me", {
-    headers: { Authorization: `Bearer ${token}` },
+export function meRequest() {
+  return authorizedFetch<AuthUser>("/auth/me");
+}
+
+export function logoutRequest() {
+  return apiFetch<{ success: boolean }>("/auth/logout", {
+    method: "POST",
+  });
+}
+
+export function changePasswordRequest(
+  currentPassword: string,
+  newPassword: string,
+) {
+  return authorizedFetch<{ message: string }>("/auth/change-password", {
+    method: "POST",
+    body: JSON.stringify({ currentPassword, newPassword }),
   });
 }

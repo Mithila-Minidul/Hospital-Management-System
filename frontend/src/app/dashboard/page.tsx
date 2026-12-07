@@ -3,8 +3,9 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { ApiError, meRequest, type AuthUser } from "@/lib/api";
-import { clearToken, getToken } from "@/lib/auth";
+import { useIdleTimeout } from "@/hooks/use-idle-timeout";
+import { ApiError, logoutRequest, meRequest, type AuthUser } from "@/lib/api";
+import { clearToken } from "@/lib/auth";
 
 const modules = [
   { name: "Patients", description: "Registration, demographics and patient records." },
@@ -18,43 +19,67 @@ const modules = [
   { name: "Staff", description: "Employees, attendance and leave." },
   { name: "Reports", description: "Operational and financial summaries." },
 ];
+function formatCountdown(totalSeconds: number) {
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+
+  return `${minutes}:${String(seconds).padStart(2, "0")}`;
+}
 
 export default function DashboardPage() {
   const router = useRouter();
   const [user, setUser] = useState<AuthUser | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [signingOut, setSigningOut] = useState(false);
+  const { secondsLeft, stayLoggedIn } = useIdleTimeout({
+    enabled: user !== null,
+    onTimeout: () => {
+      void handleIdleTimeout();
+    },
+  });
 
   useEffect(() => {
-    const token = getToken();
-    if (!token) {
-      router.replace("/login");
-      return;
+  let cancelled = false;
+
+  meRequest()
+    .then((profile) => {
+      if (!cancelled) setUser(profile);
+    })
+    .catch((err) => {
+      if (cancelled) return;
+
+      if (err instanceof ApiError && err.status === 401) {
+        clearToken();
+        router.replace("/login");
+        return;
+      }
+
+      setError("We could not load your profile. Please try again.");
+    });
+
+  return () => {
+    cancelled = true;
+  };
+}, [router]);
+
+    async function endSession(redirectTo: string) {
+    try {
+      await logoutRequest();
+    } catch {
+      // Always clear the local session, even if the server is unreachable.
     }
 
-    let cancelled = false;
-
-    meRequest(token)
-      .then((profile) => {
-        if (!cancelled) setUser(profile);
-      })
-      .catch((err) => {
-        if (cancelled) return;
-        clearToken();
-        if (err instanceof ApiError && err.status === 401) {
-          router.replace("/login");
-          return;
-        }
-        setError("We could not load your profile. Please sign in again.");
-      });
-
-    return () => {
-      cancelled = true;
-    };
-  }, [router]);
-
-  function handleSignOut() {
     clearToken();
-    router.replace("/login");
+    router.replace(redirectTo);
+  }
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    await endSession("/login");
+  }
+
+  async function handleIdleTimeout() {
+    await endSession("/login?timeout=1");
   }
 
   if (error) {
@@ -99,12 +124,19 @@ export default function DashboardPage() {
             <span className="rounded-full bg-teal-50 px-3 py-1 text-xs font-semibold uppercase tracking-wide text-teal-700">
               {user.role}
             </span>
+                        <Link
+              href="/account/password"
+              className="hidden rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 sm:block"
+            >
+              Change password
+            </Link>
             <button
               type="button"
               onClick={handleSignOut}
-              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100"
+              disabled={signingOut}
+              className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-sm font-medium text-slate-700 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-60"
             >
-              Sign out
+              {signingOut ? "Signing out..." : "Sign out"}
             </button>
           </div>
         </div>
@@ -155,6 +187,34 @@ export default function DashboardPage() {
           </div>
         </section>
       </main>
+            {secondsLeft !== null ? (
+        <div
+          role="alertdialog"
+          aria-modal="false"
+          aria-labelledby="idle-warning-title"
+          className="fixed inset-x-4 bottom-4 z-50 rounded-xl border border-amber-200 bg-white p-5 shadow-xl sm:inset-x-auto sm:right-6 sm:bottom-6 sm:w-96"
+        >
+          <p id="idle-warning-title" className="font-semibold text-slate-900">
+            Are you still there?
+          </p>
+          <p className="mt-1 text-sm leading-6 text-slate-600">
+            For your security, you will be signed out in{" "}
+            <span className="font-semibold text-slate-900">
+              {formatCountdown(secondsLeft)}
+            </span>
+            .
+          </p>
+          <div className="mt-4 flex justify-end">
+            <button
+              type="button"
+              onClick={stayLoggedIn}
+              className="rounded-lg bg-teal-600 px-4 py-2 text-sm font-semibold text-white transition hover:bg-teal-700"
+            >
+              Stay signed in
+            </button>
+          </div>
+        </div>
+      ) : null}
     </div>
   );
 }
