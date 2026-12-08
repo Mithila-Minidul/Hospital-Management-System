@@ -21,10 +21,12 @@ import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
 import { Public } from './public.decorator';
+import { SkipAudit } from '../common/audit/skip-audit.decorator';
 
 type RequestWithCookies = Request & {
   cookies?: Record<string, string>;
 };
+@SkipAudit()
 
 @Controller('auth')
 export class AuthController {
