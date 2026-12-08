@@ -41,10 +41,10 @@ export function Logo({
         </svg>
       </span>
 
-      <span className="flex flex-col justify-center">
+      <span className="flex shrink-0 flex-col justify-center">
         <span
           className={cn(
-            "text-[15px] font-bold leading-none tracking-[-0.02em]",
+            "whitespace-nowrap text-[15px] font-bold leading-none tracking-[-0.02em]",
             inverse ? "text-white" : "text-ink",
           )}
         >
@@ -53,7 +53,7 @@ export function Logo({
         {showHms ? (
           <span
             className={cn(
-              "mt-1 text-[7.5px] font-semibold uppercase leading-none tracking-[0.16em]",
+              "mt-1 whitespace-nowrap text-[7.5px] font-semibold uppercase leading-none tracking-[0.16em]",
               inverse ? "text-white/60" : "text-subtle",
             )}
           >

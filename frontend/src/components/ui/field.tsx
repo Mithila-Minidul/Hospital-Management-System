@@ -21,7 +21,7 @@ export function Field({
     <div className="space-y-1.5">
       <label
         htmlFor={id}
-        className="flex items-center gap-1 text-[13px] font-medium text-slate-700"
+        className="flex items-center gap-1 text-[12.5px] font-medium text-ink"
       >
         {label}
         {required ? (
@@ -37,12 +37,12 @@ export function Field({
         <p
           id={`${id}-error`}
           role="alert"
-          className="text-[13px] leading-5 text-danger"
+          className="text-[12px] leading-5 text-danger"
         >
           {error}
         </p>
       ) : hint ? (
-        <p id={`${id}-hint`} className="text-[13px] leading-5 text-muted">
+        <p id={`${id}-hint`} className="text-[12px] leading-5 text-muted">
           {hint}
         </p>
       ) : null}

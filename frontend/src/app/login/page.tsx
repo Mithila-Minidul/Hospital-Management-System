@@ -5,6 +5,10 @@ import type { FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ApiError, loginRequest } from "@/lib/api";
 import { saveToken } from "@/lib/auth";
 
@@ -14,7 +18,6 @@ export default function LoginPage() {
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-
   const [notice, setNotice] = useState<string | null>(null);
 
   useEffect(() => {
@@ -44,87 +47,127 @@ export default function LoginPage() {
   }
 
   return (
-    <AuthShell>
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">Sign in</h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Use the email and password you registered with.
-        </p>
-                {notice ? (
-          <p
-            role="status"
-            className="mt-4 rounded-lg bg-amber-50 px-3 py-2 text-sm text-amber-800"
+    <AuthShell panel="signin">
+      <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-700">
+        <span className="h-px w-6 bg-brand-600" aria-hidden="true" />
+        Staff workspace
+      </p>
+
+      <h1 className="mt-4 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
+        Sign in
+      </h1>
+      <p className="mt-2 text-[13px] leading-6 text-muted">
+        Use the work email and password linked to your staff account.
+      </p>
+
+      {notice ? (
+        <div
+          role="status"
+          className="mt-5 flex items-start gap-2.5 rounded-md border border-warning/25 bg-warning-soft px-3.5 py-3 text-[12px] leading-5 text-warning"
+        >
+          <svg
+            viewBox="0 0 20 20"
+            fill="none"
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0"
           >
-            {notice}
+            <circle
+              cx="10"
+              cy="10"
+              r="7"
+              stroke="currentColor"
+              strokeWidth="1.4"
+            />
+            <path
+              d="M10 6v4.5M10 13.5v.5"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              strokeLinecap="round"
+            />
+          </svg>
+          <p>{notice}</p>
+        </div>
+      ) : null}
+
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <Field id="email" label="Work email" required>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@hospital.org"
+            className="h-11"
+          />
+        </Field>
+
+        <Field id="password" label="Password" required>
+          <PasswordInput
+            id="password"
+            autoComplete="current-password"
+            required
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Your password"
+          />
+        </Field>
+
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-md border border-danger/20 bg-danger-soft px-3.5 py-3 text-[12px] leading-5 text-danger"
+          >
+            {error}
           </p>
         ) : null}
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@hospital.org"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-            />
-          </div>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="h-11 w-full text-[14px] font-semibold"
+        >
+          {loading ? "Signing in…" : "Sign in"}
+        </Button>
+      </form>
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="current-password"
-              required
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Your password"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-            />
-          </div>
+      <p className="mt-4 flex items-start gap-2 text-[11px] leading-5 text-subtle">
+        <svg
+          viewBox="0 0 20 20"
+          fill="none"
+          aria-hidden="true"
+          className="mt-0.5 h-3.5 w-3.5 shrink-0"
+        >
+          <rect
+            x="4.5"
+            y="8.5"
+            width="11"
+            height="8"
+            rx="1.5"
+            stroke="currentColor"
+            strokeWidth="1.4"
+          />
+          <path
+            d="M7.5 8.5V6.7a2.5 2.5 0 0 1 5 0v1.8"
+            stroke="currentColor"
+            strokeWidth="1.4"
+            strokeLinecap="round"
+          />
+        </svg>
+        Access is restricted to authorised hospital staff.
+      </p>
 
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
-            >
-              {error}
-            </p>
-          ) : null}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
-          >
-            {loading ? "Signing in..." : "Sign in"}
-          </button>
-        </form>
-
-        <p className="mt-6 text-center text-sm text-slate-600">
-          New here?{" "}
-          <Link
-            href="/register"
-            className="font-semibold text-teal-700 hover:text-teal-800"
-          >
-            Create an account
-          </Link>
-        </p>
+      <div className="mt-7 border-t border-line pt-5 text-[12px] text-muted">
+        New to MediCore?{" "}
+        <Link
+          href="/register"
+          className="font-semibold text-brand-700 transition-colors hover:text-brand-800"
+        >
+          Request staff access
+        </Link>
       </div>
     </AuthShell>
   );

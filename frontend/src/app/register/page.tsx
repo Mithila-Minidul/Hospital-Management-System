@@ -4,6 +4,11 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth-shell";
+import { Badge } from "@/components/ui/badge";
+import { Button, buttonClassName } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { PasswordInput } from "@/components/ui/password-input";
 import { ApiError, registerRequest } from "@/lib/api";
 
 export default function RegisterPage() {
@@ -45,23 +50,61 @@ export default function RegisterPage() {
 
   if (created) {
     return (
-      <AuthShell>
-        <div className="rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
-          <span className="mx-auto flex h-12 w-12 items-center justify-center rounded-full bg-teal-50 text-2xl text-teal-600">
-            ✓
+      <AuthShell panel="register">
+        <div className="enter">
+          <span className="flex h-12 w-12 items-center justify-center rounded-full border border-brand-200 bg-brand-50 text-brand-700">
+            <svg
+              viewBox="0 0 20 20"
+              fill="none"
+              aria-hidden="true"
+              className="h-5 w-5"
+            >
+              <path
+                d="m4.5 10.5 3.5 3.5 7.5-8"
+                stroke="currentColor"
+                strokeWidth="1.8"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
           </span>
-          <h1 className="mt-4 text-2xl font-bold text-slate-900">
-            Account created
-          </h1>
-          <p className="mt-3 text-sm leading-6 text-slate-600">
-            Your account is waiting for administrator approval. Once a staff
-            member activates it and assigns your role, you can sign in.
+
+          <p className="mt-6 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-700">
+            Request received
           </p>
+          <h1 className="mt-3 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
+            Your account is pending approval.
+          </h1>
+          <p className="mt-3 text-[13px] leading-6 text-muted">
+            Hospital administration will assign your role and activate access.
+            You can sign in once your account is active.
+          </p>
+
+          <div className="mt-6 rounded-md border border-line bg-canvas p-4">
+            <div className="flex items-center justify-between gap-3">
+              <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-subtle">
+                Access request
+              </p>
+              <Badge tone="warning">Pending approval</Badge>
+            </div>
+            <p className="mt-2.5 break-all text-[13px] font-medium text-ink">
+              {email}
+            </p>
+          </div>
+
           <Link
             href="/login"
-            className="mt-6 inline-block rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700"
+            className={buttonClassName({
+              className: "mt-6 h-11 w-full text-[14px] font-semibold",
+            })}
           >
             Go to sign in
+          </Link>
+          <Link
+            href="/"
+            className="mt-3 inline-flex w-full items-center justify-center text-[12px] font-medium text-muted transition-colors hover:text-ink"
+          >
+            Back to hospital home
           </Link>
         </div>
       </AuthShell>
@@ -69,101 +112,95 @@ export default function RegisterPage() {
   }
 
   return (
-    <AuthShell>
-      <div className="rounded-2xl border border-slate-200 bg-white p-8 shadow-sm">
-        <h1 className="text-2xl font-bold text-slate-900">
-          Create your account
-        </h1>
-        <p className="mt-2 text-sm leading-6 text-slate-600">
-          Staff accounts need administrator approval before the first sign-in.
-        </p>
+    <AuthShell panel="register">
+      <p className="flex items-center gap-3 text-[10px] font-semibold uppercase tracking-[0.16em] text-brand-700">
+        <span className="h-px w-6 bg-brand-600" aria-hidden="true" />
+        Staff access
+      </p>
 
-        <form onSubmit={handleSubmit} className="mt-6 space-y-4">
-          <div>
-            <label
-              htmlFor="email"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Work email
-            </label>
-            <input
-              id="email"
-              type="email"
-              autoComplete="email"
-              required
-              value={email}
-              onChange={(event) => setEmail(event.target.value)}
-              placeholder="you@hospital.org"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-            />
-          </div>
+      <h1 className="mt-4 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
+        Request staff access
+      </h1>
+      <p className="mt-2 text-[13px] leading-6 text-muted">
+        Create an account with your work email. An administrator will review
+        your request before the first sign-in.
+      </p>
 
-          <div>
-            <label
-              htmlFor="password"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Password
-            </label>
-            <input
-              id="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              minLength={8}
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="At least 8 characters"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-            />
-          </div>
+      <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <Field id="email" label="Work email" required>
+          <Input
+            id="email"
+            type="email"
+            autoComplete="email"
+            autoCapitalize="none"
+            spellCheck={false}
+            required
+            value={email}
+            onChange={(event) => setEmail(event.target.value)}
+            placeholder="you@hospital.org"
+            className="h-11"
+          />
+        </Field>
 
-          <div>
-            <label
-              htmlFor="confirm"
-              className="block text-sm font-medium text-slate-700"
-            >
-              Confirm password
-            </label>
-            <input
-              id="confirm"
-              type="password"
-              autoComplete="new-password"
-              required
-              value={confirm}
-              onChange={(event) => setConfirm(event.target.value)}
-              placeholder="Repeat your password"
-              className="mt-1.5 w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-900 outline-none transition focus:border-teal-500 focus:ring-2 focus:ring-teal-100"
-            />
-          </div>
+        <Field
+          id="password"
+          label="Password"
+          hint="Use at least 8 characters."
+          required
+        >
+          <PasswordInput
+            id="password"
+            autoComplete="new-password"
+            required
+            minLength={8}
+            value={password}
+            onChange={(event) => setPassword(event.target.value)}
+            placeholder="Create a password"
+          />
+        </Field>
 
-          {error ? (
-            <p
-              role="alert"
-              className="rounded-lg bg-red-50 px-3 py-2 text-sm text-red-700"
-            >
-              {error}
-            </p>
-          ) : null}
+        <Field id="confirm" label="Confirm password" required>
+          <PasswordInput
+            id="confirm"
+            fieldLabel="confirm password"
+            autoComplete="new-password"
+            required
+            value={confirm}
+            onChange={(event) => setConfirm(event.target.value)}
+            placeholder="Repeat your password"
+          />
+        </Field>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="w-full rounded-lg bg-teal-600 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-teal-700 disabled:cursor-not-allowed disabled:opacity-60"
+        {error ? (
+          <p
+            role="alert"
+            className="rounded-md border border-danger/20 bg-danger-soft px-3.5 py-3 text-[12px] leading-5 text-danger"
           >
-            {loading ? "Creating account..." : "Create account"}
-          </button>
-        </form>
+            {error}
+          </p>
+        ) : null}
 
-        <p className="mt-6 text-center text-sm text-slate-600">
-          Already have an account?{" "}
-          <Link
-            href="/login"
-            className="font-semibold text-teal-700 hover:text-teal-800"
-          >
-            Sign in
-          </Link>
-        </p>
+        <Button
+          type="submit"
+          disabled={loading}
+          className="h-11 w-full text-[14px] font-semibold"
+        >
+          {loading ? "Sending request…" : "Request access"}
+        </Button>
+      </form>
+
+      <p className="mt-4 text-[11px] leading-5 text-subtle">
+        Your role is assigned by hospital administration after approval.
+      </p>
+
+      <div className="mt-7 border-t border-line pt-5 text-[12px] text-muted">
+        Already have an account?{" "}
+        <Link
+          href="/login"
+          className="font-semibold text-brand-700 transition-colors hover:text-brand-800"
+        >
+          Sign in
+        </Link>
       </div>
     </AuthShell>
   );
