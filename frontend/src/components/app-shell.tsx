@@ -1,0 +1,473 @@
+"use client";
+
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+} from "react";
+import type { ReactNode } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
+import { ApiError, logoutRequest, meRequest, type AuthUser } from "@/lib/api";
+import { clearToken } from "@/lib/auth";
+import { AppSessionProvider } from "@/lib/app-session";
+import { getInitials, getRoleLabel } from "@/lib/user";
+import { getModuleByPath } from "@/lib/modules";
+import { useIdleTimeout } from "@/hooks/use-idle-timeout";
+import { Logo } from "./brand/logo";
+import { AppIcon } from "./app-icon";
+import { AppNav } from "./app-nav";
+import { UserMenu } from "./user-menu";
+import { IdleWarning } from "./idle-warning";
+import { Button } from "./ui/button";
+import { Card } from "./ui/card";
+
+type ShellStatus = "loading" | "ready" | "error";
+
+function WorkspaceLoading() {
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <header className="flex h-16 shrink-0 items-center border-b border-line bg-surface px-5 sm:px-8">
+        <Logo href="/dashboard" />
+      </header>
+      <main
+        className="flex flex-1 items-center justify-center px-6 py-12"
+        role="status"
+        aria-live="polite"
+      >
+        <div className="text-center">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-lg border border-brand-100 bg-brand-50">
+            <span
+              className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700"
+              aria-hidden="true"
+            />
+          </div>
+          <p className="mt-4 text-[13px] font-medium text-ink">
+            Opening your workspace…
+          </p>
+          <p className="mt-1 text-[11px] text-subtle">
+            Checking your staff access.
+          </p>
+        </div>
+      </main>
+    </div>
+  );
+}
+
+function WorkspaceError({
+  signingOut,
+  onRetry,
+  onSignOut,
+}: {
+  signingOut: boolean;
+  onRetry: () => void;
+  onSignOut: () => void;
+}) {
+  return (
+    <div className="flex min-h-screen flex-col bg-canvas">
+      <header className="flex h-16 shrink-0 items-center border-b border-line bg-surface px-5 sm:px-8">
+        <Logo href="/dashboard" />
+      </header>
+      <main className="flex flex-1 items-center justify-center px-5 py-12">
+        <Card className="enter w-full max-w-[420px] p-6 sm:p-7">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-warning-soft text-warning">
+            <AppIcon name="alert" className="h-5 w-5" />
+          </span>
+          <h1 className="mt-4 text-[21px] font-semibold tracking-[-0.02em] text-ink">
+            We couldn’t open your workspace
+          </h1>
+          <p className="mt-2 text-[12.5px] leading-6 text-muted" role="alert">
+            Check your connection and try again. If the problem continues,
+            contact the IT service desk.
+          </p>
+          <div className="mt-5 flex flex-col gap-2 sm:flex-row">
+            <Button onClick={onRetry} className="h-10 sm:flex-1">
+              Try again
+            </Button>
+            <Button
+              variant="secondary"
+              onClick={onSignOut}
+              disabled={signingOut}
+              className="h-10 sm:flex-1"
+            >
+              {signingOut ? "Signing out…" : "Sign out"}
+            </Button>
+          </div>
+          <p className="mt-4 text-[10.5px] text-subtle">
+            IT service desk ·{" "}
+            <a
+              href="mailto:support@medicore.test"
+              className="font-medium text-brand-700 hover:text-brand-800"
+            >
+              support@medicore.test
+            </a>
+          </p>
+        </Card>
+      </main>
+    </div>
+  );
+}
+
+function SidebarFooter() {
+  return (
+    <div className="shrink-0 border-t border-line px-3 py-3">
+      <p className="px-2.5 text-[9px] font-semibold uppercase tracking-[0.14em] text-subtle">
+        MediCore Hospital
+      </p>
+      <a
+        href="mailto:support@medicore.test"
+        className="mt-1 flex items-center gap-2 rounded-md px-2.5 py-2 text-[11.5px] font-medium text-muted transition-colors hover:bg-slate-50 hover:text-ink"
+      >
+        <AppIcon name="help" className="h-4 w-4 text-subtle" />
+        IT service desk
+      </a>
+    </div>
+  );
+}
+
+export function AppShell({ children }: { children: ReactNode }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const [user, setUser] = useState<AuthUser | null>(null);
+  const [status, setStatus] = useState<ShellStatus>("loading");
+  const [reloadKey, setReloadKey] = useState(0);
+  const [signingOut, setSigningOut] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  const drawerRef = useRef<HTMLDivElement>(null);
+  const menuButtonRef = useRef<HTMLButtonElement>(null);
+  const restoreFocusRef = useRef(true);
+  const endingRef = useRef(false);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    setStatus("loading");
+
+    meRequest()
+      .then((profile) => {
+        if (cancelled) return;
+        setUser(profile);
+        setStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (cancelled) return;
+
+        if (error instanceof ApiError && error.status === 401) {
+          clearToken();
+          router.replace("/login");
+          return;
+        }
+
+        setStatus("error");
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [router, reloadKey]);
+
+  const endSession = useCallback(
+    async (redirectTo: string) => {
+      if (endingRef.current) return;
+      endingRef.current = true;
+      setSigningOut(true);
+      clearToken();
+
+      await Promise.race([
+        logoutRequest().catch(() => undefined),
+        new Promise<void>((resolve) => {
+          window.setTimeout(resolve, 1500);
+        }),
+      ]);
+
+      router.replace(redirectTo);
+    },
+    [router],
+  );
+
+  const { secondsLeft, stayLoggedIn } = useIdleTimeout({
+    enabled: status === "ready" && !signingOut,
+    onTimeout: () => {
+      void endSession("/login?timeout=1");
+    },
+  });
+
+  useEffect(() => {
+    setMobileOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const media = window.matchMedia("(min-width: 1024px)");
+    const onChange = () => {
+      if (media.matches) {
+        restoreFocusRef.current = false;
+        setMobileOpen(false);
+      }
+    };
+
+    media.addEventListener("change", onChange);
+    return () => media.removeEventListener("change", onChange);
+  }, []);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    document.body.style.overflow = "hidden";
+
+    const focusTimer = window.setTimeout(() => {
+      document.getElementById("mobile-nav-close")?.focus();
+    }, 20);
+
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setMobileOpen(false);
+        return;
+      }
+
+      if (event.key !== "Tab") return;
+
+      const focusables = drawerRef.current?.querySelectorAll<HTMLElement>(
+        'a[href], button:not([disabled])',
+      );
+
+      if (!focusables || focusables.length === 0) return;
+
+      const first = focusables[0];
+      const last = focusables[focusables.length - 1];
+
+      if (event.shiftKey && document.activeElement === first) {
+        event.preventDefault();
+        last.focus();
+      } else if (!event.shiftKey && document.activeElement === last) {
+        event.preventDefault();
+        first.focus();
+      }
+    };
+
+    document.addEventListener("keydown", onKeyDown);
+
+    return () => {
+      document.body.style.overflow = "";
+      document.removeEventListener("keydown", onKeyDown);
+      window.clearTimeout(focusTimer);
+
+      if (restoreFocusRef.current) {
+        menuButtonRef.current?.focus();
+      }
+    };
+  }, [mobileOpen]);
+
+  if (status === "loading") {
+    return <WorkspaceLoading />;
+  }
+
+  if (status === "error" || !user) {
+    return (
+      <WorkspaceError
+        signingOut={signingOut}
+        onRetry={() => setReloadKey((key) => key + 1)}
+        onSignOut={() => {
+          void endSession("/login");
+        }}
+      />
+    );
+  }
+
+  const currentModule = getModuleByPath(pathname);
+  const sectionLabel =
+    pathname === "/dashboard" ? "Overview" : currentModule?.name ?? "Workspace";
+  const closeDrawer = () => {
+    restoreFocusRef.current = true;
+    setMobileOpen(false);
+  };
+
+  return (
+    <AppSessionProvider user={user}>
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[100] focus:rounded-md focus:bg-surface focus:px-4 focus:py-2 focus:text-[12px] focus:font-semibold focus:text-brand-800 focus:shadow-overlay"
+      >
+        Skip to content
+      </a>
+
+      <div
+        className="min-h-screen bg-canvas"
+        inert={mobileOpen || signingOut}
+      >
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-surface lg:flex">
+          <div className="flex h-16 shrink-0 items-center border-b border-line px-5">
+            <Logo href="/dashboard" />
+          </div>
+          <div className="scroll-slim flex-1 overflow-y-auto px-3 py-4">
+            <AppNav user={user} />
+          </div>
+          <SidebarFooter />
+        </aside>
+
+        <div className="lg:pl-[264px]">
+          <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+            <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
+              <button
+                ref={menuButtonRef}
+                type="button"
+                onClick={() => {
+                  restoreFocusRef.current = true;
+                  setMobileOpen(true);
+                }}
+                aria-label="Open workspace navigation"
+                aria-expanded={mobileOpen}
+                aria-controls="mobile-navigation"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 lg:hidden"
+              >
+                <AppIcon name="menu" className="h-5 w-5" />
+              </button>
+
+              <div className="lg:hidden">
+                <Logo href="/dashboard" showHms={false} />
+              </div>
+
+              <div className="hidden min-w-0 lg:block">
+                <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-subtle">
+                  MediCore Hospital
+                </p>
+                <p className="mt-0.5 truncate text-[13px] font-semibold text-ink">
+                  {sectionLabel}
+                </p>
+              </div>
+
+              <div className="ml-auto flex items-center gap-2">
+                <UserMenu
+                  user={user}
+                  signingOut={signingOut}
+                  onSignOut={() => {
+                    void endSession("/login");
+                  }}
+                />
+              </div>
+            </div>
+          </header>
+
+          <main
+            id="main-content"
+            tabIndex={-1}
+            className="mx-auto w-full max-w-[1400px] px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8"
+          >
+            {children}
+          </main>
+        </div>
+      </div>
+
+      {mobileOpen ? (
+        <div className="fixed inset-0 z-50 lg:hidden">
+          <div
+            className="absolute inset-0 bg-navy-deep/45 backdrop-blur-[2px]"
+            onClick={closeDrawer}
+            aria-hidden="true"
+          />
+
+          <div
+            ref={drawerRef}
+            id="mobile-navigation"
+            role="dialog"
+            aria-modal="true"
+            aria-label="Workspace navigation"
+            className="drawer-in absolute inset-y-0 left-0 flex w-[292px] max-w-[85vw] flex-col border-r border-line bg-surface shadow-overlay"
+          >
+            <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
+              <Logo href="/dashboard" />
+              <button
+                id="mobile-nav-close"
+                type="button"
+                onClick={closeDrawer}
+                aria-label="Close workspace navigation"
+                className="flex h-9 w-9 items-center justify-center rounded-md text-muted transition-colors hover:bg-slate-100 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+              >
+                <AppIcon name="close" className="h-5 w-5" />
+              </button>
+            </div>
+
+            <div className="scroll-slim flex-1 overflow-y-auto px-3 py-4">
+              <AppNav
+                user={user}
+                onNavigate={() => {
+                  setMobileOpen(false);
+                }}
+              />
+            </div>
+
+            <div className="shrink-0 border-t border-line p-3">
+              <div className="flex items-center gap-2.5 px-2 py-1.5">
+                <span
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-semibold uppercase text-brand-800 ring-1 ring-inset ring-brand-200"
+                  aria-hidden="true"
+                >
+                  {getInitials(user.email)}
+                </span>
+                <div className="min-w-0">
+                  <p className="truncate text-[11.5px] font-medium text-ink">
+                    {user.email}
+                  </p>
+                  <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-subtle">
+                    {getRoleLabel(user.role)}
+                  </p>
+                </div>
+              </div>
+
+              <Link
+                href="/account/password"
+                onClick={() => setMobileOpen(false)}
+                className="mt-1 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[12px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-ink"
+              >
+                <AppIcon name="lock" className="h-4 w-4 text-subtle" />
+                Change password
+              </Link>
+
+              <button
+                type="button"
+                onClick={() => {
+                  restoreFocusRef.current = false;
+                  setMobileOpen(false);
+                  void endSession("/login");
+                }}
+                className="flex w-full items-center gap-2.5 rounded-md px-2.5 py-2 text-left text-[12px] font-medium text-slate-600 transition-colors hover:bg-danger-soft hover:text-danger"
+              >
+                <AppIcon name="logout" className="h-4 w-4 text-subtle" />
+                Sign out
+              </button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {secondsLeft !== null ? (
+        <IdleWarning
+          secondsLeft={secondsLeft}
+          onStay={stayLoggedIn}
+          onSignOut={() => {
+            void endSession("/login");
+          }}
+        />
+      ) : null}
+
+      {signingOut ? (
+        <div
+          className="fixed inset-0 z-[70] flex items-center justify-center bg-canvas/80 backdrop-blur-sm"
+          role="status"
+          aria-live="polite"
+        >
+          <div className="flex items-center gap-3 rounded-xl border border-line bg-surface px-5 py-4 shadow-overlay">
+            <span
+              className="h-4 w-4 animate-spin rounded-full border-2 border-brand-200 border-t-brand-700"
+              aria-hidden="true"
+            />
+            <p className="text-[12.5px] font-medium text-ink">
+              Signing you out…
+            </p>
+          </div>
+        </div>
+      ) : null}
+    </AppSessionProvider>
+  );
+}
