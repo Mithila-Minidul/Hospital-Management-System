@@ -1,26 +1,219 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans: var(--font-public-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo,
+    monospace;
+
+  /* Institutional navy / clinical blue */
+  --color-brand-50: #eff6fc;
+  --color-brand-100: #dcebf6;
+  --color-brand-200: #bad8ee;
+  --color-brand-300: #8bbde0;
+  --color-brand-400: #559dcf;
+  --color-brand-500: #2b7fba;
+  --color-brand-600: #17669f;
+  --color-brand-700: #0f5283;
+  --color-brand-800: #0c426b;
+  --color-brand-900: #0a3456;
+  --color-brand-950: #072642;
+
+  --color-navy: #071f36;
+  --color-navy-deep: #041424;
+
+  --color-canvas: #f4f7fa;
+  --color-surface: #ffffff;
+  --color-surface-strong: #ffffff;
+  --color-surface-muted: #eef3f7;
+  --color-line: #dce4eb;
+  --color-line-strong: #c2cfda;
+  --color-ink: #12202c;
+  --color-muted: #50606e;
+  --color-subtle: #65727e;
+
+  --color-success: #157347;
+  --color-success-soft: #e7f4ec;
+  --color-warning: #946200;
+  --color-warning-soft: #fff4d6;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #0b5c9c;
+  --color-info-soft: #e8f2fa;
+
+  --shadow-card: 0 1px 2px 0 rgb(7 31 54 / 0.04),
+    0 12px 24px -22px rgb(7 31 54 / 0.22);
+  --shadow-header: 0 1px 0 0 rgb(7 31 54 / 0.04),
+    0 12px 32px -28px rgb(7 31 54 / 0.32);
+  --shadow-overlay: 0 32px 64px -32px rgb(7 31 54 / 0.28),
+    0 12px 24px -16px rgb(7 31 54 / 0.12);
+
+  --radius-panel: 12px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes live-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@layer utilities {
+  .enter {
+    animation: enter-up 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .enter-fade {
+    animation: enter-fade 700ms ease-out both;
+  }
+
+  .enter-1 {
+    animation-delay: 60ms;
+  }
+
+  .enter-2 {
+    animation-delay: 120ms;
+  }
+
+  .enter-3 {
+    animation-delay: 180ms;
+  }
+
+  .enter-4 {
+    animation-delay: 240ms;
+  }
+
+  .enter-5 {
+    animation-delay: 300ms;
+  }
+
+  .live-dot {
+    animation: live-dot 2.8s ease-in-out infinite;
+  }
+
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  .scroll-slim::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background-color: var(--color-line-strong);
+    border-radius: 999px;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .enter,
+  .enter-fade,
+  .live-dot,
+  .reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
