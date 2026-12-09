@@ -6,6 +6,7 @@ type LogoProps = {
   className?: string;
   inverse?: boolean;
   showHms?: boolean;
+  onClick?: () => void;
 };
 
 export function Logo({
@@ -13,10 +14,12 @@ export function Logo({
   className,
   inverse = false,
   showHms = true,
+  onClick,
 }: LogoProps) {
   return (
     <Link
       href={href}
+      onClick={onClick}
       className={cn("inline-flex items-center gap-2.5 rounded-md", className)}
     >
       <span

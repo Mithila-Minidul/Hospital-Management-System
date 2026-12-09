@@ -1,215 +1,365 @@
 "use client";
 
-import { useState } from "react";
-import Link from "next/link";
-import { AppIcon } from "@/components/app-icon";
-import { Badge } from "@/components/ui/badge";
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
+import { AppIcon, type IconName } from "@/components/app-icon";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { dashboardRequest, type DashboardData } from "@/lib/api";
 import { useAppSession } from "@/lib/app-session";
-import { HOSPITAL_MODULES } from "@/lib/modules";
-import { hasAnyPermission } from "@/lib/permissions";
+import { cn } from "@/lib/cn";
 import {
-  formatWorkspaceDate,
-  getGreeting,
-  getInitials,
-  getRoleLabel,
-} from "@/lib/user";
+  formatCompactCurrency,
+  formatCurrency,
+  formatLongDate,
+  formatNumber,
+  formatUpdatedAt,
+} from "@/lib/format";
+import { getGreeting, getRoleLabel } from "@/lib/user";
+import { AppointmentMixCard } from "@/components/dashboard/appointment-mix-card";
+import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
+import { KpiCard, type KpiTone } from "@/components/dashboard/kpi-card";
+import { LabQueueCard } from "@/components/dashboard/lab-queue-card";
+import { PatientFlowCard } from "@/components/dashboard/patient-flow-card";
+import { PharmacyAlertsCard } from "@/components/dashboard/pharmacy-alerts-card";
+import { RecentPatientsCard } from "@/components/dashboard/recent-patients-card";
+import { RevenueCard } from "@/components/dashboard/revenue-card";
+import { TodayScheduleCard } from "@/components/dashboard/today-schedule-card";
+
+type Status = "loading" | "ready" | "error";
+
+type Kpi = {
+  key: string;
+  label: string;
+  value: string;
+  detail: string;
+  icon: IconName;
+  tone: KpiTone;
+};
+
+const kpiDelays = [
+  "enter-1",
+  "enter-2",
+  "enter-3",
+  "enter-4",
+  "enter-5",
+] as const;
 
 export function DashboardOverview() {
   const user = useAppSession();
   const [today] = useState(() => new Date());
-  const role = getRoleLabel(user.role);
+  const [data, setData] = useState<DashboardData | null>(null);
+  const [status, setStatus] = useState<Status>("loading");
+  const [refreshing, setRefreshing] = useState(false);
+  const [refreshError, setRefreshError] = useState(false);
+  const dataRef = useRef<DashboardData | null>(null);
 
-  const modules = HOSPITAL_MODULES.filter((module) =>
-    hasAnyPermission(user.permissions, module.permissions),
-  );
+  const load = useCallback(async (background = false) => {
+    if (background) {
+      setRefreshing(true);
+    } else {
+      setStatus("loading");
+    }
+    setRefreshError(false);
 
-  return (
-    <div className="mx-auto w-full max-w-[1400px]">
-      <header className="enter flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
-        <div>
-          <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-brand-700">
-            {formatWorkspaceDate(today)}
-          </p>
-          <h1 className="mt-2 text-[28px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[30px]">
-            {getGreeting(today)}
-          </h1>
-          <div className="mt-2 flex flex-wrap items-center gap-x-2 gap-y-1.5 text-[12.5px] text-muted">
-            <span>
-              Signed in as{" "}
-              <span className="font-medium text-ink">{user.email}</span>
-            </span>
-            <Badge tone="brand">{role}</Badge>
-          </div>
-        </div>
-      </header>
+    try {
+      const result = await dashboardRequest();
+      dataRef.current = result;
+      setData(result);
+      setStatus("ready");
+    } catch {
+      if (dataRef.current) {
+        setRefreshError(true);
+      } else {
+        setStatus("error");
+      }
+    } finally {
+      setRefreshing(false);
+    }
+  }, []);
 
-      <Card className="enter-1 mt-6 overflow-hidden">
-        <dl className="grid sm:grid-cols-3 sm:divide-x sm:divide-line">
-          <div className="border-b border-line px-5 py-4 sm:border-b-0">
-            <dt className="text-[9px] font-semibold uppercase tracking-[0.12em] text-subtle">
-              Your role
-            </dt>
-            <dd className="mt-1 text-[15px] font-semibold tracking-[-0.01em] text-ink">
-              {role}
-            </dd>
-          </div>
-          <div className="border-b border-line px-5 py-4 sm:border-b-0">
-            <dt className="text-[9px] font-semibold uppercase tracking-[0.12em] text-subtle">
-              Modules available
-            </dt>
-            <dd className="mt-1 text-[15px] font-semibold tracking-[-0.01em] text-ink">
-              {modules.length}{" "}
-              <span className="text-[11px] font-normal text-subtle">
-                of {HOSPITAL_MODULES.length}
-              </span>
-            </dd>
-          </div>
-          <div className="px-5 py-4">
-            <dt className="text-[9px] font-semibold uppercase tracking-[0.12em] text-subtle">
-              Inactivity limit
-            </dt>
-            <dd className="mt-1 text-[15px] font-semibold tracking-[-0.01em] text-ink">
-              30 minutes
-            </dd>
-          </div>
-        </dl>
+  useEffect(() => {
+    let active = true;
+
+    dashboardRequest()
+      .then((result) => {
+        if (!active) return;
+        dataRef.current = result;
+        setData(result);
+        setStatus("ready");
+      })
+      .catch(() => {
+        if (active) setStatus("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  let content: ReactNode;
+
+  if (status === "loading") {
+    content = <DashboardSkeleton />;
+  } else if (status === "error" || !data) {
+    content = (
+      <Card
+        role="alert"
+        className="flex flex-col items-center rounded-2xl px-6 py-14 text-center"
+      >
+        <span className="flex h-11 w-11 items-center justify-center rounded-full bg-danger-soft text-danger">
+          <AppIcon name="alert" className="h-5 w-5" />
+        </span>
+        <h2 className="mt-4 text-[17px] font-semibold tracking-[-0.02em] text-ink">
+          We couldn&apos;t load the hospital overview
+        </h2>
+        <p className="mt-1.5 max-w-[420px] text-[13px] leading-6 text-muted">
+          The analytics service did not respond. Check that the backend is
+          running, then try again.
+        </p>
+        <Button
+          variant="secondary"
+          onClick={() => {
+            void load();
+          }}
+          className="mt-5"
+        >
+          Try again
+        </Button>
       </Card>
+    );
+  } else {
+    const kpis: Kpi[] = [];
 
-      <div className="mt-7 grid gap-6 xl:grid-cols-[minmax(0,1fr)_320px]">
-        <section aria-labelledby="modules-heading" className="enter-2">
-          <div className="flex items-end justify-between gap-4">
-            <div>
-              <h2
-                id="modules-heading"
-                className="text-[17px] font-semibold tracking-[-0.02em] text-ink"
-              >
-                Your modules
-              </h2>
-              <p className="mt-1 text-[12px] text-muted">
-                The areas available to your role.
-              </p>
-            </div>
-            <span className="hidden text-[10px] font-medium uppercase tracking-[0.1em] text-subtle sm:block">
-              {modules.length} available
-            </span>
-          </div>
+    if (data.patients) {
+      kpis.push({
+        key: "patients",
+        label: "Total patients",
+        value: formatNumber(data.patients.total),
+        detail: `${formatNumber(data.patients.thisMonth)} registered this month`,
+        icon: "patients",
+        tone: "brand",
+      });
+    }
 
-          {modules.length > 0 ? (
-            <div className="mt-4 grid gap-3 sm:grid-cols-2">
-              {modules.map((module) => (
-                <Link
-                  key={module.key}
-                  href={module.href}
-                  className="group flex items-start gap-3 rounded-xl border border-line bg-surface p-4 shadow-card transition-[border-color,background-color] duration-150 hover:border-brand-200 hover:bg-brand-50/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
-                >
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-brand-100 bg-brand-50 text-brand-700">
-                    <AppIcon name={module.icon} className="h-[18px] w-[18px]" />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex items-center justify-between gap-2">
-                      <span className="text-[12.5px] font-semibold text-ink">
-                        {module.name}
-                      </span>
-                      <AppIcon
-                        name="chevronRight"
-                        className="h-3.5 w-3.5 text-subtle transition-transform duration-150 group-hover:translate-x-0.5 group-hover:text-brand-700"
-                      />
-                    </span>
-                    <span className="mt-1 block text-[11px] leading-5 text-muted">
-                      {module.description}
-                    </span>
-                  </span>
-                </Link>
-              ))}
-            </div>
-          ) : (
-            <Card className="mt-4 p-6">
-              <p className="text-[13px] font-semibold text-ink">
-                No modules are assigned yet
-              </p>
-              <p className="mt-1.5 max-w-[420px] text-[12px] leading-5 text-muted">
-                Hospital administration manages staff access. Contact them if
-                you need access to a module.
-              </p>
-            </Card>
-          )}
+    if (data.appointments) {
+      kpis.push({
+        key: "appointments",
+        label: "Today's appointments",
+        value: formatNumber(data.appointments.today),
+        detail: `${data.appointments.completedToday} completed · ${data.appointments.upcomingToday} upcoming`,
+        icon: "appointments",
+        tone: "teal",
+      });
+    }
+
+    if (data.revenue) {
+      kpis.push({
+        key: "revenue",
+        label: "Revenue this month",
+        value: formatCompactCurrency(data.revenue.month),
+        detail: `${formatCurrency(data.revenue.today)} today · ${formatCompactCurrency(data.revenue.outstanding)} outstanding`,
+        icon: "billing",
+        tone: "amber",
+      });
+    }
+
+    if (data.laboratory) {
+      kpis.push({
+        key: "laboratory",
+        label: "Laboratory requests",
+        value: formatNumber(data.laboratory.pending),
+        detail: `${data.laboratory.inProgress} in progress · ${data.laboratory.completedToday} completed today`,
+        icon: "lab",
+        tone: "brand",
+      });
+    }
+
+    if (data.pharmacy) {
+      kpis.push({
+        key: "pharmacy",
+        label: "Pharmacy alerts",
+        value: formatNumber(data.pharmacy.alertCount),
+        detail: `${data.pharmacy.lowStock} low stock · ${data.pharmacy.expiringSoon} expiring soon`,
+        icon: "pharmacy",
+        tone: "rose",
+      });
+    }
+
+    const kpiGrid =
+      kpis.length >= 5
+        ? "sm:grid-cols-2 md:grid-cols-3 xl:grid-cols-5"
+        : kpis.length === 4
+          ? "sm:grid-cols-2 xl:grid-cols-4"
+          : kpis.length === 3
+            ? "sm:grid-cols-2 md:grid-cols-3"
+            : kpis.length === 2
+              ? "sm:grid-cols-2"
+              : "";
+
+    const hasFlow = Boolean(data.patients);
+    const hasAppointments = Boolean(data.appointments);
+    const hasRevenue = Boolean(data.revenue);
+    const lowerCount = [data.laboratory, data.pharmacy, data.patients].filter(
+      Boolean,
+    ).length;
+
+    content = (
+      <>
+        <section
+          aria-label="Hospital indicators"
+          className={cn("grid gap-4", kpiGrid)}
+        >
+          {kpis.map(({ key, ...kpi }, index) => (
+            <KpiCard
+              key={key}
+              {...kpi}
+              className={cn("enter", kpiDelays[index])}
+            />
+          ))}
         </section>
 
-        <aside className="enter-3 grid gap-4 md:grid-cols-3 xl:block xl:space-y-4">
-          <Card className="overflow-hidden">
-            <div className="border-b border-line px-5 py-4">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-subtle">
-                Signed in as
-              </p>
-              <div className="mt-2.5 flex items-center gap-3">
+        {hasFlow || hasAppointments ? (
+          <div
+            className={cn(
+              "mt-5 grid gap-5",
+              hasFlow && hasAppointments
+                ? "xl:grid-cols-[minmax(0,1.65fr)_minmax(0,1fr)]"
+                : "",
+            )}
+          >
+            {data.patients ? (
+              <PatientFlowCard
+                registrations={data.patients.registrations}
+                visits={data.appointments?.visits}
+                className="enter-2"
+              />
+            ) : null}
+            {data.appointments ? (
+              <AppointmentMixCard
+                appointments={data.appointments}
+                className="enter-3"
+              />
+            ) : null}
+          </div>
+        ) : null}
+
+        {hasAppointments || hasRevenue ? (
+          <div
+            className={cn(
+              "mt-5 grid gap-5",
+              hasAppointments && hasRevenue
+                ? "xl:grid-cols-[minmax(0,1.08fr)_minmax(0,1fr)]"
+                : "",
+            )}
+          >
+            {data.appointments ? (
+              <TodayScheduleCard
+                appointments={data.appointments}
+                dateLabel={formatLongDate(today)}
+                className="enter-3"
+              />
+            ) : null}
+            {data.revenue ? (
+              <RevenueCard revenue={data.revenue} className="enter-4" />
+            ) : null}
+          </div>
+        ) : null}
+
+        {lowerCount > 0 ? (
+          <div
+            className={cn(
+              "mt-5 grid gap-5",
+              lowerCount === 3
+                ? "lg:grid-cols-2 xl:grid-cols-3"
+                : lowerCount === 2
+                  ? "lg:grid-cols-2"
+                  : "",
+            )}
+          >
+            {data.laboratory ? (
+              <LabQueueCard laboratory={data.laboratory} className="enter-4" />
+            ) : null}
+            {data.pharmacy ? (
+              <PharmacyAlertsCard
+                pharmacy={data.pharmacy}
+                className="enter-4"
+              />
+            ) : null}
+            {data.patients ? (
+              <RecentPatientsCard
+                patients={data.patients}
+                className="enter-5"
+              />
+            ) : null}
+          </div>
+        ) : null}
+      </>
+    );
+  }
+
+  return (
+    <div className="relative mx-auto w-full max-w-[1400px]">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-x-0 -top-10 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(43,127,186,0.07),transparent_70%)]"
+      />
+
+      <div className="relative">
+        <header className="enter">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+            <div className="min-w-0">
+              <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-2.5 py-1 text-[11.5px] font-medium text-brand-800 ring-1 ring-inset ring-brand-100">
                 <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-semibold uppercase tracking-[0.02em] text-brand-800 ring-1 ring-inset ring-brand-200"
+                  className="live-dot h-1.5 w-1.5 rounded-full bg-emerald-500"
                   aria-hidden="true"
-                >
-                  {getInitials(user.email)}
-                </span>
-                <div className="min-w-0">
-                  <p className="break-all text-[11.5px] font-medium leading-5 text-ink">
-                    {user.email}
-                  </p>
-                  <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-subtle">
-                    {role}
-                  </p>
-                </div>
-              </div>
-            </div>
-
-            <div className="px-5 py-4">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] text-muted">Account status</span>
-                <Badge tone="success">
-                  {user.status === "ACTIVE" ? "Active" : user.status}
-                </Badge>
-              </div>
-              <Link
-                href="/account/password"
-                className="mt-3 flex items-center justify-between gap-2 border-t border-line pt-3 text-[11.5px] font-medium text-slate-600 transition-colors hover:text-ink"
-              >
-                Change password
-                <AppIcon name="chevronRight" className="h-3.5 w-3.5" />
-              </Link>
-            </div>
-          </Card>
-
-          <Card className="p-5">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.12em] text-subtle">
-              Access
-            </p>
-            <h2 className="mt-2 text-[13px] font-semibold text-ink">
-              Your access follows your role.
-            </h2>
-            <p className="mt-1.5 text-[11.5px] leading-5 text-muted">
-              Only the modules your role needs are shown. Hospital
-              administration manages staff access.
-            </p>
-          </Card>
-
-          <Card className="p-5">
-            <div className="flex items-center gap-2">
-              <span className="flex h-7 w-7 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                <AppIcon name="help" className="h-4 w-4" />
+                />
+                Hospital overview
               </span>
-              <p className="text-[12px] font-semibold text-ink">
-                IT service desk
+              <h1 className="mt-3.5 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[34px]">
+                {getGreeting(today)}
+              </h1>
+              <p className="mt-2 text-[13.5px] text-muted">
+                {formatLongDate(today)}
+                <span className="mx-2 text-line-strong" aria-hidden="true">
+                  ·
+                </span>
+                {getRoleLabel(user.role)} workspace
               </p>
             </div>
-            <p className="mt-2 text-[11.5px] leading-5 text-muted">
-              For sign-in, access or password issues.
+
+            <div className="flex items-center gap-3">
+              <span className="hidden text-[12px] text-subtle sm:block">
+                {data
+                  ? formatUpdatedAt(data.generatedAt)
+                  : "Connecting to live data"}
+              </span>
+              <Button
+                variant="secondary"
+                size="sm"
+                onClick={() => {
+                  void load(true);
+                }}
+                disabled={refreshing || status === "loading"}
+                className="h-9 rounded-lg px-3.5 text-[12.5px]"
+              >
+                <AppIcon
+                  name="refresh"
+                  className={cn("h-4 w-4", refreshing && "animate-spin")}
+                />
+                Refresh
+              </Button>
+            </div>
+          </div>
+
+          {refreshError ? (
+            <p role="status" className="mt-3 text-[12px] text-warning">
+              Couldn&apos;t refresh the overview — showing the last update.
             </p>
-            <a
-              href="mailto:support@medicore.test"
-              className="mt-2 inline-flex text-[11.5px] font-medium text-brand-700 transition-colors hover:text-brand-800"
-            >
-              support@medicore.test
-            </a>
-          </Card>
-        </aside>
+          ) : null}
+        </header>
+
+        <div className="mt-7">{content}</div>
       </div>
     </div>
   );

@@ -22,6 +22,88 @@ export type RegisterResult = {
   message: string;
 };
 
+export type DashboardChartPoint = {
+  date: string;
+  label: string;
+  value: number;
+};
+
+export type DashboardRevenuePoint = {
+  date: string;
+  label: string;
+  collected: number;
+  billed: number;
+};
+
+export type DashboardData = {
+  generatedAt: string;
+  patients: {
+    total: number;
+    thisMonth: number;
+    registrations: DashboardChartPoint[];
+    recent: {
+      id: string;
+      name: string;
+      phone: string;
+      gender: string;
+      registeredAt: string;
+    }[];
+  } | null;
+  appointments: {
+    today: number;
+    completedToday: number;
+    upcomingToday: number;
+    visits: DashboardChartPoint[];
+    breakdown: {
+      status: string;
+      label: string;
+      count: number;
+    }[];
+    schedule: {
+      id: string;
+      time: string;
+      patientName: string;
+      doctorName: string;
+      department: string;
+      status: string;
+      statusLabel: string;
+      reason: string | null;
+    }[];
+  } | null;
+  revenue: {
+    today: number;
+    month: number;
+    outstanding: number;
+    trend: DashboardRevenuePoint[];
+  } | null;
+  laboratory: {
+    pending: number;
+    inProgress: number;
+    completedToday: number;
+    queue: {
+      id: string;
+      testName: string;
+      patientName: string;
+      status: string;
+      statusLabel: string;
+      requestedAt: string;
+    }[];
+  } | null;
+  pharmacy: {
+    alertCount: number;
+    lowStock: number;
+    expiringSoon: number;
+    items: {
+      id: string;
+      name: string;
+      stock: number;
+      expiryDate: string;
+      severity: "expired" | "out-of-stock" | "critical" | "expiring" | "low";
+      severityLabel: string;
+    }[];
+  } | null;
+};
+
 export class ApiError extends Error {
   status: number;
 
@@ -139,6 +221,10 @@ export function loginRequest(email: string, password: string) {
 
 export function meRequest() {
   return authorizedFetch<AuthUser>("/auth/me");
+}
+
+export function dashboardRequest() {
+  return authorizedFetch<DashboardData>("/dashboard");
 }
 
 export function logoutRequest() {

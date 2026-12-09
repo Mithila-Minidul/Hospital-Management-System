@@ -1,0 +1,926 @@
+import 'dotenv/config';
+import * as argon2 from 'argon2';
+import { PrismaPg } from '@prisma/adapter-pg';
+import { PrismaClient } from '../generated/prisma/client';
+
+const prisma = new PrismaClient({
+  adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
+});
+
+const DEMO_PREFIX = 'demo-';
+const DEMO_PASSWORD = 'DemoWorkspace!2026';
+const DEMO_ADMIN_EMAIL = 'demo.admin@medicore.test';
+
+const DEPARTMENTS = [
+  { id: 'demo-dept-medicine', name: 'General Medicine' },
+  { id: 'demo-dept-cardiology', name: 'Cardiology' },
+  { id: 'demo-dept-paediatrics', name: 'Paediatrics' },
+  { id: 'demo-dept-obgyn', name: 'Obstetrics & Gynaecology' },
+  { id: 'demo-dept-orthopaedics', name: 'Orthopaedics' },
+  { id: 'demo-dept-dermatology', name: 'Dermatology' },
+];
+
+const DOCTORS = [
+  {
+    key: 'anushka',
+    email: 'anushka.perera@medicore.test',
+    department: 'Cardiology',
+    specialization: 'Consultant Cardiologist',
+    licenseNumber: 'SLMC-DEMO-42871',
+  },
+  {
+    key: 'ruwan',
+    email: 'ruwan.jayasinghe@medicore.test',
+    department: 'General Medicine',
+    specialization: 'Consultant Physician',
+    licenseNumber: 'SLMC-DEMO-38194',
+  },
+  {
+    key: 'ishara',
+    email: 'ishara.fernando@medicore.test',
+    department: 'Paediatrics',
+    specialization: 'Consultant Paediatrician',
+    licenseNumber: 'SLMC-DEMO-51263',
+  },
+  {
+    key: 'malini',
+    email: 'malini.wickramasinghe@medicore.test',
+    department: 'Obstetrics & Gynaecology',
+    specialization: 'Consultant Obstetrician',
+    licenseNumber: 'SLMC-DEMO-34772',
+  },
+  {
+    key: 'dinesh',
+    email: 'dinesh.ratnayake@medicore.test',
+    department: 'Orthopaedics',
+    specialization: 'Consultant Orthopaedic Surgeon',
+    licenseNumber: 'SLMC-DEMO-46618',
+  },
+  {
+    key: 'tharindu',
+    email: 'tharindu.silva@medicore.test',
+    department: 'Dermatology',
+    specialization: 'Consultant Dermatologist',
+    licenseNumber: 'SLMC-DEMO-52901',
+  },
+];
+
+const PATIENTS = [
+  [
+    'Nimal',
+    'Perera',
+    'Male',
+    '1957-03-14',
+    '+94 77 245 1180',
+    '45/2, Temple Road, Nugegoda',
+    0,
+  ],
+  [
+    'Kavindi',
+    'Fernando',
+    'Female',
+    '1992-07-21',
+    '+94 71 882 4403',
+    '18, Lake Drive, Colombo 05',
+    0,
+  ],
+  [
+    'Ruwan',
+    'Jayasuriya',
+    'Male',
+    '1978-11-02',
+    '+94 76 331 9027',
+    '22A, Flower Road, Colombo 07',
+    1,
+  ],
+  [
+    'Dilani',
+    'Wickramasinghe',
+    'Female',
+    '1985-01-19',
+    '+94 77 410 2285',
+    '7, Hospital Lane, Rajagiriya',
+    2,
+  ],
+  [
+    'Sanjeewa',
+    'Bandara',
+    'Male',
+    '1963-09-08',
+    '+94 70 552 7714',
+    '88, Main Street, Battaramulla',
+    2,
+  ],
+  [
+    'Ayesha',
+    'Silva',
+    'Female',
+    '1998-05-27',
+    '+94 71 650 3391',
+    '12, Park Avenue, Dehiwala',
+    3,
+  ],
+  [
+    'Mohamed',
+    'Rizwan',
+    'Male',
+    '1980-12-11',
+    '+94 77 902 6613',
+    '31, Mosque Road, Wellawatte',
+    4,
+  ],
+  [
+    'Chamari',
+    'Gunasekara',
+    'Female',
+    '1972-04-30',
+    '+94 75 218 4408',
+    '54, Garden Road, Kelaniya',
+    5,
+  ],
+  [
+    'Tharindu',
+    'Mendis',
+    'Male',
+    '1995-08-16',
+    '+94 76 774 1290',
+    '9, Station Road, Moratuwa',
+    6,
+  ],
+  [
+    'Ishani',
+    'Weerasinghe',
+    'Female',
+    '1989-02-03',
+    '+94 71 335 8872',
+    '26, Hill Street, Kandy',
+    7,
+  ],
+  [
+    'Arjun',
+    'Selvarajah',
+    'Male',
+    '1969-06-25',
+    '+94 77 118 5520',
+    '14, Kovil Lane, Jaffna',
+    8,
+  ],
+  [
+    'Malani',
+    'Rajapaksa',
+    'Female',
+    '1954-10-09',
+    '+94 70 447 2219',
+    '63, Circular Road, Galle',
+    8,
+  ],
+  [
+    'Kasun',
+    'Abeywardena',
+    'Male',
+    '1991-03-07',
+    '+94 76 508 3346',
+    '2/5, Green Path, Colombo 07',
+    9,
+  ],
+  [
+    'Nadeesha',
+    'Karunaratne',
+    'Female',
+    '1983-07-14',
+    '+94 71 220 9945',
+    '41, Railway Avenue, Homagama',
+    10,
+  ],
+  [
+    'Fathima',
+    'Zahra',
+    'Female',
+    '2001-01-22',
+    '+94 77 630 1187',
+    '17, Church Street, Negombo',
+    11,
+  ],
+  [
+    'Priyantha',
+    'Ekanayake',
+    'Male',
+    '1960-05-18',
+    '+94 75 901 6634',
+    '72, Temple Lane, Kurunegala',
+    12,
+  ],
+  [
+    'Sachini',
+    'Alwis',
+    'Female',
+    '1996-09-29',
+    '+94 76 244 7710',
+    '8, Rose Garden, Nugegoda',
+    13,
+  ],
+  [
+    'Dinesh',
+    'Kumarasinghe',
+    'Male',
+    '1975-12-04',
+    '+94 71 778 2206',
+    '33, Market Street, Panadura',
+    14,
+  ],
+  [
+    'Anjali',
+    'de Silva',
+    'Female',
+    '1966-08-23',
+    '+94 77 305 4491',
+    '19, Sea View, Mount Lavinia',
+    18,
+  ],
+  [
+    'Lahiru',
+    'Peiris',
+    'Male',
+    '2004-02-15',
+    '+94 70 883 5572',
+    '5, School Lane, Gampaha',
+    22,
+  ],
+  [
+    'Renuka',
+    'Herath',
+    'Female',
+    '1979-06-06',
+    '+94 76 419 8823',
+    '27, River Road, Kalutara',
+    26,
+  ],
+  [
+    'Ashan',
+    'Weerasooriya',
+    'Male',
+    '1987-10-31',
+    '+94 71 562 9980',
+    '11, Lake Road, Kotte',
+    32,
+  ],
+  [
+    'Shalini',
+    'Mendis',
+    'Female',
+    '1993-04-17',
+    '+94 77 811 2245',
+    '64, Flower Garden, Battaramulla',
+    40,
+  ],
+  [
+    'Roshan',
+    'de Alwis',
+    'Male',
+    '1951-11-26',
+    '+94 75 336 7728',
+    '3, Old Road, Nawala',
+    55,
+  ],
+  [
+    'Hiruni',
+    'Jayawardena',
+    'Female',
+    '1990-07-08',
+    '+94 76 990 4417',
+    '38, New Lane, Maharagama',
+    70,
+  ],
+  [
+    'Vikum',
+    'Seneviratne',
+    'Male',
+    '1982-03-12',
+    '+94 71 204 6639',
+    '16, Hill Avenue, Kandy',
+    95,
+  ],
+  [
+    'Nayana',
+    'Dissanayake',
+    'Female',
+    '1974-09-01',
+    '+94 77 450 9972',
+    '52, Park Road, Colombo 08',
+    130,
+  ],
+  [
+    'Mahesh',
+    'Cooray',
+    'Male',
+    '1999-05-20',
+    '+94 70 117 8854',
+    '21, Temple Street, Negombo',
+    170,
+  ],
+] as const;
+
+const MEDICINES = [
+  ['Paracetamol 500 mg', 8, 2.5, 180],
+  ['Amoxicillin 500 mg', 4, 12, 60],
+  ['Metformin 500 mg', 120, 4.5, 300],
+  ['Amlodipine 5 mg', 75, 6, 240],
+  ['Atorvastatin 10 mg', 0, 9.5, 150],
+  ['Salbutamol Inhaler', 18, 680, 40],
+  ['Omeprazole 20 mg', 65, 7.25, 220],
+  ['Cetirizine 10 mg', 14, 3, 85],
+  ['Insulin Glargine 100 IU/mL', 9, 2450, 120],
+  ['Furosemide 40 mg', 42, 5.5, -10],
+  ['Ibuprofen 400 mg', 95, 4, 400],
+  ['Azithromycin 250 mg', 20, 28, 110],
+] as const;
+
+const APPOINTMENT_REASONS = [
+  'Chest pain follow-up',
+  'Routine antenatal check',
+  'Fever and cough',
+  'Post-operative review',
+  'Annual wellness visit',
+  'Diabetes review',
+  'Childhood immunisation',
+  'Skin rash assessment',
+  'Lower back pain',
+  'Blood pressure review',
+];
+
+const LAB_TESTS = [
+  'Full Blood Count',
+  'Lipid Profile',
+  'HbA1c',
+  'Thyroid Function',
+  'Urinalysis',
+  'Liver Function',
+  'Renal Profile',
+  'Dengue NS1 Antigen',
+  'Chest X-ray',
+  'ECG',
+];
+
+const DIAGNOSES = [
+  [
+    'Essential hypertension',
+    'Continue amlodipine 5 mg daily. Salt restriction and home BP diary advised.',
+  ],
+  [
+    'Type 2 diabetes mellitus',
+    'Metformin 500 mg twice daily with meals. HbA1c review in three months.',
+  ],
+  [
+    'Acute viral pharyngitis',
+    'Symptomatic care with paracetamol and fluids. Return if fever persists beyond three days.',
+  ],
+  [
+    'Bronchial asthma',
+    'Salbutamol inhaler as required. Reviewed inhaler technique and peak flow diary.',
+  ],
+  [
+    'Antenatal care',
+    'Routine antenatal assessment. Iron and folic acid supplementation continued.',
+  ],
+  [
+    'Osteoarthritis of knee',
+    'Physiotherapy referral and short course of ibuprofen. Weight management discussed.',
+  ],
+  [
+    'Migraine without aura',
+    'Trigger diary advised. Paracetamol for acute episodes.',
+  ],
+  [
+    'Iron deficiency anaemia',
+    'Oral iron commenced. Repeat full blood count in six weeks.',
+  ],
+  [
+    'Acute gastroenteritis',
+    'Oral rehydration therapy. Advised to return if unable to tolerate fluids.',
+  ],
+  [
+    'Allergic rhinitis',
+    'Cetirizine 10 mg at night and allergen avoidance advice.',
+  ],
+  [
+    'Urinary tract infection',
+    'Short course of antibiotics. Urine culture sent.',
+  ],
+  [
+    'Dyslipidaemia',
+    'Atorvastatin commenced. Diet and exercise plan discussed.',
+  ],
+];
+
+function startOfDay(date: Date) {
+  const value = new Date(date);
+  value.setHours(0, 0, 0, 0);
+  return value;
+}
+
+function addDays(date: Date, amount: number) {
+  const value = new Date(date);
+  value.setDate(value.getDate() + amount);
+  return value;
+}
+
+function atLocalTime(date: Date, hour: number, minute = 0) {
+  const value = new Date(date);
+  value.setHours(hour, minute, 0, 0);
+  return value;
+}
+
+function clampToNow(value: Date, now: Date) {
+  return value.getTime() > now.getTime()
+    ? new Date(now.getTime() - 5 * 60 * 1000)
+    : value;
+}
+
+async function main() {
+  const [doctorRole, adminRole, patientCountBefore] = await Promise.all([
+    prisma.role.findUnique({ where: { name: 'DOCTOR' } }),
+    prisma.role.findUnique({ where: { name: 'ADMIN' } }),
+    prisma.patient.count(),
+  ]);
+
+  if (!doctorRole || !adminRole) {
+    throw new Error(
+      'The DOCTOR or ADMIN role is missing. Run `npm run seed` first.',
+    );
+  }
+
+  const now = new Date();
+  const today = startOfDay(now);
+  const passwordHash = await argon2.hash(DEMO_PASSWORD, {
+    type: argon2.argon2id,
+  });
+
+  await prisma.user.upsert({
+    where: { email: DEMO_ADMIN_EMAIL },
+    update: {
+      passwordHash,
+      status: 'ACTIVE',
+      roleId: adminRole.id,
+    },
+    create: {
+      email: DEMO_ADMIN_EMAIL,
+      passwordHash,
+      status: 'ACTIVE',
+      roleId: adminRole.id,
+    },
+  });
+
+  const departmentIds = new Map<string, string>();
+  for (const department of DEPARTMENTS) {
+    const record = await prisma.department.upsert({
+      where: { name: department.name },
+      update: {},
+      create: { id: department.id, name: department.name },
+    });
+    departmentIds.set(department.name, record.id);
+  }
+
+  const doctorIds = new Map<string, string>();
+  for (const doctor of DOCTORS) {
+    const user = await prisma.user.upsert({
+      where: { email: doctor.email },
+      update: {
+        passwordHash,
+        status: 'ACTIVE',
+        roleId: doctorRole.id,
+      },
+      create: {
+        email: doctor.email,
+        passwordHash,
+        status: 'ACTIVE',
+        roleId: doctorRole.id,
+      },
+    });
+
+    const profile = await prisma.doctor.upsert({
+      where: { userId: user.id },
+      update: {
+        departmentId: departmentIds.get(doctor.department)!,
+        specialization: doctor.specialization,
+        licenseNumber: doctor.licenseNumber,
+      },
+      create: {
+        userId: user.id,
+        departmentId: departmentIds.get(doctor.department)!,
+        specialization: doctor.specialization,
+        licenseNumber: doctor.licenseNumber,
+      },
+    });
+
+    doctorIds.set(doctor.key, profile.id);
+  }
+
+  const medicineIds = new Map<string, string>();
+  for (const [name, stockQuantity, price, expiryInDays] of MEDICINES) {
+    const medicine = await prisma.medicine.upsert({
+      where: { name },
+      update: {
+        stockQuantity,
+        price,
+        expiryDate: addDays(now, expiryInDays),
+      },
+      create: {
+        id: `demo-med-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        name,
+        stockQuantity,
+        price,
+        expiryDate: addDays(now, expiryInDays),
+      },
+    });
+    medicineIds.set(name, medicine.id);
+  }
+
+  // Remove only demo operational data; demo staff and inventory are upserted.
+  await prisma.prescriptionItem.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.prescription.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.medicalRecord.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.payment.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.invoiceItem.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.invoice.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.appointment.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.labTest.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.admission.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+  await prisma.patient.deleteMany({
+    where: { id: { startsWith: DEMO_PREFIX } },
+  });
+
+  const patients = PATIENTS.map((patient, index) => {
+    const [firstName, lastName, gender, dateOfBirth, phone, address, daysAgo] =
+      patient;
+    return {
+      id: `${DEMO_PREFIX}patient-${String(index + 1).padStart(3, '0')}`,
+      firstName,
+      lastName,
+      gender,
+      dateOfBirth: new Date(`${dateOfBirth}T00:00:00`),
+      phone,
+      address,
+      createdAt: clampToNow(
+        atLocalTime(
+          addDays(today, -daysAgo),
+          9 + (index % 8),
+          (index * 7) % 60,
+        ),
+        now,
+      ),
+    };
+  });
+
+  await prisma.patient.createMany({ data: patients });
+
+  const patientIds = patients.map((patient) => patient.id);
+  const doctorList = DOCTORS.map((doctor) => ({
+    id: doctorIds.get(doctor.key)!,
+    key: doctor.key,
+  }));
+
+  const appointments: {
+    id: string;
+    patientId: string;
+    doctorId: string;
+    dateTime: Date;
+    status: string;
+    reason: string;
+    createdAt: Date;
+  }[] = [];
+
+  for (let daysAgo = 29; daysAgo >= 1; daysAgo -= 1) {
+    const count = 1 + ((daysAgo * 7) % 3);
+    for (let position = 0; position < count; position += 1) {
+      const dateTime = atLocalTime(
+        addDays(today, -daysAgo),
+        8 + ((position * 3 + daysAgo) % 9),
+        position % 2 === 0 ? 0 : 30,
+      );
+      const status =
+        (daysAgo + position) % 11 === 0
+          ? 'CANCELLED'
+          : (daysAgo + position) % 13 === 0
+            ? 'NO_SHOW'
+            : 'COMPLETED';
+
+      appointments.push({
+        id: `${DEMO_PREFIX}appt-past-${daysAgo}-${position + 1}`,
+        patientId: patientIds[(daysAgo * 3 + position) % patientIds.length],
+        doctorId: doctorList[(daysAgo + position) % doctorList.length].id,
+        dateTime,
+        status,
+        reason:
+          APPOINTMENT_REASONS[
+            (daysAgo + position) % APPOINTMENT_REASONS.length
+          ],
+        createdAt: addDays(dateTime, -((daysAgo % 4) + 1)),
+      });
+    }
+  }
+
+  const todayTimes = [
+    [8, 30],
+    [9, 0],
+    [9, 30],
+    [10, 15],
+    [11, 30],
+    [13, 30],
+    [15, 0],
+    [16, 30],
+    [17, 15],
+  ] as const;
+
+  todayTimes.forEach(([hour, minute], index) => {
+    const dateTime = atLocalTime(today, hour, minute);
+    appointments.push({
+      id: `${DEMO_PREFIX}appt-today-${index + 1}`,
+      patientId: patientIds[index % patientIds.length],
+      doctorId: doctorList[index % doctorList.length].id,
+      dateTime,
+      status:
+        index === 4
+          ? 'CANCELLED'
+          : dateTime.getTime() <= now.getTime()
+            ? 'COMPLETED'
+            : 'SCHEDULED',
+      reason: APPOINTMENT_REASONS[index % APPOINTMENT_REASONS.length],
+      createdAt: addDays(today, -((index % 5) + 1)),
+    });
+  });
+
+  for (let daysAhead = 1; daysAhead <= 7; daysAhead += 1) {
+    const count = 2 + (daysAhead % 3);
+    for (let position = 0; position < count; position += 1) {
+      appointments.push({
+        id: `${DEMO_PREFIX}appt-future-${daysAhead}-${position + 1}`,
+        patientId: patientIds[(daysAhead * 4 + position) % patientIds.length],
+        doctorId: doctorList[(daysAhead + position) % doctorList.length].id,
+        dateTime: atLocalTime(
+          addDays(today, daysAhead),
+          9 + ((position * 2 + daysAhead) % 8),
+          position % 2 === 0 ? 0 : 30,
+        ),
+        status: 'SCHEDULED',
+        reason:
+          APPOINTMENT_REASONS[
+            (daysAhead + position) % APPOINTMENT_REASONS.length
+          ],
+        createdAt: addDays(today, -((position % 3) + 1)),
+      });
+    }
+  }
+
+  await prisma.appointment.createMany({ data: appointments });
+
+  const completedAppointments = appointments
+    .filter((appointment) => appointment.status === 'COMPLETED')
+    .slice(0, 12);
+
+  const medicalRecords = completedAppointments.map((appointment, index) => ({
+    id: `${DEMO_PREFIX}record-${String(index + 1).padStart(2, '0')}`,
+    patientId: appointment.patientId,
+    doctorId: appointment.doctorId,
+    diagnosis: DIAGNOSES[index % DIAGNOSES.length][0],
+    treatment: DIAGNOSES[index % DIAGNOSES.length][1],
+    createdAt: addDays(appointment.dateTime, 0),
+  }));
+
+  await prisma.medicalRecord.createMany({ data: medicalRecords });
+
+  const prescriptionPlans = [
+    [0, 'Paracetamol 500 mg', 'Azithromycin 250 mg'],
+    [1, 'Metformin 500 mg', 'Amlodipine 5 mg'],
+    [2, 'Salbutamol Inhaler', 'Cetirizine 10 mg'],
+    [3, 'Cetirizine 10 mg', 'Omeprazole 20 mg'],
+    [4, 'Furosemide 40 mg', 'Amlodipine 5 mg'],
+    [5, 'Ibuprofen 400 mg', 'Paracetamol 500 mg'],
+    [6, 'Insulin Glargine 100 IU/mL', 'Metformin 500 mg'],
+    [7, 'Amoxicillin 500 mg', 'Paracetamol 500 mg'],
+  ] as const;
+
+  for (let index = 0; index < prescriptionPlans.length; index += 1) {
+    const [recordIndex, firstMedicine, secondMedicine] =
+      prescriptionPlans[index];
+    const prescriptionId = `${DEMO_PREFIX}rx-${String(index + 1).padStart(2, '0')}`;
+
+    await prisma.prescription.create({
+      data: {
+        id: prescriptionId,
+        medicalRecordId: medicalRecords[recordIndex].id,
+        status: index < 5 ? 'DISPENSED' : 'PENDING',
+        items: {
+          create: [
+            {
+              id: `${DEMO_PREFIX}rxitem-${index + 1}-1`,
+              medicineId: medicineIds.get(firstMedicine)!,
+              quantity: 10 + index,
+              dosage: 'As directed by the prescriber',
+            },
+            {
+              id: `${DEMO_PREFIX}rxitem-${index + 1}-2`,
+              medicineId: medicineIds.get(secondMedicine)!,
+              quantity: 5 + index,
+              dosage: 'As directed by the prescriber',
+            },
+          ],
+        },
+      },
+    });
+  }
+
+  const labStatuses = [
+    ...Array.from({ length: 4 }, () => 'REQUESTED'),
+    ...Array.from({ length: 3 }, () => 'IN_PROGRESS'),
+    ...Array.from({ length: 9 }, () => 'COMPLETED'),
+  ];
+
+  const labTests = labStatuses.map((status, index) => {
+    const daysAgo = status === 'COMPLETED' ? index % 8 : 2 + (index % 4);
+    return {
+      id: `${DEMO_PREFIX}lab-${String(index + 1).padStart(2, '0')}`,
+      patientId: patientIds[(index * 2) % patientIds.length],
+      doctorId: doctorList[index % doctorList.length].id,
+      testName: LAB_TESTS[index % LAB_TESTS.length],
+      status,
+      resultData:
+        status === 'COMPLETED'
+          ? JSON.stringify({
+              summary: 'Reviewed by the laboratory',
+              value: 'Within reference range',
+            })
+          : null,
+      createdAt: clampToNow(
+        atLocalTime(
+          addDays(today, -daysAgo),
+          8 + (index % 6),
+          (index * 11) % 60,
+        ),
+        now,
+      ),
+    };
+  });
+
+  await prisma.labTest.createMany({ data: labTests });
+
+  const admissionPlans = [
+    ['patient-001', 'Ward 3 · 12A', 4, 'ADMITTED', null],
+    ['patient-004', 'Ward 5 · 08B', 2, 'ADMITTED', null],
+    ['patient-008', 'ICU · 02', 1, 'ADMITTED', null],
+    ['patient-011', 'Ward 2 · 06C', 9, 'DISCHARGED', 6],
+    ['patient-016', 'Ward 4 · 15A', 14, 'DISCHARGED', 10],
+  ] as const;
+
+  await prisma.admission.createMany({
+    data: admissionPlans.map(
+      (
+        [patient, roomNumber, admittedDaysAgo, status, dischargedDaysAgo],
+        index,
+      ) => ({
+        id: `${DEMO_PREFIX}admission-${index + 1}`,
+        patientId: `${DEMO_PREFIX}${patient}`,
+        roomNumber,
+        admissionDate: atLocalTime(addDays(today, -admittedDaysAgo), 14),
+        dischargeDate:
+          dischargedDaysAgo === null
+            ? null
+            : atLocalTime(addDays(today, -dischargedDaysAgo), 11),
+        status,
+      }),
+    ),
+  });
+
+  const invoiceStatuses = ['PAID', 'PARTIAL', 'UNPAID', 'PAID'];
+  for (let index = 0; index < 22; index += 1) {
+    const daysAgo = index % 30;
+    const status = invoiceStatuses[index % invoiceStatuses.length];
+    const createdAt = clampToNow(
+      atLocalTime(addDays(today, -daysAgo), 10, 30),
+      now,
+    );
+    const patientId = patientIds[(index * 3) % patientIds.length];
+    const items = [
+      { description: 'Consultation charge', amount: 3500 },
+      ...(index % 2 === 0
+        ? [{ description: 'Laboratory investigation', amount: 4800 }]
+        : []),
+      ...(index % 5 === 0
+        ? [{ description: 'Pharmacy dispensing', amount: 2750 }]
+        : []),
+      ...(index % 7 === 0
+        ? [{ description: 'Inpatient accommodation', amount: 45000 }]
+        : []),
+    ];
+    const totalAmount = items.reduce((sum, item) => sum + item.amount, 0);
+    const paidAmount =
+      status === 'PAID'
+        ? totalAmount
+        : status === 'PARTIAL'
+          ? Math.round(totalAmount * 0.4)
+          : 0;
+    const paidAt =
+      paidAmount > 0
+        ? clampToNow(
+            daysAgo === 0
+              ? new Date(now.getTime() - (index + 1) * 12 * 60 * 1000)
+              : atLocalTime(
+                  addDays(today, -Math.max(0, daysAgo - (index % 2))),
+                  11 + (index % 5),
+                ),
+            now,
+          )
+        : null;
+
+    await prisma.invoice.create({
+      data: {
+        id: `${DEMO_PREFIX}invoice-${String(index + 1).padStart(2, '0')}`,
+        patientId,
+        totalAmount,
+        status,
+        createdAt,
+        items: {
+          create: items.map((item, position) => ({
+            id: `${DEMO_PREFIX}invitem-${index + 1}-${position + 1}`,
+            description: item.description,
+            amount: item.amount,
+          })),
+        },
+        ...(paidAt && paidAmount > 0
+          ? {
+              payments: {
+                create: {
+                  id: `${DEMO_PREFIX}payment-${index + 1}`,
+                  amount: paidAmount,
+                  paymentMethod:
+                    index % 3 === 0
+                      ? 'CARD'
+                      : index % 3 === 1
+                        ? 'CASH'
+                        : 'BANK',
+                  paidAt,
+                },
+              },
+            }
+          : {}),
+      },
+    });
+  }
+
+  console.log(
+    `Demo data refreshed: ${patients.length} patients, ${appointments.length} appointments, ${medicalRecords.length} records, ${labTests.length} lab tests, 22 invoices.`,
+  );
+  console.log(
+    `Database had ${patientCountBefore} patient record(s) before the demo seed replaced its own data.`,
+  );
+  console.log(
+    `Demo accounts: ${DEMO_ADMIN_EMAIL} (administrator) and ${DOCTORS.length} doctors, all using password ${DEMO_PASSWORD}`,
+  );
+}
+
+function isConnectionDrop(error: unknown) {
+  const code = (error as { code?: string } | null)?.code;
+  return code === 'P1017' || code === 'P2028';
+}
+
+async function run() {
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    try {
+      await main();
+      return;
+    } catch (error) {
+      if (attempt === 2 || !isConnectionDrop(error)) throw error;
+
+      console.warn(
+        'Supabase dropped the connection mid-seed; retrying once from the start...',
+      );
+      await new Promise((resolve) => setTimeout(resolve, 1500));
+    }
+  }
+}
+
+run()
+  .catch((error) => {
+    console.error(error);
+    process.exitCode = 1;
+  })
+  .finally(async () => {
+    await prisma.$disconnect();
+  });

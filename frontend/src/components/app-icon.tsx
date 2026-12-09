@@ -25,7 +25,8 @@ export type IconName =
   | "shield"
   | "clock"
   | "alert"
-  | "check";
+  | "check"
+  | "refresh";
 
 const icons: Record<IconName, ReactNode> = {
   overview: (
@@ -146,6 +147,14 @@ const icons: Record<IconName, ReactNode> = {
     </>
   ),
   check: <path d="m5 12.5 4.2 4L19 7" />,
+  refresh: (
+    <>
+      <path d="M20 11a8 8 0 0 0-14.8-4.4L3.5 9" />
+      <path d="M3.5 4.5V9H8" />
+      <path d="M4 13a8 8 0 0 0 14.8 4.4l1.7-2.4" />
+      <path d="M20.5 19.5V15H16" />
+    </>
+  ),
 };
 
 export function AppIcon({

@@ -1,11 +1,6 @@
 "use client";
 
-import {
-  useCallback,
-  useEffect,
-  useRef,
-  useState,
-} from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -143,12 +138,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    setStatus("loading");
-
     meRequest()
       .then((profile) => {
         if (cancelled) return;
         setUser(profile);
+        endingRef.current = false;
+        setSigningOut(false);
         setStatus("ready");
       })
       .catch((error: unknown) => {
@@ -195,10 +190,6 @@ export function AppShell({ children }: { children: ReactNode }) {
   });
 
   useEffect(() => {
-    setMobileOpen(false);
-  }, [pathname]);
-
-  useEffect(() => {
     const media = window.matchMedia("(min-width: 1024px)");
     const onChange = () => {
       if (media.matches) {
@@ -215,6 +206,7 @@ export function AppShell({ children }: { children: ReactNode }) {
     if (!mobileOpen) return;
 
     document.body.style.overflow = "hidden";
+    const menuButton = menuButtonRef.current;
 
     const focusTimer = window.setTimeout(() => {
       document.getElementById("mobile-nav-close")?.focus();
@@ -229,7 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       if (event.key !== "Tab") return;
 
       const focusables = drawerRef.current?.querySelectorAll<HTMLElement>(
-        'a[href], button:not([disabled])',
+        "a[href], button:not([disabled])",
       );
 
       if (!focusables || focusables.length === 0) return;
@@ -254,7 +246,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       window.clearTimeout(focusTimer);
 
       if (restoreFocusRef.current) {
-        menuButtonRef.current?.focus();
+        menuButton?.focus();
       }
     };
   }, [mobileOpen]);
@@ -267,7 +259,10 @@ export function AppShell({ children }: { children: ReactNode }) {
     return (
       <WorkspaceError
         signingOut={signingOut}
-        onRetry={() => setReloadKey((key) => key + 1)}
+        onRetry={() => {
+          setStatus("loading");
+          setReloadKey((key) => key + 1);
+        }}
         onSignOut={() => {
           void endSession("/login");
         }}
@@ -277,7 +272,9 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   const currentModule = getModuleByPath(pathname);
   const sectionLabel =
-    pathname === "/dashboard" ? "Overview" : currentModule?.name ?? "Workspace";
+    pathname === "/dashboard"
+      ? "Overview"
+      : (currentModule?.name ?? "Workspace");
   const closeDrawer = () => {
     restoreFocusRef.current = true;
     setMobileOpen(false);
@@ -292,10 +289,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         Skip to content
       </a>
 
-      <div
-        className="min-h-screen bg-canvas"
-        inert={mobileOpen || signingOut}
-      >
+      <div className="min-h-screen bg-canvas" inert={mobileOpen || signingOut}>
         <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-surface lg:flex">
           <div className="flex h-16 shrink-0 items-center border-b border-line px-5">
             <Logo href="/dashboard" />
@@ -376,7 +370,7 @@ export function AppShell({ children }: { children: ReactNode }) {
             className="drawer-in absolute inset-y-0 left-0 flex w-[292px] max-w-[85vw] flex-col border-r border-line bg-surface shadow-overlay"
           >
             <div className="flex h-16 shrink-0 items-center justify-between gap-3 border-b border-line px-4">
-              <Logo href="/dashboard" />
+              <Logo href="/dashboard" onClick={closeDrawer} />
               <button
                 id="mobile-nav-close"
                 type="button"
