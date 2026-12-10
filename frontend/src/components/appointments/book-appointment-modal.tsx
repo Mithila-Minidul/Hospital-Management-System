@@ -11,6 +11,7 @@ import { Input, inputClassName } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
   ApiError,
+  MAX_PAGE_SIZE,
   appointmentAvailabilityRequest,
   createAppointmentRequest,
   doctorsRequest,
@@ -76,8 +77,8 @@ export function BookAppointmentModal({
       setLoading(true);
       try {
         const [patientResult, doctorResult] = await Promise.all([
-          patientsRequest({ pageSize: 200 }),
-          doctorsRequest({ pageSize: 200, withSchedules: true }),
+          patientsRequest({ pageSize: MAX_PAGE_SIZE }),
+          doctorsRequest({ pageSize: MAX_PAGE_SIZE, withSchedules: true }),
         ]);
 
         if (!active) return;
@@ -156,6 +157,7 @@ export function BookAppointmentModal({
 
   function handleChange<K extends FieldKey>(key: K, value: Values[K]) {
     setValues((prev) => ({ ...prev, [key]: value }));
+    if (key === "doctorId" || key === "date") setAvailability(null);
     if (errors[key]) setErrors((prev) => ({ ...prev, [key]: undefined }));
   }
 
@@ -356,7 +358,7 @@ export function BookAppointmentModal({
               </div>
               <div>
                 <dt className="text-subtle">Date</dt>
-                <dd className="mt-0.5 text-muted">{formatShortDate(values.date + "T00:00:00.000Z")}</dd>
+                <dd className="mt-0.5 text-muted">{formatShortDate(values.date + "T12:00:00")}</dd>
               </div>
               <div>
                 <dt className="text-subtle">Department</dt>

@@ -2,6 +2,9 @@ import { clearToken, getToken, saveToken } from "./auth";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3000/api";
 
+// The backend rejects pageSize values above MAX_PAGE_SIZE (100).
+export const MAX_PAGE_SIZE = 100;
+
 export type AuthUser = {
   id: string;
   email: string;

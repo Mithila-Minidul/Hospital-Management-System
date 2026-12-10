@@ -272,7 +272,7 @@ export function AppointmentDirectory({
       <div className="mb-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <StatCard
           icon="appointments"
-          label="Today"
+          label={query.date ? formatShortDate(`${query.date}T12:00:00`) : "Today"}
           value={formatNumber(summary.day.total)}
           detail={`${summary.day.scheduled} scheduled`}
         />

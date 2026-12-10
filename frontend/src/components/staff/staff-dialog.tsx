@@ -2,6 +2,7 @@
 
 import { useEffect, useId, useRef } from "react";
 import type { ReactNode } from "react";
+import { createPortal } from "react-dom";
 import { AppIcon } from "@/components/app-icon";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/cn";
@@ -53,7 +54,7 @@ export function Modal({
 
   if (!open) return null;
 
-  return (
+  const content = (
     <div className="fixed inset-0 z-50 flex items-end justify-center sm:items-center sm:p-6">
       <div
         aria-hidden="true"
@@ -109,6 +110,12 @@ export function Modal({
       </div>
     </div>
   );
+
+  // Render in a portal so the fixed backdrop covers the full viewport and the
+  // dialog stays centred, even inside animated/transformed ancestors.
+  if (typeof document === "undefined") return content;
+
+  return createPortal(content, document.body);
 }
 
 export function ConfirmDialog({

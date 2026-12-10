@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
@@ -11,16 +11,24 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { useAppSession } from "@/lib/app-session";
 import {
   ApiError,
+  MAX_PAGE_SIZE,
+  appointmentAvailabilityRequest,
   appointmentRequest,
+  doctorsRequest,
   rescheduleAppointmentRequest,
   updateAppointmentStatusRequest,
   type Appointment,
+  type AppointmentAvailability,
   type AppointmentStatus,
+  type DoctorSummary,
 } from "@/lib/api";
-import { formatTime, formatShortDate, formatDate, formatUpdatedAt } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import { formatTime, formatShortDate, formatDate, formatDateOnly, formatUpdatedAt } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
 import { Modal } from "@/components/staff/staff-dialog";
+import { formatClinicTimeRange } from "@/components/staff/staff-utils";
 import { Field } from "@/components/ui/field";
+import { Input, inputClassName } from "@/components/ui/input";
 
 function statusTone(status: AppointmentStatus): "brand" | "success" | "neutral" | "warning" | "danger" {
   switch (status) {
@@ -187,18 +195,88 @@ function AppointmentDetail({
   const isScheduled = appointment.status === "SCHEDULED";
 
   const [rescheduling, setRescheduling] = useState(false);
-  const [newDateTime, setNewDateTime] = useState("");
-  const [newDoctorId, setNewDoctorId] = useState("");
   const [rescheduleError, setRescheduleError] = useState<string | null>(null);
+  const [showRescheduleDialog, setShowRescheduleDialog] = useState(false);
+  const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
+  const [rescheduleDoctorId, setRescheduleDoctorId] = useState(
+    appointment.doctor.id,
+  );
+  const [rescheduleDate, setRescheduleDate] = useState("");
+  const [minRescheduleDate, setMinRescheduleDate] = useState("");
+  const [rescheduleScheduleId, setRescheduleScheduleId] = useState("");
+  const [rescheduleSlotStart, setRescheduleSlotStart] = useState("");
+  const [availability, setAvailability] =
+    useState<AppointmentAvailability | null>(null);
+  const [availabilityLoading, setAvailabilityLoading] = useState(false);
   const [showCancelDialog, setShowCancelDialog] = useState(false);
   const [showNoShowDialog, setShowNoShowDialog] = useState(false);
   const [showCompleteDialog, setShowCompleteDialog] = useState(false);
   const [pendingAction, setPendingAction] = useState<"cancel" | "noShow" | "complete" | null>(null);
   const [actionReason, setActionReason] = useState("");
+  const [statusError, setStatusError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let active = true;
+
+    doctorsRequest({ pageSize: MAX_PAGE_SIZE, withSchedules: true })
+      .then((result) => {
+        if (active) {
+          setDoctors(result.items.filter((doctor) => doctor.status === "ACTIVE"));
+        }
+      })
+      .catch(() => {
+        // The current doctor option still works if the directory fails.
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  const availabilityRequestId = useRef(0);
+
+  async function loadAvailability(doctorId: string, date: string) {
+    if (!doctorId || !date) {
+      setAvailability(null);
+      setAvailabilityLoading(false);
+      return;
+    }
+
+    const id = ++availabilityRequestId.current;
+    setAvailabilityLoading(true);
+    setAvailability(null);
+
+    try {
+      const data = await appointmentAvailabilityRequest({ doctorId, date });
+      if (id === availabilityRequestId.current) setAvailability(data);
+    } catch {
+      if (id === availabilityRequestId.current) setAvailability(null);
+    } finally {
+      if (id === availabilityRequestId.current) setAvailabilityLoading(false);
+    }
+  }
+
+  function openReschedule() {
+    const now = new Date();
+    const appointmentStart = new Date(appointment.dateTime);
+    const suggested =
+      appointmentStart.getTime() > now.getTime() ? appointmentStart : now;
+    const date = formatInputDate(suggested);
+
+    setRescheduleError(null);
+    setRescheduleDoctorId(appointment.doctor.id);
+    setRescheduleDate(date);
+    setMinRescheduleDate(formatInputDate(now));
+    setRescheduleScheduleId("");
+    setRescheduleSlotStart("");
+    setShowRescheduleDialog(true);
+
+    void loadAvailability(appointment.doctor.id, date);
+  }
 
   async function handleReschedule() {
-    if (!newDateTime) {
-      setRescheduleError("Select a new date and time");
+    if (!rescheduleSlotStart) {
+      setRescheduleError("Select an available time slot");
       return;
     }
 
@@ -207,8 +285,11 @@ function AppointmentDetail({
 
     try {
       await rescheduleAppointmentRequest(appointment.id, {
-        dateTime: newDateTime,
-        doctorId: newDoctorId || undefined,
+        dateTime: rescheduleSlotStart,
+        doctorId:
+          rescheduleDoctorId !== appointment.doctor.id
+            ? rescheduleDoctorId
+            : undefined,
       });
       window.location.reload();
     } catch (error) {
@@ -222,6 +303,7 @@ function AppointmentDetail({
   }
 
   async function handleStatusUpdate(status: Exclude<AppointmentStatus, "SCHEDULED">) {
+    setStatusError(null);
     setPendingAction(status === "CANCELLED" ? "cancel" : status === "NO_SHOW" ? "noShow" : "complete");
 
     if (status === "CANCELLED") setShowCancelDialog(true);
@@ -237,11 +319,11 @@ function AppointmentDetail({
       });
       window.location.reload();
     } catch (error) {
-      if (error instanceof ApiError) {
-        alert(error.message);
-      } else {
-        alert("Failed to update status. Please try again.");
-      }
+      setStatusError(
+        error instanceof ApiError
+          ? error.message
+          : "Failed to update status. Please try again.",
+      );
     } finally {
       setShowCancelDialog(false);
       setShowNoShowDialog(false);
@@ -256,7 +338,7 @@ function AppointmentDetail({
       {canWrite && isScheduled && !isPast && (
         <Button
           variant="secondary"
-          onClick={() => setNewDateTime(appointment.dateTime)}
+          onClick={openReschedule}
           className="h-9"
         >
           <AppIcon name="edit" className="h-4 w-4" />
@@ -426,7 +508,7 @@ function AppointmentDetail({
                   Date of birth
                 </dt>
                 <dd className="mt-1 text-[13.5px] text-muted">
-                  {formatDate(appointment.patient.dateOfBirth)}
+                  {formatDateOnly(appointment.patient.dateOfBirth)}
                 </dd>
               </div>
               <div>
@@ -509,15 +591,14 @@ function AppointmentDetail({
             </p>
 
             {canWrite && isScheduled && !isPast && (
-              <RescheduleForm
-                onReschedule={handleReschedule}
-                newDateTime={newDateTime}
-                setNewDateTime={setNewDateTime}
-                newDoctorId={newDoctorId}
-                setNewDoctorId={setNewDoctorId}
-                rescheduling={rescheduling}
-                rescheduleError={rescheduleError}
-              />
+              <Button
+                variant="secondary"
+                onClick={openReschedule}
+                className="mt-4 w-full h-9 justify-start"
+              >
+                <AppIcon name="edit" className="h-4 w-4" />
+                Reschedule appointment
+              </Button>
             )}
 
             {canWrite && isScheduled && (
@@ -548,6 +629,15 @@ function AppointmentDetail({
                 </Button>
               </div>
             )}
+
+            {statusError ? (
+              <p
+                role="alert"
+                className="mt-3 rounded-md border border-danger-soft bg-danger-soft/50 px-3 py-2 text-[11.5px] text-danger"
+              >
+                {statusError}
+              </p>
+            ) : null}
 
             {!canWrite && (
               <p className="mt-4 text-[12px] text-muted">
@@ -607,6 +697,77 @@ function AppointmentDetail({
           </Card>
         </aside>
       </div>
+
+      {showRescheduleDialog && (
+        <Modal
+          open={showRescheduleDialog}
+          onClose={() => {
+            if (!rescheduling) setShowRescheduleDialog(false);
+          }}
+          title="Reschedule appointment"
+          description="Choose a doctor, date and an available clinic slot for this visit."
+          footer={
+            <>
+              <Button
+                variant="secondary"
+                onClick={() => setShowRescheduleDialog(false)}
+                disabled={rescheduling}
+                className="h-9"
+              >
+                Cancel
+              </Button>
+              <Button
+                onClick={handleReschedule}
+                disabled={!rescheduleSlotStart || rescheduling}
+                className="h-9"
+              >
+                {rescheduling ? (
+                  <>
+                    <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+                    Rescheduling…
+                  </>
+                ) : (
+                  <>
+                    <AppIcon name="arrowRight" className="h-4 w-4" />
+                    Confirm reschedule
+                  </>
+                )}
+              </Button>
+            </>
+          }
+        >
+          <RescheduleFields
+            doctors={doctors}
+            currentDoctorId={appointment.doctor.id}
+            currentDoctorName={appointment.doctor.fullName}
+            doctorId={rescheduleDoctorId}
+            onDoctorChange={(value) => {
+              setRescheduleDoctorId(value);
+              setRescheduleScheduleId("");
+              setRescheduleSlotStart("");
+              void loadAvailability(value, rescheduleDate);
+            }}
+            date={rescheduleDate}
+            minDate={minRescheduleDate}
+            onDateChange={(value) => {
+              setRescheduleDate(value);
+              setRescheduleScheduleId("");
+              setRescheduleSlotStart("");
+              void loadAvailability(rescheduleDoctorId, value);
+            }}
+            availability={availability}
+            loading={availabilityLoading}
+            scheduleId={rescheduleScheduleId}
+            onScheduleChange={(value) => {
+              setRescheduleScheduleId(value);
+              setRescheduleSlotStart("");
+            }}
+            slotStart={rescheduleSlotStart}
+            onSlotChange={setRescheduleSlotStart}
+            error={rescheduleError}
+          />
+        </Modal>
+      )}
 
       {showCancelDialog && (
         <Modal
@@ -797,82 +958,172 @@ function AppointmentDetail({
   );
 }
 
-function RescheduleForm({
-  onReschedule,
-  newDateTime,
-  setNewDateTime,
-  newDoctorId,
-  setNewDoctorId,
-  rescheduling,
-  rescheduleError,
+function RescheduleFields({
+  doctors,
+  currentDoctorId,
+  currentDoctorName,
+  doctorId,
+  onDoctorChange,
+  date,
+  minDate,
+  onDateChange,
+  availability,
+  loading,
+  scheduleId,
+  onScheduleChange,
+  slotStart,
+  onSlotChange,
+  error,
 }: {
-  onReschedule: () => void;
-  newDateTime: string;
-  setNewDateTime: (value: string) => void;
-  newDoctorId: string;
-  setNewDoctorId: (value: string) => void;
-  rescheduling: boolean;
-  rescheduleError: string | null;
+  doctors: DoctorSummary[];
+  currentDoctorId: string;
+  currentDoctorName: string;
+  doctorId: string;
+  onDoctorChange: (value: string) => void;
+  date: string;
+  minDate: string;
+  onDateChange: (value: string) => void;
+  availability: AppointmentAvailability | null;
+  loading: boolean;
+  scheduleId: string;
+  onScheduleChange: (value: string) => void;
+  slotStart: string;
+  onSlotChange: (value: string) => void;
+  error: string | null;
 }) {
+  const hasCurrentDoctor = doctors.some(
+    (doctor) => doctor.id === currentDoctorId,
+  );
+  const schedules = availability?.schedules ?? [];
+  const slots =
+    availability?.slots.filter((slot) => slot.scheduleId === scheduleId) ?? [];
+
   return (
-    <div className="mt-4 space-y-3 border-t border-line pt-4">
-      <h4 className="text-[11px] font-semibold uppercase tracking-[0.1em] text-subtle">Reschedule</h4>
-
-      <div className="space-y-2">
-        <label htmlFor="reschedule-datetime" className="sr-only">
-          New date and time
-        </label>
-        <input
-          id="reschedule-datetime"
-          type="datetime-local"
-          value={newDateTime}
-          onChange={(event) => setNewDateTime(event.target.value)}
-          min={formatDateTimeLocalMin()}
-          className="w-full h-9 rounded-md border border-line bg-surface px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
-        />
-
-        <label htmlFor="reschedule-doctor" className="sr-only">
-          Doctor (optional)
-        </label>
+    <div className="space-y-4">
+      <Field id="reschedule-doctor" label="Doctor" required>
         <select
           id="reschedule-doctor"
-          value={newDoctorId}
-          onChange={(event) => setNewDoctorId(event.target.value)}
-          className="w-full h-9 rounded-md border border-line bg-surface px-3 text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500"
+          value={doctorId}
+          onChange={(event) => onDoctorChange(event.target.value)}
+          className={cn(inputClassName, "h-9")}
         >
-          <option value="">Keep current doctor</option>
-        </select>
-
-        {rescheduleError && (
-          <p className="text-[11.5px] text-danger">{rescheduleError}</p>
-        )}
-
-        <Button
-          onClick={onReschedule}
-          disabled={!newDateTime || rescheduling}
-          className="w-full h-9"
-        >
-          {rescheduling ? (
-            <>
-              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
-              Rescheduling…
-            </>
-          ) : (
-            <>
-              <AppIcon name="arrowRight" className="h-4 w-4" />
-              Confirm reschedule
-            </>
+          {!hasCurrentDoctor && (
+            <option value={currentDoctorId}>{currentDoctorName} (current)</option>
           )}
-        </Button>
-      </div>
+          {doctors.map((doctor) => (
+            <option key={doctor.id} value={doctor.id}>
+              {doctor.fullName} — {doctor.specialization}
+              {doctor.id === currentDoctorId ? " (current)" : ""}
+            </option>
+          ))}
+        </select>
+      </Field>
+
+      <Field id="reschedule-date" label="Date" required>
+        <Input
+          id="reschedule-date"
+          type="date"
+          min={minDate}
+          value={date}
+          onChange={(event) => onDateChange(event.target.value)}
+          className={cn(inputClassName, "h-9")}
+        />
+      </Field>
+
+      {loading ? (
+        <div className="flex items-center gap-2 text-[12px] text-muted">
+          <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-line-strong border-t-brand-700" />
+          Loading available slots…
+        </div>
+      ) : !availability ? (
+        <p className="text-[12px] text-muted">
+          Select a doctor and date to see available slots.
+        </p>
+      ) : schedules.length === 0 ? (
+        <p className="rounded-lg border border-warning bg-warning-soft px-3.5 py-2.5 text-[12px] text-warning">
+          This doctor has no clinic blocks on the selected date. Choose another
+          date or doctor.
+        </p>
+      ) : (
+        <>
+          <Field id="reschedule-clinic" label="Clinic block" required>
+            <select
+              id="reschedule-clinic"
+              value={scheduleId}
+              onChange={(event) => onScheduleChange(event.target.value)}
+              className={cn(inputClassName, "h-9")}
+            >
+              <option value="">Select a clinic</option>
+              {schedules.map((schedule) => (
+                <option key={schedule.id} value={schedule.id}>
+                  {formatClinicTimeRange(schedule.startTime, schedule.endTime)}
+                  {schedule.room && ` — ${schedule.room}`}
+                  {" · "}
+                  {schedule.slotMinutes} min slots
+                </option>
+              ))}
+            </select>
+          </Field>
+
+          {scheduleId ? (
+            <div>
+              <p className="text-[11px] font-medium text-subtle">
+                Available slots
+              </p>
+              {slots.length === 0 ? (
+                <p className="mt-1 text-[12px] text-muted">
+                  No slots available in this clinic block.
+                </p>
+              ) : (
+                <div className="mt-2 grid max-h-56 grid-cols-2 gap-2 overflow-y-auto sm:grid-cols-3">
+                  {slots.map((slot) => (
+                    <button
+                      key={slot.start}
+                      type="button"
+                      onClick={() => onSlotChange(slot.start)}
+                      disabled={!slot.available}
+                      className={cn(
+                        "rounded-lg border px-2.5 py-2 text-[12px] font-medium transition-colors",
+                        slot.available
+                          ? "border-line text-ink hover:border-brand-300 hover:bg-brand-50/60"
+                          : "cursor-not-allowed border-dashed border-line-strong bg-slate-50/80 text-subtle",
+                        slotStart === slot.start &&
+                          "border-brand-700 bg-brand-50/70 text-brand-800",
+                      )}
+                    >
+                      {slot.startTime}
+                      {slot.state !== "available" && (
+                        <span className="ml-1 text-[10px] font-normal text-muted">
+                          {slot.state}
+                        </span>
+                      )}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          ) : (
+            <p className="text-[12px] text-muted">
+              Select a clinic to see available time slots.
+            </p>
+          )}
+        </>
+      )}
+
+      {error ? (
+        <p role="alert" className="text-[12px] text-danger">
+          {error}
+        </p>
+      ) : null}
     </div>
   );
 }
 
-function formatDateTimeLocalMin(): string {
-  const now = new Date();
-  now.setMinutes(now.getMinutes() + 15);
-  return now.toISOString().slice(0, 16);
+function formatInputDate(date: Date): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
 }
 
 function AppointmentDetailSkeleton() {
