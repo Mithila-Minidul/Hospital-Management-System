@@ -281,6 +281,150 @@ export type DoctorScheduleInput = {
 
 export type DoctorScheduleUpdateInput = Partial<DoctorScheduleInput>;
 
+export type AppointmentStatus = "SCHEDULED" | "COMPLETED" | "CANCELLED" | "NO_SHOW";
+
+export type AppointmentPatient = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string;
+  age: number;
+  gender: string;
+  phone: string;
+};
+
+export type AppointmentDoctor = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  specialization: string;
+  department: {
+    id: string;
+    name: string;
+  };
+};
+
+export type Appointment = {
+  id: string;
+  dateTime: string;
+  durationMinutes: number;
+  status: AppointmentStatus;
+  statusLabel: string;
+  reason: string | null;
+  room: string | null;
+  cancellationReason: string | null;
+  cancelledAt: string | null;
+  completedAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  patient: AppointmentPatient;
+  doctor: AppointmentDoctor;
+};
+
+export type AppointmentListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  doctorId?: string;
+  departmentId?: string;
+  patientId?: string;
+  status?: AppointmentStatus;
+  date?: string;
+  sortBy?: "dateTime" | "createdAt";
+  sortOrder?: "asc" | "desc";
+};
+
+export type AppointmentListResult = {
+  items: Appointment[];
+  meta: PaginationMeta;
+};
+
+export type AppointmentAvailabilityQuery = {
+  doctorId: string;
+  date: string;
+};
+
+export type AppointmentAvailability = {
+  doctor: {
+    id: string;
+    fullName: string;
+    specialization: string;
+    department: {
+      id: string;
+      name: string;
+    };
+  };
+  date: string;
+  dayOfWeek: number;
+  dayName: string;
+  schedules: {
+    id: string;
+    startTime: string;
+    endTime: string;
+    slotMinutes: number;
+    room: string | null;
+  }[];
+  slots: {
+    start: string;
+    end: string;
+    startTime: string;
+    endTime: string;
+    durationMinutes: number;
+    room: string | null;
+    scheduleId: string;
+    available: boolean;
+    state: "available" | "booked" | "past";
+  }[];
+};
+
+export type AppointmentSummaryQuery = {
+  date?: string;
+};
+
+export type AppointmentSummary = {
+  date: string;
+  day: {
+    total: number;
+    scheduled: number;
+    completed: number;
+    cancelled: number;
+    noShow: number;
+  };
+  week: {
+    start: string;
+    end: string;
+    days: {
+      date: string;
+      label: string;
+      total: number;
+      scheduled: number;
+      completed: number;
+      cancelled: number;
+      noShow: number;
+    }[];
+  };
+};
+
+export type CreateAppointmentInput = {
+  patientId: string;
+  doctorId: string;
+  dateTime: string;
+  reason?: string;
+};
+
+export type UpdateAppointmentInput = {
+  doctorId?: string;
+  dateTime?: string;
+  reason?: string | null;
+};
+
+export type UpdateAppointmentStatusInput = {
+  status: Exclude<AppointmentStatus, "SCHEDULED">;
+  reason?: string;
+};
+
 export type DashboardData = {
   generatedAt: string;
   patients: {
@@ -708,3 +852,81 @@ export function deleteDoctorScheduleRequest(
     { method: "DELETE" },
   );
 }
+
+export function appointmentsRequest(query: AppointmentListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.doctorId) params.set("doctorId", query.doctorId);
+  if (query.departmentId) params.set("departmentId", query.departmentId);
+  if (query.patientId) params.set("patientId", query.patientId);
+  if (query.status) params.set("status", query.status);
+  if (query.date) params.set("date", query.date);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+
+  return authorizedFetch<AppointmentListResult>(
+    `/appointments${search ? `?${search}` : ""}`,
+  );
+}
+
+export function appointmentRequest(id: string) {
+  return authorizedFetch<Appointment>(`/appointments/${encodeURIComponent(id)}`);
+}
+
+export function appointmentAvailabilityRequest(query: AppointmentAvailabilityQuery) {
+  const params = new URLSearchParams();
+  params.set("doctorId", query.doctorId);
+  params.set("date", query.date);
+
+  return authorizedFetch<AppointmentAvailability>(
+    `/appointments/availability?${params.toString()}`,
+  );
+}
+
+export function appointmentSummaryRequest(query: AppointmentSummaryQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.date) params.set("date", query.date);
+
+  return authorizedFetch<AppointmentSummary>(
+    `/appointments/summary?${params.toString()}`,
+  );
+}
+
+export function createAppointmentRequest(input: CreateAppointmentInput) {
+  return authorizedFetch<Appointment>("/appointments", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function rescheduleAppointmentRequest(
+  id: string,
+  input: UpdateAppointmentInput,
+) {
+  return authorizedFetch<Appointment>(
+    `/appointments/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateAppointmentStatusRequest(
+  id: string,
+  input: UpdateAppointmentStatusInput,
+) {
+  return authorizedFetch<Appointment>(
+    `/appointments/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { AppointmentDirectory } from "@/components/staff/AppointmentDirectory";
 
 export const instant = false;
 
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function AppointmentsPage() {
-  return <ModuleWorkspace moduleKey="appointments" />;
+  return <AppointmentDirectory />;
 }

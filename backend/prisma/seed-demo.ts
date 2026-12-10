@@ -506,6 +506,10 @@ function addDays(date: Date, amount: number) {
   return value;
 }
 
+function addMinutes(date: Date, minutes: number) {
+  return new Date(date.getTime() + minutes * 60 * 1000);
+}
+
 function escapePdfText(value: string) {
   return value.replace(/[\\()]/g, (character) => `\\${character}`);
 }
@@ -827,10 +831,56 @@ async function main() {
     patientId: string;
     doctorId: string;
     dateTime: Date;
+    durationMinutes: number;
     status: string;
     reason: string;
+    room: string | null;
+    cancellationReason: string | null;
+    cancelledAt: Date | null;
+    completedAt: Date | null;
     createdAt: Date;
+    updatedAt?: Date;
   }[] = [];
+
+  function appointmentExtras(
+    doctorId: string,
+    dateTime: Date,
+    status: string,
+  ) {
+    const doctor = DOCTORS[doctorList.findIndex((entry) => entry.id === doctorId)];
+    let durationMinutes = 15;
+    let room: string | null = null;
+
+    if (doctor) {
+      const day = dateTime.getDay() === 0 ? 7 : dateTime.getDay();
+      const minutes = dateTime.getHours() * 60 + dateTime.getMinutes();
+
+      if (doctor.clinicDays.includes(day)) {
+        const start = 9 * 60;
+        if (minutes >= start && minutes + durationMinutes <= 12 * 60 + 30) {
+          room = doctor.room;
+        }
+      }
+
+      if (doctor.afternoonDays.includes(day)) {
+        const start = 14 * 60;
+        if (minutes >= start && minutes + durationMinutes <= 16 * 60 + 30) {
+          room = doctor.room;
+        }
+      }
+    }
+
+    return {
+      durationMinutes,
+      room,
+      cancellationReason:
+        status === 'CANCELLED'
+          ? APPOINTMENT_REASONS[(dateTime.getDate() + dateTime.getHours()) % APPOINTMENT_REASONS.length]
+          : null,
+      cancelledAt: status === 'CANCELLED' ? dateTime : null,
+      completedAt: status === 'COMPLETED' ? addMinutes(dateTime, durationMinutes) : null,
+    };
+  }
 
   for (let daysAgo = 29; daysAgo >= 1; daysAgo -= 1) {
     const count = 1 + ((daysAgo * 7) % 3);
@@ -858,6 +908,11 @@ async function main() {
             (daysAgo + position) % APPOINTMENT_REASONS.length
           ],
         createdAt: addDays(dateTime, -((daysAgo % 4) + 1)),
+        ...appointmentExtras(
+          doctorList[(daysAgo + position) % doctorList.length].id,
+          dateTime,
+          status,
+        ),
       });
     }
   }
@@ -876,19 +931,25 @@ async function main() {
 
   todayTimes.forEach(([hour, minute], index) => {
     const dateTime = atLocalTime(today, hour, minute);
+    const status =
+      index === 4
+        ? 'CANCELLED'
+        : dateTime.getTime() <= now.getTime()
+          ? 'COMPLETED'
+          : 'SCHEDULED';
     appointments.push({
       id: `${DEMO_PREFIX}appt-today-${index + 1}`,
       patientId: patientIds[index % patientIds.length],
       doctorId: doctorList[index % doctorList.length].id,
       dateTime,
-      status:
-        index === 4
-          ? 'CANCELLED'
-          : dateTime.getTime() <= now.getTime()
-            ? 'COMPLETED'
-            : 'SCHEDULED',
+      status,
       reason: APPOINTMENT_REASONS[index % APPOINTMENT_REASONS.length],
       createdAt: addDays(today, -((index % 5) + 1)),
+      ...appointmentExtras(
+        doctorList[index % doctorList.length].id,
+        dateTime,
+        status,
+      ),
     });
   });
 
@@ -910,6 +971,15 @@ async function main() {
             (daysAhead + position) % APPOINTMENT_REASONS.length
           ],
         createdAt: addDays(today, -((position % 3) + 1)),
+        ...appointmentExtras(
+          doctorList[(daysAhead + position) % doctorList.length].id,
+          atLocalTime(
+            addDays(today, daysAhead),
+            9 + ((position * 2 + daysAhead) % 8),
+            position % 2 === 0 ? 0 : 30,
+          ),
+          'SCHEDULED',
+        ),
       });
     }
   }
