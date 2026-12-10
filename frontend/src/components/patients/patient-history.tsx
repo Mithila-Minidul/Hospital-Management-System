@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import Link from "next/link";
 import { AppIcon, type IconName } from "@/components/app-icon";
 import { statusTone } from "@/components/patients/patient-utils";
 import { Badge } from "@/components/ui/badge";
@@ -183,9 +184,13 @@ export function PatientHistoryPanel({ history }: { history: PatientHistory }) {
 
 function RecordRow({ record }: { record: PatientHistoryRecord }) {
   return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
-        <p className="text-[13px] font-semibold text-ink">{record.diagnosis}</p>
+    <li>
+      <Link
+        href={`/medical-records/${record.id}`}
+        className="block px-5 py-4 transition-colors hover:bg-brand-50/40"
+      >
+        <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+          <p className="text-[13px] font-semibold text-ink">{record.diagnosis}</p>
         <p className="text-[11px] text-subtle">
           {formatDate(record.createdAt)}
           <Divider />
@@ -247,6 +252,7 @@ function RecordRow({ record }: { record: PatientHistoryRecord }) {
           ))}
         </div>
       ) : null}
+      </Link>
     </li>
   );
 }

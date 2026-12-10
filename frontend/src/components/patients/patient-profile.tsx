@@ -40,6 +40,7 @@ function historyTotal(history: PatientHistory | null): number {
 export function PatientProfile({ patientId }: { patientId: string }) {
   const user = useAppSession();
   const canWrite = hasAnyPermission(user.permissions, ["patients:write"]);
+  const canWriteRecord = hasAnyPermission(user.permissions, ["records:write"]);
 
   const [patient, setPatient] = useState<PatientDetail | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -222,6 +223,15 @@ export function PatientProfile({ patientId }: { patientId: string }) {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {canWriteRecord ? (
+              <Link
+                href={`/medical-records/new?patientId=${patient.id}`}
+                className={buttonClassName({ className: "h-9" })}
+              >
+                <AppIcon name="plus" className="h-4 w-4" />
+                New record
+              </Link>
+            ) : null}
             {canWrite ? (
               <>
                 <Button

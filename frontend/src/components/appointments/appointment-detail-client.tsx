@@ -186,6 +186,7 @@ function AppointmentDetail({
 }) {
   const user = useAppSession();
   const canWrite = hasAnyPermission(user.permissions, ["appointments:write"]);
+  const canWriteRecord = hasAnyPermission(user.permissions, ["records:write"]);
   const isScheduled = appointment.status === "SCHEDULED";
 
   const [rescheduling, setRescheduling] = useState(false);
@@ -367,6 +368,25 @@ function AppointmentDetail({
           </Button>
         </>
       )}
+      {canWriteRecord && appointment.status === "COMPLETED" ? (
+        appointment.recordId ? (
+          <Link
+            href={`/medical-records/${appointment.recordId}`}
+            className={buttonClassName({ variant: "secondary", className: "h-9" })}
+          >
+            <AppIcon name="records" className="h-4 w-4" />
+            Medical record
+          </Link>
+        ) : (
+          <Link
+            href={`/medical-records/new?appointmentId=${appointment.id}`}
+            className={buttonClassName({ variant: "secondary", className: "h-9" })}
+          >
+            <AppIcon name="plus" className="h-4 w-4" />
+            Write note
+          </Link>
+        )
+      ) : null}
       <Link
         href="/appointments"
         className={buttonClassName({ variant: "secondary", className: "h-9" })}
@@ -621,6 +641,28 @@ function AppointmentDetail({
                 </Button>
               </div>
             )}
+
+            {canWriteRecord && appointment.status === "COMPLETED" ? (
+              <Link
+                href={
+                  appointment.recordId
+                    ? `/medical-records/${appointment.recordId}`
+                    : `/medical-records/new?appointmentId=${appointment.id}`
+                }
+                className={buttonClassName({
+                  variant: "secondary",
+                  className: "mt-4 w-full h-9 justify-start",
+                })}
+              >
+                <AppIcon
+                  name={appointment.recordId ? "records" : "plus"}
+                  className="h-4 w-4"
+                />
+                {appointment.recordId
+                  ? "View medical record"
+                  : "Write consultation note"}
+              </Link>
+            ) : null}
 
             {statusError ? (
               <p

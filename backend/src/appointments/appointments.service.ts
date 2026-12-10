@@ -59,6 +59,7 @@ const appointmentSelect = {
       department: { select: { id: true, name: true } },
     },
   },
+  medicalRecord: { select: { id: true } },
 } satisfies Prisma.AppointmentSelect;
 
 const availabilityScheduleSelect = {
@@ -589,6 +590,7 @@ export class AppointmentsService {
       completedAt: appointment.completedAt?.toISOString() ?? null,
       createdAt: appointment.createdAt.toISOString(),
       updatedAt: appointment.updatedAt.toISOString(),
+      recordId: appointment.medicalRecord?.id ?? null,
       patient: {
         id: appointment.patient.id,
         firstName: appointment.patient.firstName,

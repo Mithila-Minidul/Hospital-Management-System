@@ -494,6 +494,21 @@ const DIAGNOSES = [
   ],
 ];
 
+const RECORD_SYMPTOMS = [
+  'Headache and intermittent dizziness for two weeks',
+  'Increased thirst and fatigue over the past month',
+  'Sore throat and low-grade fever for three days',
+  'Wheeze and shortness of breath on exertion',
+  'Routine antenatal review, no acute complaints',
+  'Knee pain aggravated by walking and stairs',
+  'Recurrent throbbing headaches with light sensitivity',
+  'Tiredness and breathlessness on mild activity',
+  'Loose stools and reduced appetite',
+  'Sneezing and nasal congestion in the mornings',
+  'Burning discomfort passing urine',
+  'No symptoms, routine lipid review',
+];
+
 function startOfDay(date: Date) {
   const value = new Date(date);
   value.setHours(0, 0, 0, 0);
@@ -508,6 +523,10 @@ function addDays(date: Date, amount: number) {
 
 function addMinutes(date: Date, minutes: number) {
   return new Date(date.getTime() + minutes * 60 * 1000);
+}
+
+function utcDateOnly(date: Date) {
+  return new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));
 }
 
 function escapePdfText(value: string) {
@@ -994,8 +1013,17 @@ async function main() {
     id: `${DEMO_PREFIX}record-${String(index + 1).padStart(2, '0')}`,
     patientId: appointment.patientId,
     doctorId: appointment.doctorId,
+    appointmentId: appointment.id,
     diagnosis: DIAGNOSES[index % DIAGNOSES.length][0],
+    symptoms: RECORD_SYMPTOMS[index % RECORD_SYMPTOMS.length],
     treatment: DIAGNOSES[index % DIAGNOSES.length][1],
+    notes:
+      index % 4 === 0
+        ? 'Counselled on lifestyle measures. Red-flag symptoms explained.'
+        : null,
+    followUpDate:
+      index % 3 === 0 ? utcDateOnly(addDays(appointment.dateTime, 14)) : null,
+    status: index === 1 ? 'DRAFT' : 'FINAL',
     createdAt: addDays(appointment.dateTime, 0),
   }));
 

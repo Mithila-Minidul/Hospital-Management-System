@@ -322,6 +322,7 @@ export type Appointment = {
   completedAt: string | null;
   createdAt: string;
   updatedAt: string;
+  recordId: string | null;
   patient: AppointmentPatient;
   doctor: AppointmentDoctor;
 };
@@ -426,6 +427,137 @@ export type UpdateAppointmentInput = {
 export type UpdateAppointmentStatusInput = {
   status: Exclude<AppointmentStatus, "SCHEDULED">;
   reason?: string;
+};
+
+export type MedicalRecordStatus = "DRAFT" | "FINAL";
+
+export type MedicalRecordPatient = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string;
+  age: number;
+  gender: string;
+  phone: string;
+};
+
+export type MedicalRecordDoctor = {
+  id: string;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  specialization: string;
+  department: {
+    id: string;
+    name: string;
+  };
+};
+
+export type MedicalRecordAppointment = {
+  id: string;
+  dateTime: string;
+  status: AppointmentStatus;
+  statusLabel: string;
+};
+
+export type PrescriptionItem = {
+  id: string;
+  medicineId: string;
+  medicine: string;
+  quantity: number;
+  dosage: string;
+};
+
+export type Prescription = {
+  id: string;
+  status: string;
+  statusLabel: string;
+  notes: string | null;
+  createdAt: string;
+  items: PrescriptionItem[];
+};
+
+export type MedicalRecord = {
+  id: string;
+  diagnosis: string;
+  symptoms: string | null;
+  treatment: string | null;
+  notes: string | null;
+  followUpDate: string | null;
+  status: MedicalRecordStatus;
+  statusLabel: string;
+  createdAt: string;
+  updatedAt: string;
+  patient: MedicalRecordPatient;
+  doctor: MedicalRecordDoctor;
+  appointment: MedicalRecordAppointment | null;
+  prescriptions: Prescription[];
+};
+
+export type MedicalRecordListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  patientId?: string;
+  doctorId?: string;
+  status?: MedicalRecordStatus;
+  from?: string;
+  to?: string;
+  sortBy?: "createdAt" | "followUpDate";
+  sortOrder?: "asc" | "desc";
+};
+
+export type MedicalRecordListResult = {
+  items: MedicalRecord[];
+  meta: PaginationMeta;
+};
+
+export type MedicalRecordSummary = {
+  total: number;
+  today: number;
+  week: number;
+  prescriptions: number;
+  patients: number;
+};
+
+export type PrescriptionItemInput = {
+  medicineId: string;
+  quantity: number;
+  dosage: string;
+};
+
+export type MedicineOption = {
+  id: string;
+  name: string;
+  stockQuantity: number;
+};
+
+export type CreateMedicalRecordInput = {
+  patientId?: string;
+  doctorId?: string;
+  appointmentId?: string;
+  diagnosis: string;
+  symptoms?: string;
+  treatment?: string;
+  notes?: string;
+  followUpDate?: string;
+  status?: MedicalRecordStatus;
+  prescriptions?: PrescriptionItemInput[];
+};
+
+export type UpdateMedicalRecordInput = {
+  diagnosis?: string;
+  symptoms?: string | null;
+  treatment?: string | null;
+  notes?: string | null;
+  followUpDate?: string | null;
+  status?: MedicalRecordStatus;
+};
+
+export type CreatePrescriptionInput = {
+  notes?: string;
+  items: PrescriptionItemInput[];
 };
 
 export type DashboardData = {
@@ -928,6 +1060,72 @@ export function updateAppointmentStatusRequest(
     `/appointments/${encodeURIComponent(id)}/status`,
     {
       method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function recordsRequest(query: MedicalRecordListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.patientId) params.set("patientId", query.patientId);
+  if (query.doctorId) params.set("doctorId", query.doctorId);
+  if (query.status) params.set("status", query.status);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+
+  return authorizedFetch<MedicalRecordListResult>(
+    `/records${search ? `?${search}` : ""}`,
+  );
+}
+
+export function recordRequest(id: string) {
+  return authorizedFetch<MedicalRecord>(`/records/${encodeURIComponent(id)}`);
+}
+
+export function recordSummaryRequest() {
+  return authorizedFetch<MedicalRecordSummary>("/records/summary");
+}
+
+export function medicineOptionsRequest() {
+  return authorizedFetch<{ items: MedicineOption[] }>("/records/medicines");
+}
+
+export function createRecordRequest(input: CreateMedicalRecordInput) {
+  return authorizedFetch<MedicalRecord>("/records", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateRecordRequest(
+  id: string,
+  input: UpdateMedicalRecordInput,
+) {
+  return authorizedFetch<MedicalRecord>(
+    `/records/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function addPrescriptionRequest(
+  id: string,
+  input: CreatePrescriptionInput,
+) {
+  return authorizedFetch<Prescription>(
+    `/records/${encodeURIComponent(id)}/prescriptions`,
+    {
+      method: "POST",
       body: JSON.stringify(input),
     },
   );

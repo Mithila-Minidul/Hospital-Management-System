@@ -185,6 +185,8 @@ model Appointment {
   createdAt          DateTime  @default(now())
   updatedAt          DateTime  @updatedAt @default(now())
 
+  medicalRecord MedicalRecord?
+
   @@index([dateTime, status])
   @@index([doctorId, dateTime])
   @@index([patientId, dateTime])
@@ -201,16 +203,26 @@ model Admission {
 }
 
 model MedicalRecord {
-  id          String   @id @default(uuid())
-  patientId   String
-  patient     Patient  @relation(fields: [patientId], references: [id])
-  doctorId    String
-  doctor      Doctor   @relation(fields: [doctorId], references: [id])
-  diagnosis   String
-  treatment   String?
-  createdAt   DateTime @default(now())
-  
+  id            String       @id @default(uuid())
+  patientId     String
+  patient       Patient      @relation(fields: [patientId], references: [id])
+  doctorId      String
+  doctor        Doctor       @relation(fields: [doctorId], references: [id])
+  appointmentId String?      @unique
+  appointment   Appointment? @relation(fields: [appointmentId], references: [id])
+  diagnosis     String
+  symptoms      String?
+  treatment     String?
+  notes         String?
+  followUpDate  DateTime?
+  status        String       @default("FINAL")
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt @default(now())
+
   prescriptions Prescription[]
+
+  @@index([patientId, createdAt])
+  @@index([doctorId, createdAt])
 }
 
 // ------------------------------------------------------
@@ -238,20 +250,23 @@ model Medicine {
 }
 
 model Prescription {
-  id              String   @id @default(uuid())
+  id              String        @id @default(uuid())
   medicalRecordId String
-  medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id])
-  status          String   @default("PENDING") 
-  
+  medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Cascade)
+  status          String        @default("PENDING")
+  notes           String?
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt @default(now())
+
   items PrescriptionItem[]
 }
 
 model PrescriptionItem {
-  id             String   @id @default(uuid())
+  id             String       @id @default(uuid())
   prescriptionId String
-  prescription   Prescription @relation(fields: [prescriptionId], references: [id])
+  prescription   Prescription @relation(fields: [prescriptionId], references: [id], onDelete: Cascade)
   medicineId     String
-  medicine       Medicine @relation(fields: [medicineId], references: [id])
+  medicine       Medicine     @relation(fields: [medicineId], references: [id])
   quantity       Int
   dosage         String
 }
