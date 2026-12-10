@@ -321,13 +321,6 @@ function RecordDetail({
           Add prescription
         </Button>
       ) : null}
-      <Link
-        href="/medical-records"
-        className={buttonClassName({ variant: "secondary", className: "h-9" })}
-      >
-        <AppIcon name="arrowLeft" className="h-4 w-4" />
-        Back to records
-      </Link>
     </>
   );
 
