@@ -35,6 +35,125 @@ export type DashboardRevenuePoint = {
   billed: number;
 };
 
+export type PaginationMeta = {
+  page: number;
+  pageSize: number;
+  total: number;
+  totalPages: number;
+};
+
+export type PatientSummary = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  age: number;
+  gender: string;
+  phone: string;
+  address: string | null;
+  createdAt: string;
+};
+
+export type PatientListResult = {
+  items: PatientSummary[];
+  meta: PaginationMeta;
+};
+
+export type PatientDocument = {
+  id: string;
+  fileName: string;
+  fileType: string;
+  uploadedAt: string;
+};
+
+export type PatientHistoryRecord = {
+  id: string;
+  diagnosis: string;
+  treatment: string | null;
+  createdAt: string;
+  doctorName: string;
+  department: string;
+  specialization: string;
+  prescriptions: {
+    id: string;
+    status: string;
+    statusLabel: string;
+    items: {
+      medicine: string;
+      quantity: number;
+      dosage: string;
+    }[];
+  }[];
+};
+
+export type PatientHistoryAppointment = {
+  id: string;
+  dateTime: string;
+  status: string;
+  statusLabel: string;
+  reason: string | null;
+  doctorName: string;
+  department: string;
+  specialization: string;
+};
+
+export type PatientHistoryAdmission = {
+  id: string;
+  roomNumber: string;
+  admissionDate: string;
+  dischargeDate: string | null;
+  status: string;
+  statusLabel: string;
+};
+
+export type PatientHistoryLabTest = {
+  id: string;
+  testName: string;
+  status: string;
+  statusLabel: string;
+  resultData: string | null;
+  createdAt: string;
+  doctorName: string;
+  department: string | null;
+  specialization: string | null;
+};
+
+export type PatientHistory = {
+  records?: PatientHistoryRecord[];
+  appointments?: PatientHistoryAppointment[];
+  admissions?: PatientHistoryAdmission[];
+  labTests?: PatientHistoryLabTest[];
+  totals?: {
+    records?: number;
+    appointments?: number;
+    admissions?: number;
+    labTests?: number;
+  };
+};
+
+export type PatientDetail = PatientSummary & {
+  history: PatientHistory | null;
+  documents: PatientDocument[];
+};
+
+export type PatientWriteInput = {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  address?: string | null;
+};
+
+export type PatientListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  gender?: string;
+  sortBy?: string;
+  sortOrder?: "asc" | "desc";
+};
+
 export type DashboardData = {
   generatedAt: string;
   patients: {
@@ -123,6 +242,22 @@ function errorMessage(data: unknown): string {
   return "Something went wrong. Please try again.";
 }
 
+function requestHeaders(options: RequestInit, token?: string): Headers {
+  const headers = new Headers(options.headers);
+  const isFormData =
+    typeof FormData !== "undefined" && options.body instanceof FormData;
+
+  if (!isFormData && !headers.has("Content-Type")) {
+    headers.set("Content-Type", "application/json");
+  }
+
+  if (token) {
+    headers.set("Authorization", `Bearer ${token}`);
+  }
+
+  return headers;
+}
+
 async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
@@ -131,10 +266,7 @@ async function apiFetch<T>(
     cache: "no-store",
     ...options,
     credentials: "include",
-    headers: {
-      "Content-Type": "application/json",
-      ...(options.headers ?? {}),
-    },
+    headers: requestHeaders(options),
   });
 
   const data: unknown = await response.json().catch(() => null);
@@ -169,10 +301,10 @@ function refreshSession(): Promise<LoginResult> {
   return refreshPromise;
 }
 
-async function authorizedFetch<T>(
+async function authorizedResponse(
   path: string,
   options: RequestInit = {},
-): Promise<T> {
+): Promise<Response> {
   let token = getToken();
 
   if (!token) {
@@ -180,29 +312,52 @@ async function authorizedFetch<T>(
     token = session.accessToken;
   }
 
-  try {
-    return await apiFetch<T>(path, {
+  const send = (accessToken: string) =>
+    fetch(`${API_URL}${path}`, {
+      cache: "no-store",
       ...options,
-      headers: {
-        ...(options.headers ?? {}),
-        Authorization: `Bearer ${token}`,
-      },
+      credentials: "include",
+      headers: requestHeaders(options, accessToken),
     });
-  } catch (error) {
-    if (!(error instanceof ApiError) || error.status !== 401) {
-      throw error;
-    }
 
-    const session = await refreshSession();
+  let response = await send(token);
 
-    return apiFetch<T>(path, {
-      ...options,
-      headers: {
-        ...(options.headers ?? {}),
-        Authorization: `Bearer ${session.accessToken}`,
-      },
-    });
+  if (response.status !== 401) {
+    return response;
   }
+
+  const session = await refreshSession();
+  response = await send(session.accessToken);
+
+  return response;
+}
+
+async function authorizedFetch<T>(
+  path: string,
+  options: RequestInit = {},
+): Promise<T> {
+  const response = await authorizedResponse(path, options);
+  const data: unknown = await response.json().catch(() => null);
+
+  if (!response.ok) {
+    throw new ApiError(response.status, errorMessage(data));
+  }
+
+  return data as T;
+}
+
+async function authorizedBlobFetch(
+  path: string,
+  options: RequestInit = {},
+): Promise<Blob> {
+  const response = await authorizedResponse(path, options);
+
+  if (!response.ok) {
+    const data: unknown = await response.json().catch(() => null);
+    throw new ApiError(response.status, errorMessage(data));
+  }
+
+  return response.blob();
 }
 
 export function registerRequest(email: string, password: string) {
@@ -241,4 +396,77 @@ export function changePasswordRequest(
     method: "POST",
     body: JSON.stringify({ currentPassword, newPassword }),
   });
+}
+
+export function patientsRequest(query: PatientListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.gender) params.set("gender", query.gender);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+
+  return authorizedFetch<PatientListResult>(
+    `/patients${search ? `?${search}` : ""}`,
+  );
+}
+
+export function patientRequest(id: string) {
+  return authorizedFetch<PatientDetail>(`/patients/${encodeURIComponent(id)}`);
+}
+
+export function createPatientRequest(input: PatientWriteInput) {
+  return authorizedFetch<PatientSummary>("/patients", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updatePatientRequest(
+  id: string,
+  input: Partial<PatientWriteInput>,
+) {
+  return authorizedFetch<PatientSummary>(
+    `/patients/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function uploadPatientDocumentRequest(id: string, file: File) {
+  const body = new FormData();
+  body.append("file", file);
+
+  return authorizedFetch<PatientDocument>(
+    `/patients/${encodeURIComponent(id)}/documents`,
+    {
+      method: "POST",
+      body,
+    },
+  );
+}
+
+export function downloadPatientDocumentRequest(
+  patientId: string,
+  documentId: string,
+) {
+  return authorizedBlobFetch(
+    `/patients/${encodeURIComponent(patientId)}/documents/${encodeURIComponent(documentId)}`,
+  );
+}
+
+export function deletePatientDocumentRequest(
+  patientId: string,
+  documentId: string,
+) {
+  return authorizedFetch<{ id: string; success: boolean }>(
+    `/patients/${encodeURIComponent(patientId)}/documents/${encodeURIComponent(documentId)}`,
+    { method: "DELETE" },
+  );
 }

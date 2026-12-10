@@ -33,27 +33,33 @@ export function RecentPatientsCard({
       {patients.recent.length > 0 ? (
         <ul className="divide-y divide-line">
           {patients.recent.map((patient) => (
-            <li
-              key={patient.id}
-              className="flex items-center gap-3 px-5 py-3.5 sm:px-6"
-            >
-              <span
-                className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200"
-                aria-hidden="true"
+            <li key={patient.id}>
+              <Link
+                href={`/patients/${patient.id}`}
+                className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-brand-50/40 sm:px-6"
               >
-                {getInitialsFromName(patient.name)}
-              </span>
-              <div className="min-w-0 flex-1">
-                <p className="truncate text-[13px] font-semibold text-ink">
-                  {patient.name}
-                </p>
-                <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                  {patient.phone} · {patient.gender}
-                </p>
-              </div>
-              <span className="shrink-0 text-[11px] text-subtle">
-                {formatShortDate(patient.registeredAt)}
-              </span>
+                <span
+                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200"
+                  aria-hidden="true"
+                >
+                  {getInitialsFromName(patient.name)}
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p className="truncate text-[13px] font-semibold text-ink">
+                    {patient.name}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11.5px] text-muted">
+                    {patient.phone} · {patient.gender}
+                  </p>
+                </div>
+                <span className="shrink-0 text-[11px] text-subtle">
+                  {formatShortDate(patient.registeredAt)}
+                </span>
+                <AppIcon
+                  name="chevronRight"
+                  className="h-3.5 w-3.5 shrink-0 text-subtle"
+                />
+              </Link>
             </li>
           ))}
         </ul>

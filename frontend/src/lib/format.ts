@@ -37,6 +37,23 @@ export function formatShortDate(iso: string): string {
   }).format(new Date(iso));
 }
 
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).format(new Date(iso));
+}
+
+export function formatDateOnly(iso: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(iso));
+}
+
 export function formatLongDate(date: Date): string {
   return new Intl.DateTimeFormat("en-GB", {
     weekday: "long",

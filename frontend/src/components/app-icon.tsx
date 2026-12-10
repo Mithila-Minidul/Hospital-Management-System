@@ -26,7 +26,15 @@ export type IconName =
   | "clock"
   | "alert"
   | "check"
-  | "refresh";
+  | "refresh"
+  | "search"
+  | "plus"
+  | "edit"
+  | "download"
+  | "upload"
+  | "file"
+  | "trash"
+  | "phone";
 
 const icons: Record<IconName, ReactNode> = {
   overview: (
@@ -154,6 +162,48 @@ const icons: Record<IconName, ReactNode> = {
       <path d="M4 13a8 8 0 0 0 14.8 4.4l1.7-2.4" />
       <path d="M20.5 19.5V15H16" />
     </>
+  ),
+  search: (
+    <>
+      <circle cx="10.8" cy="10.8" r="6.2" />
+      <path d="m15.4 15.4 4.1 4.1" />
+    </>
+  ),
+  plus: <path d="M12 5v14M5 12h14" />,
+  edit: (
+    <>
+      <path d="M4.5 19.5h4l10-10a2.1 2.1 0 0 0-3-3l-10 10z" />
+      <path d="m13.5 7.5 3 3" />
+    </>
+  ),
+  download: (
+    <>
+      <path d="M12 4v10M8 10.5l4 4 4-4" />
+      <path d="M5 16.5v2.2c0 .7.6 1.3 1.3 1.3h11.4c.7 0 1.3-.6 1.3-1.3v-2.2" />
+    </>
+  ),
+  upload: (
+    <>
+      <path d="M12 16V6M8 9.5l4-4 4 4" />
+      <path d="M5 16.5v2.2c0 .7.6 1.3 1.3 1.3h11.4c.7 0 1.3-.6 1.3-1.3v-2.2" />
+    </>
+  ),
+  file: (
+    <>
+      <path d="M6 3.5h7.5L18 8v12.5H6z" />
+      <path d="M13.5 3.5V8H18" />
+    </>
+  ),
+  trash: (
+    <>
+      <path d="M4.5 6.5h15" />
+      <path d="M9 6.5V4h6v2.5" />
+      <path d="M6.5 6.5l.8 14h9.4l.8-14" />
+      <path d="M10 10.5v6M14 10.5v6" />
+    </>
+  ),
+  phone: (
+    <path d="M8 4.5H5.5A1.5 1.5 0 0 0 4 6.2c.4 7.4 6.4 13.4 13.8 13.8a1.5 1.5 0 0 0 1.7-1.5V16l-4-1.5-2 2a14 14 0 0 1-6.5-6.5l2-2z" />
   ),
 };
 

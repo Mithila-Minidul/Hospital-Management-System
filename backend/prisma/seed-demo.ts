@@ -424,6 +424,53 @@ function addDays(date: Date, amount: number) {
   return value;
 }
 
+function escapePdfText(value: string) {
+  return value.replace(/[\\()]/g, (character) => `\\${character}`);
+}
+
+function buildDemoPdf(title: string, lines: string[]) {
+  const content = [
+    'BT',
+    '/F1 20 Tf',
+    '72 780 Td',
+    `(${escapePdfText('MediCore Hospital')}) Tj`,
+    '/F1 14 Tf',
+    '0 -30 Td',
+    `(${escapePdfText(title)}) Tj`,
+    '/F1 11 Tf',
+    '0 -28 Td',
+    ...lines.flatMap((line) => [`(${escapePdfText(line)}) Tj`, '0 -18 Td']),
+    'ET',
+  ].join('\n');
+
+  const objects = [
+    '<< /Type /Catalog /Pages 2 0 R >>',
+    '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+    '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] /Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>',
+    `<< /Length ${Buffer.byteLength(content, 'latin1')} >>\nstream\n${content}\nendstream`,
+    '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>',
+  ];
+
+  let pdf = '%PDF-1.4\n';
+  const offsets: number[] = [];
+
+  objects.forEach((object, index) => {
+    offsets.push(Buffer.byteLength(pdf, 'latin1'));
+    pdf += `${index + 1} 0 obj\n${object}\nendobj\n`;
+  });
+
+  const xrefOffset = Buffer.byteLength(pdf, 'latin1');
+  pdf += `xref\n0 ${objects.length + 1}\n0000000000 65535 f \n`;
+
+  for (const offset of offsets) {
+    pdf += `${String(offset).padStart(10, '0')} 00000 n \n`;
+  }
+
+  pdf += `trailer\n<< /Size ${objects.length + 1} /Root 1 0 R >>\nstartxref\n${xrefOffset}\n%%EOF\n`;
+
+  return Buffer.from(pdf, 'latin1');
+}
+
 function atLocalTime(date: Date, hour: number, minute = 0) {
   const value = new Date(date);
   value.setHours(hour, minute, 0, 0);
@@ -563,6 +610,14 @@ async function main() {
   await prisma.admission.deleteMany({
     where: { id: { startsWith: DEMO_PREFIX } },
   });
+  await prisma.patientDocument.deleteMany({
+    where: {
+      OR: [
+        { id: { startsWith: DEMO_PREFIX } },
+        { patientId: { startsWith: DEMO_PREFIX } },
+      ],
+    },
+  });
   await prisma.patient.deleteMany({
     where: { id: { startsWith: DEMO_PREFIX } },
   });
@@ -575,7 +630,7 @@ async function main() {
       firstName,
       lastName,
       gender,
-      dateOfBirth: new Date(`${dateOfBirth}T00:00:00`),
+      dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
       phone,
       address,
       createdAt: clampToNow(
@@ -590,6 +645,43 @@ async function main() {
   });
 
   await prisma.patient.createMany({ data: patients });
+
+  await prisma.patientDocument.createMany({
+    data: [
+      {
+        id: `${DEMO_PREFIX}document-001`,
+        patientId: `${DEMO_PREFIX}patient-001`,
+        fileName: 'Cardiology referral.pdf',
+        fileType: 'application/pdf',
+        fileData: new Uint8Array(
+          buildDemoPdf('Cardiology referral', [
+            'Patient: Nimal Perera',
+            'Date of birth: 14 March 1957',
+            'Referred by: Dr Anushka Perera, Cardiology',
+            'Reason: Assessment of exertional chest discomfort and blood pressure control.',
+            'Please review the attached ECG and arrange a follow-up in four weeks.',
+          ]),
+        ),
+        uploadedAt: addDays(now, -12),
+      },
+      {
+        id: `${DEMO_PREFIX}document-002`,
+        patientId: `${DEMO_PREFIX}patient-002`,
+        fileName: 'Annual health report.pdf',
+        fileType: 'application/pdf',
+        fileData: new Uint8Array(
+          buildDemoPdf('Annual health report', [
+            'Patient: Kavindi Fernando',
+            'Date of birth: 21 July 1992',
+            'Summary: Routine annual review completed.',
+            'Blood pressure, BMI and lipid profile are within target range.',
+            'Advised to continue current activity and repeat screening in twelve months.',
+          ]),
+        ),
+        uploadedAt: addDays(now, -6),
+      },
+    ],
+  });
 
   const patientIds = patients.map((patient) => patient.id);
   const doctorList = DOCTORS.map((doctor) => ({

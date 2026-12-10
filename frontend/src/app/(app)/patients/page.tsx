@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { PatientRegistry } from "@/components/patients/patient-registry";
 
 export const instant = false;
 
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function PatientsPage() {
-  return <ModuleWorkspace moduleKey="patients" />;
+  return <PatientRegistry />;
 }
