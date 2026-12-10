@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAppSession } from "@/lib/app-session";
-import { getModule, getModuleGroupLabel, type ModuleKey } from "@/lib/modules";
+import { getModule, type ModuleKey } from "@/lib/modules";
 import { hasAnyPermission } from "@/lib/permissions";
 import { getRoleLabel } from "@/lib/user";
 
@@ -21,31 +21,16 @@ export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
     user.permissions,
     hospitalModule.permissions,
   );
-  const groupLabel = getModuleGroupLabel(hospitalModule.group);
 
   return (
     <div className="enter mx-auto w-full max-w-[1080px]">
-      <Link
-        href="/dashboard"
-        className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-ink"
-      >
-        <AppIcon
-          name="arrowLeft"
-          className="h-3.5 w-3.5 transition-transform duration-150 group-hover:-translate-x-0.5"
-        />
-        Overview
-      </Link>
-
-      <header className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+      <header className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3.5">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-100 bg-brand-50 text-brand-700">
             <AppIcon name={hospitalModule.icon} className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-brand-700">
-              {groupLabel}
-            </p>
-            <h1 className="mt-1 text-[26px] font-semibold tracking-[-0.03em] text-ink sm:text-[28px]">
+            <h1 className="text-[26px] font-semibold tracking-[-0.03em] text-ink sm:text-[28px]">
               {hospitalModule.name}
             </h1>
             <p className="mt-1 max-w-[560px] text-[12.5px] leading-6 text-muted">

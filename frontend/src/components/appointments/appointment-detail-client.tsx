@@ -87,8 +87,6 @@ export function AppointmentDetailClient({
   if (loadState === "loading") {
     return (
       <SectionPage
-        groupLabel="Patient care"
-        groupIcon="appointments"
         title="Appointment"
         description="Visit details, patient and doctor information."
         backHref="/appointments"
@@ -102,8 +100,6 @@ export function AppointmentDetailClient({
   if (loadState === "missing") {
     return (
       <SectionPage
-        groupLabel="Patient care"
-        groupIcon="appointments"
         title="Appointment not found"
         description="The appointment you requested is not available."
         backHref="/appointments"
@@ -138,8 +134,6 @@ export function AppointmentDetailClient({
   if (loadState === "error" || !appointment) {
     return (
       <SectionPage
-        groupLabel="Patient care"
-        groupIcon="appointments"
         title="Appointment"
         description="Visit details, patient and doctor information."
         backHref="/appointments"
@@ -385,8 +379,6 @@ function AppointmentDetail({
 
   return (
     <SectionPage
-      groupLabel="Patient care"
-      groupIcon="appointments"
       title="Appointment"
       description={`Visit for ${appointment.patient.fullName} with ${appointment.doctor.fullName}`}
       actions={actions}

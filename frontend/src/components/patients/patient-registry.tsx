@@ -429,24 +429,9 @@ export function PatientRegistry() {
 
       <div className="relative">
         <header className="enter">
-          <Link
-            href="/dashboard"
-            className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-ink"
-          >
-            <AppIcon
-              name="arrowLeft"
-              className="h-3.5 w-3.5 transition-transform duration-150 group-hover:-translate-x-0.5"
-            />
-            Overview
-          </Link>
-
-          <div className="mt-4 flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between">
             <div className="min-w-0">
-              <span className="inline-flex items-center gap-2 rounded-full bg-brand-50 px-2.5 py-1 text-[11.5px] font-medium text-brand-800 ring-1 ring-inset ring-brand-100">
-                <AppIcon name="patients" className="h-3.5 w-3.5" />
-                Patient care
-              </span>
-              <h1 className="mt-3.5 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[34px]">
+              <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[34px]">
                 Patients
               </h1>
               <p className="mt-2 max-w-[600px] text-[13.5px] leading-6 text-muted">

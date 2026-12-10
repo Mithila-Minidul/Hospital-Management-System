@@ -638,13 +638,9 @@ export function AppointmentDirectory({
 
   return (
     <SectionPage
-      groupLabel="Patient care"
-      groupIcon="appointments"
       title="Appointments"
       description="The hospital appointment book. Schedule, reschedule and track visits across all clinics, with live availability from doctor schedules."
       actions={actions}
-      backHref="/dashboard"
-      backLabel="Overview"
     >
       {content}
 

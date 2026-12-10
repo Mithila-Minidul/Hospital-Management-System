@@ -13,8 +13,8 @@ export function StaffPage({
   description,
   actions,
   children,
-  backHref = "/dashboard",
-  backLabel = "Overview",
+  backHref,
+  backLabel,
 }: {
   title: string;
   description: string;
@@ -25,8 +25,6 @@ export function StaffPage({
 }) {
   return (
     <SectionPage
-      groupLabel="Organisation"
-      groupIcon="staff"
       title={title}
       description={description}
       actions={actions}
