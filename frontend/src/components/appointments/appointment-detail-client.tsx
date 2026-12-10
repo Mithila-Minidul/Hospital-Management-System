@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
-import { StaffPage } from "@/components/staff/staff-page";
+import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -78,20 +78,24 @@ export function AppointmentDetailClient({
 
   if (loadState === "loading") {
     return (
-      <StaffPage
+      <SectionPage
+        groupLabel="Patient care"
+        groupIcon="appointments"
         title="Appointment"
         description="Visit details, patient and doctor information."
         backHref="/appointments"
         backLabel="Appointments"
       >
         <AppointmentDetailSkeleton />
-      </StaffPage>
+      </SectionPage>
     );
   }
 
   if (loadState === "missing") {
     return (
-      <StaffPage
+      <SectionPage
+        groupLabel="Patient care"
+        groupIcon="appointments"
         title="Appointment not found"
         description="The appointment you requested is not available."
         backHref="/appointments"
@@ -119,13 +123,15 @@ export function AppointmentDetailClient({
             Back to appointments
           </Link>
         </Card>
-      </StaffPage>
+      </SectionPage>
     );
   }
 
   if (loadState === "error" || !appointment) {
     return (
-      <StaffPage
+      <SectionPage
+        groupLabel="Patient care"
+        groupIcon="appointments"
         title="Appointment"
         description="Visit details, patient and doctor information."
         backHref="/appointments"
@@ -162,7 +168,7 @@ export function AppointmentDetailClient({
             </Link>
           </div>
         </Card>
-      </StaffPage>
+      </SectionPage>
     );
   }
 
@@ -296,7 +302,9 @@ function AppointmentDetail({
   );
 
   return (
-    <StaffPage
+    <SectionPage
+      groupLabel="Patient care"
+      groupIcon="appointments"
       title="Appointment"
       description={`Visit for ${appointment.patient.fullName} with ${appointment.doctor.fullName}`}
       actions={actions}
@@ -785,7 +793,7 @@ function AppointmentDetail({
           </Field>
         </Modal>
       )}
-    </StaffPage>
+    </SectionPage>
   );
 }
 

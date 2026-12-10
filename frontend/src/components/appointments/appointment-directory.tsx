@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AppIcon, type IconName } from "@/components/app-icon";
-import { StaffPage } from "@/components/staff/staff-page";
+import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -21,7 +21,7 @@ import {
 import { cn } from "@/lib/cn";
 import { formatTime, formatShortDate, formatNumber } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
-import { BookAppointmentModal } from "./BookAppointmentModal";
+import { BookAppointmentModal } from "./book-appointment-modal";
 
 const PAGE_SIZE = 12;
 
@@ -637,10 +637,14 @@ export function AppointmentDirectory({
   }
 
   return (
-    <StaffPage
+    <SectionPage
+      groupLabel="Patient care"
+      groupIcon="appointments"
       title="Appointments"
       description="The hospital appointment book. Schedule, reschedule and track visits across all clinics, with live availability from doctor schedules."
       actions={actions}
+      backHref="/dashboard"
+      backLabel="Overview"
     >
       {content}
 
@@ -660,7 +664,7 @@ export function AppointmentDirectory({
         Appointment changes are recorded in the audit trail. Cancelled and no-show
         visits remain in the schedule for reporting.
       </p>
-    </StaffPage>
+    </SectionPage>
   );
 }
 

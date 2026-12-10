@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { AppointmentDirectory } from "@/components/staff/AppointmentDirectory";
+import { AppointmentDirectory } from "@/components/appointments/appointment-directory";
 
 export const instant = false;
 
