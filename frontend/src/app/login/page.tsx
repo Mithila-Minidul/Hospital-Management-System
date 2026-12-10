@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { AuthShell } from "@/components/auth-shell";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -13,18 +13,24 @@ import { ApiError, loginRequest } from "@/lib/api";
 import { saveToken } from "@/lib/auth";
 
 export default function LoginPage() {
+  return (
+    <Suspense fallback={<LoginFallback />}>
+      <LoginForm />
+    </Suspense>
+  );
+}
+
+function LoginForm() {
   const router = useRouter();
+  const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
-  const [notice, setNotice] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("timeout") === "1") {
-      setNotice("You were signed out after 30 minutes of inactivity.");
-    }
-  }, []);
+  const notice =
+    searchParams.get("timeout") === "1"
+      ? "You were signed out after 30 minutes of inactivity."
+      : null;
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -168,6 +174,23 @@ export default function LoginPage() {
         >
           Request staff access
         </Link>
+      </div>
+    </AuthShell>
+  );
+}
+
+function LoginFallback() {
+  return (
+    <AuthShell panel="signin">
+      <div aria-hidden="true" className="animate-pulse">
+        <div className="h-2.5 w-32 rounded bg-slate-200" />
+        <div className="mt-4 h-8 w-40 rounded bg-slate-200" />
+        <div className="mt-3 h-3 w-64 max-w-full rounded bg-slate-100" />
+        <div className="mt-8 space-y-4">
+          <div className="h-[70px] rounded-md bg-slate-100" />
+          <div className="h-[70px] rounded-md bg-slate-100" />
+          <div className="h-11 rounded-md bg-slate-200" />
+        </div>
       </div>
     </AuthShell>
   );

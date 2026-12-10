@@ -7,6 +7,8 @@ import { AuthModule } from './auth/auth.module';
 import { AuditInterceptor } from './common/audit/audit.interceptor';
 import { validateEnv } from './config/env.validation';
 import { DashboardModule } from './dashboard/dashboard.module';
+import { DepartmentsModule } from './departments/departments.module';
+import { DoctorsModule } from './doctors/doctors.module';
 import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.module';
 
@@ -21,6 +23,8 @@ import { PrismaModule } from './prisma/prisma.module';
     AuthModule,
     DashboardModule,
     PatientsModule,
+    DepartmentsModule,
+    DoctorsModule,
   ],
   controllers: [AppController],
   providers: [

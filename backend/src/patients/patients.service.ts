@@ -4,6 +4,7 @@ import {
   NotFoundException,
 } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { formatDoctorName } from '../common/format/person-name';
 import {
   buildPaginatedResult,
   getPagination,
@@ -376,6 +377,8 @@ export class PatientsService {
         createdAt: true,
         doctor: {
           select: {
+            firstName: true,
+            lastName: true,
             specialization: true,
             user: { select: { email: true } },
             department: { select: { name: true } },
@@ -410,6 +413,8 @@ export class PatientsService {
         reason: true,
         doctor: {
           select: {
+            firstName: true,
+            lastName: true,
             specialization: true,
             user: { select: { email: true } },
             department: { select: { name: true } },
@@ -457,6 +462,8 @@ export class PatientsService {
       where: { id: { in: doctorIds } },
       select: {
         id: true,
+        firstName: true,
+        lastName: true,
         specialization: true,
         user: { select: { email: true } },
         department: { select: { name: true } },
@@ -493,7 +500,11 @@ export class PatientsService {
       diagnosis: record.diagnosis,
       treatment: record.treatment,
       createdAt: record.createdAt.toISOString(),
-      doctorName: formatPersonName(record.doctor.user.email),
+      doctorName: formatDoctorName(
+        record.doctor.firstName,
+        record.doctor.lastName,
+        record.doctor.user.email,
+      ),
       department: record.doctor.department.name,
       specialization: record.doctor.specialization,
       prescriptions: record.prescriptions.map((prescription) => ({
@@ -522,7 +533,11 @@ export class PatientsService {
         APPOINTMENT_STATUS_LABELS[appointment.status] ??
         humanizeStatus(appointment.status),
       reason: appointment.reason,
-      doctorName: formatPersonName(appointment.doctor.user.email),
+      doctorName: formatDoctorName(
+        appointment.doctor.firstName,
+        appointment.doctor.lastName,
+        appointment.doctor.user.email,
+      ),
       department: appointment.doctor.department.name,
       specialization: appointment.doctor.specialization,
     };
@@ -555,7 +570,11 @@ export class PatientsService {
       resultData: test.resultData,
       createdAt: test.createdAt.toISOString(),
       doctorName: test.doctor
-        ? formatPersonName(test.doctor.user.email)
+        ? formatDoctorName(
+            test.doctor.firstName,
+            test.doctor.lastName,
+            test.doctor.user.email,
+          )
         : 'Unassigned',
       department: test.doctor?.department.name ?? null,
       specialization: test.doctor?.specialization ?? null,
@@ -639,16 +658,6 @@ function sanitizeFileName(name: string) {
     .slice(0, 180);
 
   return cleaned || 'document';
-}
-
-function formatPersonName(email: string) {
-  const local = email.split('@')[0] ?? email;
-
-  return local
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
 }
 
 function humanizeStatus(status: string) {

@@ -1,10 +1,7 @@
 import type { IconName } from "@/components/app-icon";
 
 export type ModuleGroupId =
-  | "patient-care"
-  | "clinical"
-  | "finance"
-  | "organisation";
+  "patient-care" | "clinical" | "finance" | "organisation";
 
 export const MODULE_GROUPS: { id: ModuleGroupId; label: string }[] = [
   { id: "patient-care", label: "Patient care" },
@@ -197,17 +194,22 @@ export function getModuleByPath(pathname: string): HospitalModule | undefined {
 }
 
 export function getModuleGroupLabel(group: ModuleGroupId): string {
-  return MODULE_GROUPS.find((entry) => entry.id === group)?.label ?? "Workspace";
+  return (
+    MODULE_GROUPS.find((entry) => entry.id === group)?.label ?? "Workspace"
+  );
 }
 
 export function moduleMetadata(key: ModuleKey): {
   title: string;
   description: string;
 } {
-  const module = getModule(key);
+  const hospitalModule = getModule(key);
 
-  return module
-    ? { title: module.name, description: module.description }
+  return hospitalModule
+    ? {
+        title: hospitalModule.name,
+        description: hospitalModule.description,
+      }
     : {
         title: "Workspace",
         description: "MediCore hospital management workspace.",

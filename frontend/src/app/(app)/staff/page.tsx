@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { StaffOverview } from "@/components/staff/staff-overview";
 
 export const instant = false;
 
 export const metadata: Metadata = {
   title: "Staff",
   description:
-    "Doctors, staff profiles, schedules, attendance and leave at MediCore Hospital.",
+    "Doctors, departments and weekly clinic schedules at MediCore Hospital.",
   robots: { index: false, follow: false },
 };
 
 export default function StaffPage() {
-  return <ModuleWorkspace moduleKey="staff" />;
+  return <StaffOverview />;
 }

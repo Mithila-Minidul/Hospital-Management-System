@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/auth.types';
+import { formatDoctorName } from '../common/format/person-name';
 import { PrismaService } from '../prisma/prisma.service';
 
 const CHART_DAYS = 14;
@@ -210,6 +211,8 @@ export class DashboardService {
           },
           doctor: {
             select: {
+              firstName: true,
+              lastName: true,
               specialization: true,
               user: { select: { email: true } },
               department: { select: { name: true } },
@@ -271,7 +274,11 @@ export class DashboardService {
         id: appointment.id,
         time: appointment.dateTime.toISOString(),
         patientName: `${appointment.patient.firstName} ${appointment.patient.lastName}`,
-        doctorName: formatPersonName(appointment.doctor.user.email),
+        doctorName: formatDoctorName(
+          appointment.doctor.firstName,
+          appointment.doctor.lastName,
+          appointment.doctor.user.email,
+        ),
         department: appointment.doctor.department.name,
         status: appointment.status,
         statusLabel:
@@ -583,13 +590,4 @@ function sumByDay(
   }
 
   return totals;
-}
-
-function formatPersonName(email: string) {
-  const local = email.split('@')[0] ?? email;
-  return local
-    .split(/[._-]+/)
-    .filter(Boolean)
-    .map((part) => part.charAt(0).toUpperCase() + part.slice(1))
-    .join(' ');
 }

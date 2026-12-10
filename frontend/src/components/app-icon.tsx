@@ -34,7 +34,11 @@ export type IconName =
   | "upload"
   | "file"
   | "trash"
-  | "phone";
+  | "phone"
+  | "doctor"
+  | "building"
+  | "calendar"
+  | "eye";
 
 const icons: Record<IconName, ReactNode> = {
   overview: (
@@ -204,6 +208,33 @@ const icons: Record<IconName, ReactNode> = {
   ),
   phone: (
     <path d="M8 4.5H5.5A1.5 1.5 0 0 0 4 6.2c.4 7.4 6.4 13.4 13.8 13.8a1.5 1.5 0 0 0 1.7-1.5V16l-4-1.5-2 2a14 14 0 0 1-6.5-6.5l2-2z" />
+  ),
+  doctor: (
+    <>
+      <path d="M6 3.5v4.7a4 4 0 0 0 8 0V3.5" />
+      <path d="M10 12.2v3.3a4.5 4.5 0 0 0 9 0v-2.4" />
+      <circle cx="19" cy="11.2" r="1.7" />
+    </>
+  ),
+  building: (
+    <>
+      <rect x="4.5" y="3.5" width="15" height="17" rx="1.5" />
+      <path d="M8.5 7h2M13.5 7h2M8.5 11h2M13.5 11h2M8.5 15h2M13.5 15h2" />
+      <path d="M10 20.5v-2.7h4v2.7" />
+    </>
+  ),
+  calendar: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="2" />
+      <path d="M8 3.5v3M16 3.5v3M3.5 9.5h17" />
+      <path d="M8 13h2.2M13.8 13H16M8 16.5h2.2M13.8 16.5H16" />
+    </>
+  ),
+  eye: (
+    <>
+      <path d="M2.8 12S6 6.5 12 6.5 21.2 12 21.2 12 18 17.5 12 17.5 2.8 12 2.8 12Z" />
+      <circle cx="12" cy="12" r="2.6" />
+    </>
   ),
 };
 

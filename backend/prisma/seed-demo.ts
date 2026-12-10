@@ -8,60 +8,142 @@ const prisma = new PrismaClient({
 });
 
 const DEMO_PREFIX = 'demo-';
-const DEMO_PASSWORD = 'DemoWorkspace!2026';
+const DEMO_PASSWORD = '123456789';
 const DEMO_ADMIN_EMAIL = 'demo.admin@medicore.test';
 
 const DEPARTMENTS = [
-  { id: 'demo-dept-medicine', name: 'General Medicine' },
-  { id: 'demo-dept-cardiology', name: 'Cardiology' },
-  { id: 'demo-dept-paediatrics', name: 'Paediatrics' },
-  { id: 'demo-dept-obgyn', name: 'Obstetrics & Gynaecology' },
-  { id: 'demo-dept-orthopaedics', name: 'Orthopaedics' },
-  { id: 'demo-dept-dermatology', name: 'Dermatology' },
+  {
+    id: 'demo-dept-medicine',
+    name: 'General Medicine',
+    description:
+      'Diagnosis, treatment and long-term care for adult medical conditions.',
+    location: 'Level 2 · Medical Wing',
+    phone: '+94 11 245 8102',
+  },
+  {
+    id: 'demo-dept-cardiology',
+    name: 'Cardiology',
+    description:
+      'Heart health, diagnostic testing and specialist cardiac follow-up.',
+    location: 'Level 3 · Heart Centre',
+    phone: '+94 11 245 8110',
+  },
+  {
+    id: 'demo-dept-paediatrics',
+    name: 'Paediatrics',
+    description: 'Medical care for infants, children and adolescents under 16.',
+    location: 'Level 1 · Children’s Wing',
+    phone: '+94 11 245 8124',
+  },
+  {
+    id: 'demo-dept-obgyn',
+    name: 'Obstetrics & Gynaecology',
+    description:
+      'Pregnancy care, women’s health and specialist gynaecological services.',
+    location: 'Level 4 · Women’s Centre',
+    phone: '+94 11 245 8133',
+  },
+  {
+    id: 'demo-dept-orthopaedics',
+    name: 'Orthopaedics',
+    description:
+      'Bone, joint and musculoskeletal assessment, surgery and rehabilitation.',
+    location: 'Level 2 · Surgical Wing',
+    phone: '+94 11 245 8147',
+  },
+  {
+    id: 'demo-dept-dermatology',
+    name: 'Dermatology',
+    description: 'Diagnosis and treatment of skin, hair and nail conditions.',
+    location: 'Level 1 · Outpatient Clinic',
+    phone: '+94 11 245 8155',
+  },
 ];
 
 const DOCTORS = [
   {
     key: 'anushka',
     email: 'anushka.perera@medicore.test',
+    firstName: 'Anushka',
+    lastName: 'Perera',
+    phone: '+94 77 230 4108',
     department: 'Cardiology',
     specialization: 'Consultant Cardiologist',
     licenseNumber: 'SLMC-DEMO-42871',
+    room: 'Heart Centre · Room 3',
+    bio: 'Consultant cardiologist focused on preventive cardiology, heart failure and post-operative cardiac rehabilitation.',
+    clinicDays: [1, 2, 3, 4, 5],
+    afternoonDays: [1, 3, 5],
   },
   {
     key: 'ruwan',
     email: 'ruwan.jayasinghe@medicore.test',
+    firstName: 'Ruwan',
+    lastName: 'Jayasinghe',
+    phone: '+94 71 445 2206',
     department: 'General Medicine',
     specialization: 'Consultant Physician',
     licenseNumber: 'SLMC-DEMO-38194',
+    room: 'Medical Wing · Room 12',
+    bio: 'Consultant physician with a special interest in diabetes, hypertension and complex internal medicine.',
+    clinicDays: [1, 2, 3, 4, 5],
+    afternoonDays: [2, 4],
   },
   {
     key: 'ishara',
     email: 'ishara.fernando@medicore.test',
+    firstName: 'Ishara',
+    lastName: 'Fernando',
+    phone: '+94 76 118 7042',
     department: 'Paediatrics',
     specialization: 'Consultant Paediatrician',
     licenseNumber: 'SLMC-DEMO-51263',
+    room: 'Children’s Wing · Room 5',
+    bio: 'Consultant paediatrician providing newborn, developmental and acute childhood care.',
+    clinicDays: [1, 2, 3, 4, 5, 6],
+    afternoonDays: [1, 3],
   },
   {
     key: 'malini',
     email: 'malini.wickramasinghe@medicore.test',
+    firstName: 'Malini',
+    lastName: 'Wickramasinghe',
+    phone: '+94 77 905 3319',
     department: 'Obstetrics & Gynaecology',
     specialization: 'Consultant Obstetrician',
     licenseNumber: 'SLMC-DEMO-34772',
+    room: 'Women’s Centre · Room 8',
+    bio: 'Consultant obstetrician and gynaecologist supporting antenatal, postnatal and reproductive health care.',
+    clinicDays: [1, 2, 4, 5],
+    afternoonDays: [1, 2, 4],
   },
   {
     key: 'dinesh',
     email: 'dinesh.ratnayake@medicore.test',
+    firstName: 'Dinesh',
+    lastName: 'Ratnayake',
+    phone: '+94 70 662 8814',
     department: 'Orthopaedics',
     specialization: 'Consultant Orthopaedic Surgeon',
     licenseNumber: 'SLMC-DEMO-46618',
+    room: 'Surgical Wing · Room 2',
+    bio: 'Consultant orthopaedic surgeon specialising in joint replacement, sports injuries and fracture care.',
+    clinicDays: [1, 3, 4, 5],
+    afternoonDays: [1, 3, 5],
   },
   {
     key: 'tharindu',
     email: 'tharindu.silva@medicore.test',
+    firstName: 'Tharindu',
+    lastName: 'Silva',
+    phone: '+94 71 703 2290',
     department: 'Dermatology',
     specialization: 'Consultant Dermatologist',
     licenseNumber: 'SLMC-DEMO-52901',
+    room: 'Outpatient Clinic · Room 6',
+    bio: 'Consultant dermatologist treating inflammatory skin disease, skin cancer screening and hair disorders.',
+    clinicDays: [1, 2, 3, 4, 6],
+    afternoonDays: [2, 4],
   },
 ];
 
@@ -521,8 +603,18 @@ async function main() {
   for (const department of DEPARTMENTS) {
     const record = await prisma.department.upsert({
       where: { name: department.name },
-      update: {},
-      create: { id: department.id, name: department.name },
+      update: {
+        description: department.description,
+        location: department.location,
+        phone: department.phone,
+      },
+      create: {
+        id: department.id,
+        name: department.name,
+        description: department.description,
+        location: department.location,
+        phone: department.phone,
+      },
     });
     departmentIds.set(department.name, record.id);
   }
@@ -548,19 +640,60 @@ async function main() {
       where: { userId: user.id },
       update: {
         departmentId: departmentIds.get(doctor.department)!,
+        firstName: doctor.firstName,
+        lastName: doctor.lastName,
+        phone: doctor.phone,
         specialization: doctor.specialization,
         licenseNumber: doctor.licenseNumber,
+        bio: doctor.bio,
       },
       create: {
         userId: user.id,
         departmentId: departmentIds.get(doctor.department)!,
+        firstName: doctor.firstName,
+        lastName: doctor.lastName,
+        phone: doctor.phone,
         specialization: doctor.specialization,
         licenseNumber: doctor.licenseNumber,
+        bio: doctor.bio,
       },
     });
 
     doctorIds.set(doctor.key, profile.id);
   }
+
+  await prisma.doctorSchedule.deleteMany({
+    where: { id: { startsWith: `${DEMO_PREFIX}schedule-` } },
+  });
+
+  const schedules = DOCTORS.flatMap((doctor) => {
+    const doctorId = doctorIds.get(doctor.key)!;
+
+    return [
+      ...doctor.clinicDays.map((dayOfWeek) => ({
+        id: `${DEMO_PREFIX}schedule-${doctor.key}-${dayOfWeek}-morning`,
+        doctorId,
+        dayOfWeek,
+        startTime: '09:00',
+        endTime: '12:30',
+        slotMinutes: 15,
+        room: doctor.room,
+        isActive: true,
+      })),
+      ...doctor.afternoonDays.map((dayOfWeek) => ({
+        id: `${DEMO_PREFIX}schedule-${doctor.key}-${dayOfWeek}-afternoon`,
+        doctorId,
+        dayOfWeek,
+        startTime: '14:00',
+        endTime: '16:30',
+        slotMinutes: 20,
+        room: doctor.room,
+        isActive: true,
+      })),
+    ];
+  });
+
+  await prisma.doctorSchedule.createMany({ data: schedules });
 
   const medicineIds = new Map<string, string>();
   for (const [name, stockQuantity, price, expiryInDays] of MEDICINES) {

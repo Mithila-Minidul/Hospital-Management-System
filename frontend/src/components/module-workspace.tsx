@@ -6,23 +6,22 @@ import { Badge } from "@/components/ui/badge";
 import { buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { useAppSession } from "@/lib/app-session";
-import {
-  getModule,
-  getModuleGroupLabel,
-  type ModuleKey,
-} from "@/lib/modules";
+import { getModule, getModuleGroupLabel, type ModuleKey } from "@/lib/modules";
 import { hasAnyPermission } from "@/lib/permissions";
 import { getRoleLabel } from "@/lib/user";
 
 export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
   const user = useAppSession();
-  const module = getModule(moduleKey);
+  const hospitalModule = getModule(moduleKey);
   const role = getRoleLabel(user.role);
 
-  if (!module) return null;
+  if (!hospitalModule) return null;
 
-  const allowed = hasAnyPermission(user.permissions, module.permissions);
-  const groupLabel = getModuleGroupLabel(module.group);
+  const allowed = hasAnyPermission(
+    user.permissions,
+    hospitalModule.permissions,
+  );
+  const groupLabel = getModuleGroupLabel(hospitalModule.group);
 
   return (
     <div className="enter mx-auto w-full max-w-[1080px]">
@@ -40,17 +39,17 @@ export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
       <header className="mt-4 flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <div className="flex items-start gap-3.5">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg border border-brand-100 bg-brand-50 text-brand-700">
-            <AppIcon name={module.icon} className="h-5 w-5" />
+            <AppIcon name={hospitalModule.icon} className="h-5 w-5" />
           </span>
           <div>
             <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-brand-700">
               {groupLabel}
             </p>
             <h1 className="mt-1 text-[26px] font-semibold tracking-[-0.03em] text-ink sm:text-[28px]">
-              {module.name}
+              {hospitalModule.name}
             </h1>
             <p className="mt-1 max-w-[560px] text-[12.5px] leading-6 text-muted">
-              {module.description}
+              {hospitalModule.description}
             </p>
           </div>
         </div>
@@ -65,8 +64,8 @@ export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
               This workspace is being prepared.
             </h2>
             <p className="mt-2 max-w-[580px] text-[12.5px] leading-6 text-muted">
-              {module.name} will be available here for your role. Records and
-              actions for this module are not open yet.
+              {hospitalModule.name} will be available here for your role.
+              Records and actions for this module are not open yet.
             </p>
 
             <div className="mt-6 border-t border-line pt-5">
@@ -74,7 +73,7 @@ export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
                 What will be here
               </p>
               <ul className="mt-3 grid gap-2.5 sm:grid-cols-2">
-                {module.capabilities.map((capability) => (
+                {hospitalModule.capabilities.map((capability) => (
                   <li
                     key={capability}
                     className="flex items-start gap-2 text-[12px] leading-5 text-muted"
@@ -150,8 +149,9 @@ export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
             This module is not part of your role.
           </h2>
           <p className="mt-2 text-[12.5px] leading-6 text-muted">
-            The {role} role does not include {module.name.toLowerCase()}.
-            Hospital administration manages staff access.
+            The {role} role does not include the{" "}
+            {hospitalModule.name.toLowerCase()}. Hospital administration manages
+            staff access.
           </p>
           <div className="mt-5 flex flex-wrap gap-2">
             <Link

@@ -77,23 +77,52 @@ model AuditLog {
 // ------------------------------------------------------
 
 model Department {
-  id        String   @id @default(uuid())
-  name      String   @unique
-  doctors   Doctor[]
-  employees Employee[]
+  id          String   @id @default(uuid())
+  name        String   @unique
+  description String?
+  location    String?
+  phone       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt @default(now())
+  doctors     Doctor[]
+  employees   Employee[]
 }
 
 model Doctor {
-  id           String     @id @default(uuid())
-  userId       String     @unique
-  user         User       @relation(fields: [userId], references: [id], onDelete: Cascade)
-  departmentId String
-  department   Department @relation(fields: [departmentId], references: [id])
+  id             String     @id @default(uuid())
+  userId         String     @unique
+  user           User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  departmentId   String
+  department     Department @relation(fields: [departmentId], references: [id])
+  firstName      String?
+  lastName       String?
+  phone          String?
   specialization String
-  licenseNumber  String   @unique
-  
-  appointments Appointment[]
+  licenseNumber  String     @unique
+  bio            String?
+  createdAt      DateTime   @default(now())
+  updatedAt      DateTime   @updatedAt @default(now())
+
+  appointments   Appointment[]
   medicalRecords MedicalRecord[]
+  schedules      DoctorSchedule[]
+}
+
+model DoctorSchedule {
+  id          String   @id @default(uuid())
+  doctorId    String
+  doctor      Doctor   @relation(fields: [doctorId], references: [id], onDelete: Cascade)
+  dayOfWeek   Int
+  startTime   String
+  endTime     String
+  slotMinutes Int      @default(15)
+  room        String?
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt @default(now())
+
+  @@unique([doctorId, dayOfWeek, startTime])
+  @@index([doctorId, dayOfWeek])
 }
 
 model Employee {

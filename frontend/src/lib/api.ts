@@ -154,6 +154,133 @@ export type PatientListQuery = {
   sortOrder?: "asc" | "desc";
 };
 
+export type DepartmentSummary = {
+  id: string;
+  name: string;
+  description: string | null;
+  location: string | null;
+  phone: string | null;
+  doctorCount: number;
+  employeeCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DepartmentDoctor = {
+  id: string;
+  name: string;
+  email: string;
+  status: string;
+  specialization: string;
+};
+
+export type DepartmentDetail = DepartmentSummary & {
+  doctors: DepartmentDoctor[];
+};
+
+export type DepartmentInput = {
+  name: string;
+  description?: string | null;
+  location?: string | null;
+  phone?: string | null;
+};
+
+export type DepartmentUpdateInput = {
+  name?: string;
+  description?: string | null;
+  location?: string | null;
+  phone?: string | null;
+};
+
+export type DoctorSchedule = {
+  id: string;
+  doctorId: string;
+  dayOfWeek: number;
+  dayName: string;
+  startTime: string;
+  endTime: string;
+  slotMinutes: number;
+  room: string | null;
+  isActive: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type DoctorSummary = {
+  id: string;
+  firstName: string | null;
+  lastName: string | null;
+  fullName: string;
+  email: string;
+  phone: string | null;
+  status: string;
+  specialization: string;
+  licenseNumber: string;
+  bio: string | null;
+  department: { id: string; name: string };
+  scheduleCount: number;
+  appointmentCount: number;
+  medicalRecordCount: number;
+  createdAt: string;
+  updatedAt: string;
+  schedules?: DoctorSchedule[];
+};
+
+export type DoctorDetail = DoctorSummary & {
+  schedules: DoctorSchedule[];
+};
+
+export type DoctorListResult = {
+  items: DoctorSummary[];
+  meta: PaginationMeta;
+};
+
+export type DoctorListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  departmentId?: string;
+  status?: string;
+  withSchedules?: boolean;
+  sortBy?: "name" | "createdAt";
+  sortOrder?: "asc" | "desc";
+};
+
+export type DoctorCreateInput = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  phone?: string | null;
+  departmentId: string;
+  specialization: string;
+  licenseNumber: string;
+  bio?: string | null;
+};
+
+export type DoctorUpdateInput = {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  phone?: string | null;
+  departmentId?: string;
+  specialization?: string;
+  licenseNumber?: string;
+  bio?: string | null;
+  status?: "ACTIVE" | "SUSPENDED";
+};
+
+export type DoctorScheduleInput = {
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  slotMinutes?: number;
+  room?: string | null;
+  isActive?: boolean;
+};
+
+export type DoctorScheduleUpdateInput = Partial<DoctorScheduleInput>;
+
 export type DashboardData = {
   generatedAt: string;
   patients: {
@@ -467,6 +594,117 @@ export function deletePatientDocumentRequest(
 ) {
   return authorizedFetch<{ id: string; success: boolean }>(
     `/patients/${encodeURIComponent(patientId)}/documents/${encodeURIComponent(documentId)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function departmentsRequest() {
+  return authorizedFetch<{ items: DepartmentSummary[] }>("/departments");
+}
+
+export function departmentRequest(id: string) {
+  return authorizedFetch<DepartmentDetail>(
+    `/departments/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createDepartmentRequest(input: DepartmentInput) {
+  return authorizedFetch<DepartmentSummary>("/departments", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateDepartmentRequest(
+  id: string,
+  input: DepartmentUpdateInput,
+) {
+  return authorizedFetch<DepartmentSummary>(
+    `/departments/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteDepartmentRequest(id: string) {
+  return authorizedFetch<{ id: string; success: boolean }>(
+    `/departments/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function doctorsRequest(query: DoctorListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.departmentId) params.set("departmentId", query.departmentId);
+  if (query.status) params.set("status", query.status);
+  if (query.withSchedules) params.set("withSchedules", "true");
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+
+  return authorizedFetch<DoctorListResult>(
+    `/doctors${search ? `?${search}` : ""}`,
+  );
+}
+
+export function doctorRequest(id: string) {
+  return authorizedFetch<DoctorDetail>(`/doctors/${encodeURIComponent(id)}`);
+}
+
+export function createDoctorRequest(input: DoctorCreateInput) {
+  return authorizedFetch<DoctorDetail>("/doctors", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateDoctorRequest(id: string, input: DoctorUpdateInput) {
+  return authorizedFetch<DoctorDetail>(`/doctors/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function createDoctorScheduleRequest(
+  doctorId: string,
+  input: DoctorScheduleInput,
+) {
+  return authorizedFetch<DoctorSchedule>(
+    `/doctors/${encodeURIComponent(doctorId)}/schedules`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateDoctorScheduleRequest(
+  doctorId: string,
+  scheduleId: string,
+  input: DoctorScheduleUpdateInput,
+) {
+  return authorizedFetch<DoctorSchedule>(
+    `/doctors/${encodeURIComponent(doctorId)}/schedules/${encodeURIComponent(scheduleId)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteDoctorScheduleRequest(
+  doctorId: string,
+  scheduleId: string,
+) {
+  return authorizedFetch<{ id: string; success: boolean }>(
+    `/doctors/${encodeURIComponent(doctorId)}/schedules/${encodeURIComponent(scheduleId)}`,
     { method: "DELETE" },
   );
 }
