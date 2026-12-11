@@ -61,6 +61,10 @@ export class UpdateDoctorDto {
   lastName?: string;
 
   @IsOptional()
+  @IsIn(['MALE', 'FEMALE', 'OTHER'], { message: 'Select a valid gender' })
+  gender?: string;
+
+  @IsOptional()
   @Transform(trimNullableText)
   @IsString()
   @Length(7, 30)

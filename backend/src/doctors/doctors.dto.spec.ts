@@ -23,6 +23,7 @@ describe('doctor DTO validation', () => {
     password: '123456789',
     firstName: '  Anushka  ',
     lastName: 'Perera',
+    gender: 'FEMALE',
     phone: '+94 77 230 4108',
     departmentId: 'demo-dept-cardiology',
     specialization: 'Consultant Cardiologist',
@@ -44,6 +45,7 @@ describe('doctor DTO validation', () => {
       email: 'not-an-email',
       password: 'short',
       firstName: 'Anushka1',
+      gender: 'UNKNOWN',
       licenseNumber: '***',
     });
 
@@ -52,6 +54,7 @@ describe('doctor DTO validation', () => {
         'email',
         'password',
         'firstName',
+        'gender',
         'licenseNumber',
       ]),
     );

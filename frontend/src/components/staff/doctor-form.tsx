@@ -37,6 +37,7 @@ type Values = {
   password: string;
   firstName: string;
   lastName: string;
+  gender: string;
   phone: string;
   departmentId: string;
   specialization: string;
@@ -53,6 +54,7 @@ const EMPTY_VALUES: Values = {
   password: "",
   firstName: "",
   lastName: "",
+  gender: "",
   phone: "",
   departmentId: "",
   specialization: "",
@@ -107,6 +109,10 @@ function validate(values: Values, mode: Mode): Errors {
     errors.lastName = "Last name must be 80 characters or fewer.";
   } else if (!NAME_PATTERN.test(lastName)) {
     errors.lastName = "Last name contains invalid characters.";
+  }
+
+  if (!values.gender) {
+    errors.gender = "Select the doctor’s gender.";
   }
 
   const phone = values.phone.trim();
@@ -198,6 +204,7 @@ export function DoctorFormPage({
             password: "",
             firstName: doctor.firstName ?? "",
             lastName: doctor.lastName ?? "",
+            gender: doctor.gender ?? "",
             phone: doctor.phone ?? "",
             departmentId: doctor.department.id,
             specialization: doctor.specialization,
@@ -297,6 +304,7 @@ export function DoctorFormPage({
           password: values.password,
           firstName: values.firstName.trim(),
           lastName: values.lastName.trim(),
+          gender: values.gender,
           phone: values.phone.trim() ? values.phone.trim() : null,
           departmentId: values.departmentId,
           specialization: values.specialization.trim(),
@@ -313,6 +321,7 @@ export function DoctorFormPage({
         email: values.email.trim().toLowerCase(),
         firstName: values.firstName.trim(),
         lastName: values.lastName.trim(),
+        gender: values.gender,
         phone: values.phone.trim() ? values.phone.trim() : null,
         departmentId: values.departmentId,
         specialization: values.specialization.trim(),
@@ -596,6 +605,45 @@ export function DoctorFormPage({
                     aria-describedby={describedBy("lastName")}
                   />
                 </Field>
+
+                <div className="sm:col-span-2">
+                  <Field
+                    id="gender"
+                    label="Gender"
+                    required
+                    error={errors.gender}
+                    hint="Used for the doctor’s Mr. / Ms. title. The clinical title stays “Dr.”."
+                  >
+                    <div className="relative">
+                      <select
+                        id="gender"
+                        name="gender"
+                        value={values.gender}
+                        onChange={(event) =>
+                          updateValue("gender", event.target.value)
+                        }
+                        className={cn(
+                          inputClassName,
+                          "appearance-none pr-9",
+                          !values.gender && "text-subtle",
+                        )}
+                        aria-invalid={Boolean(errors.gender)}
+                        aria-describedby={describedBy("gender")}
+                      >
+                        <option value="" disabled>
+                          Select gender
+                        </option>
+                        <option value="MALE">Male</option>
+                        <option value="FEMALE">Female</option>
+                        <option value="OTHER">Other</option>
+                      </select>
+                      <AppIcon
+                        name="chevronDown"
+                        className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle"
+                      />
+                    </div>
+                  </Field>
+                </div>
 
                 <div className="sm:col-span-2">
                   <Field

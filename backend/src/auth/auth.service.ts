@@ -64,6 +64,9 @@ export class AuthService {
         }),
         roleId: unassignedRole.id,
         status: 'PENDING',
+        firstName: dto.firstName,
+        lastName: dto.lastName,
+        gender: dto.gender,
       },
     });
 

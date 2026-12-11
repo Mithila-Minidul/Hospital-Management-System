@@ -39,7 +39,7 @@ const doctorBaseSelect = {
     select: { id: true, name: true },
   },
   user: {
-    select: { email: true, status: true, avatarUrl: true },
+    select: { email: true, status: true, avatarUrl: true, gender: true },
   },
   _count: {
     select: {
@@ -234,6 +234,9 @@ export class DoctorsService {
           passwordHash,
           status: 'ACTIVE',
           roleId: doctorRole.id,
+          firstName: normalizeName(dto.firstName),
+          lastName: normalizeName(dto.lastName),
+          gender: dto.gender,
         },
         select: { id: true },
       });
@@ -299,9 +302,14 @@ export class DoctorsService {
 
     if (dto.firstName !== undefined) {
       doctorData.firstName = normalizeName(dto.firstName);
+      userData.firstName = normalizeName(dto.firstName);
     }
     if (dto.lastName !== undefined) {
       doctorData.lastName = normalizeName(dto.lastName);
+      userData.lastName = normalizeName(dto.lastName);
+    }
+    if (dto.gender !== undefined) {
+      userData.gender = dto.gender;
     }
     if (dto.phone !== undefined) doctorData.phone = dto.phone?.trim() || null;
     if (dto.specialization !== undefined) {
@@ -582,6 +590,7 @@ export class DoctorsService {
       phone: doctor.phone,
       status: doctor.user.status,
       avatarUrl: doctor.user.avatarUrl,
+      gender: doctor.user.gender,
       specialization: doctor.specialization,
       licenseNumber: doctor.licenseNumber,
       bio: doctor.bio,

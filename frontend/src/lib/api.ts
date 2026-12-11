@@ -29,6 +29,14 @@ export type RegisterResult = {
   message: string;
 };
 
+export type RegisterInput = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  gender: string;
+};
+
 export type DashboardChartPoint = {
   date: string;
   label: string;
@@ -223,6 +231,7 @@ export type DoctorSummary = {
   phone: string | null;
   status: string;
   avatarUrl: string | null;
+  gender: string | null;
   specialization: string;
   licenseNumber: string;
   bio: string | null;
@@ -260,6 +269,7 @@ export type DoctorCreateInput = {
   password: string;
   firstName: string;
   lastName: string;
+  gender: string;
   phone?: string | null;
   departmentId: string;
   specialization: string;
@@ -271,6 +281,7 @@ export type DoctorUpdateInput = {
   email?: string;
   firstName?: string;
   lastName?: string;
+  gender?: string;
   phone?: string | null;
   departmentId?: string;
   specialization?: string;
@@ -774,10 +785,10 @@ async function authorizedBlobFetch(
   return response.blob();
 }
 
-export function registerRequest(email: string, password: string) {
+export function registerRequest(input: RegisterInput) {
   return apiFetch<RegisterResult>("/auth/register", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify(input),
   });
 }
 

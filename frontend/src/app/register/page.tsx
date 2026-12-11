@@ -4,14 +4,25 @@ import { useState } from "react";
 import type { FormEvent } from "react";
 import Link from "next/link";
 import { AuthShell } from "@/components/auth-shell";
+import { AppIcon } from "@/components/app-icon";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, inputClassName } from "@/components/ui/input";
 import { PasswordInput } from "@/components/ui/password-input";
 import { ApiError, registerRequest } from "@/lib/api";
+import { cn } from "@/lib/cn";
+
+const GENDERS = [
+  { value: "MALE", label: "Male" },
+  { value: "FEMALE", label: "Female" },
+  { value: "OTHER", label: "Other" },
+];
 
 export default function RegisterPage() {
+  const [firstName, setFirstName] = useState("");
+  const [lastName, setLastName] = useState("");
+  const [gender, setGender] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirm, setConfirm] = useState("");
@@ -22,6 +33,16 @@ export default function RegisterPage() {
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     setError(null);
+
+    if (!firstName.trim() || !lastName.trim()) {
+      setError("Enter your first and last name.");
+      return;
+    }
+
+    if (!gender) {
+      setError("Select a gender so your title displays correctly.");
+      return;
+    }
 
     if (password.length < 8) {
       setError("Password must be at least 8 characters.");
@@ -35,7 +56,13 @@ export default function RegisterPage() {
 
     setLoading(true);
     try {
-      await registerRequest(email.trim(), password);
+      await registerRequest({
+        email: email.trim(),
+        password,
+        firstName: firstName.trim(),
+        lastName: lastName.trim(),
+        gender,
+      });
       setCreated(true);
     } catch (err) {
       setError(
@@ -127,6 +154,68 @@ export default function RegisterPage() {
       </p>
 
       <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <Field id="firstName" label="First name" required>
+            <Input
+              id="firstName"
+              autoComplete="given-name"
+              required
+              maxLength={80}
+              value={firstName}
+              onChange={(event) => setFirstName(event.target.value)}
+              placeholder="Anushka"
+              className="h-11"
+            />
+          </Field>
+
+          <Field id="lastName" label="Last name" required>
+            <Input
+              id="lastName"
+              autoComplete="family-name"
+              required
+              maxLength={80}
+              value={lastName}
+              onChange={(event) => setLastName(event.target.value)}
+              placeholder="Perera"
+              className="h-11"
+            />
+          </Field>
+        </div>
+
+        <Field
+          id="gender"
+          label="Gender"
+          hint="Used for your Mr. / Ms. title in the workspace."
+          required
+        >
+          <div className="relative">
+            <select
+              id="gender"
+              required
+              value={gender}
+              onChange={(event) => setGender(event.target.value)}
+              className={cn(
+                inputClassName,
+                "h-11 appearance-none pr-9",
+                !gender && "text-subtle",
+              )}
+            >
+              <option value="" disabled>
+                Select gender
+              </option>
+              {GENDERS.map((option) => (
+                <option key={option.value} value={option.value}>
+                  {option.label}
+                </option>
+              ))}
+            </select>
+            <AppIcon
+              name="chevronDown"
+              className="pointer-events-none absolute right-3 top-1/2 h-4 w-4 -translate-y-1/2 text-subtle"
+            />
+          </div>
+        </Field>
+
         <Field id="email" label="Work email" required>
           <Input
             id="email"

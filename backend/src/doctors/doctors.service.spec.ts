@@ -91,6 +91,7 @@ const validDoctor = {
   password: '123456789',
   firstName: '  Anushka ',
   lastName: 'Perera',
+  gender: 'FEMALE',
   phone: '+94 77 230 4108',
   departmentId: 'department-1',
   specialization: 'Consultant Cardiologist',
@@ -200,6 +201,9 @@ describe('DoctorsService', () => {
           passwordHash: expect.stringMatching(/^\$argon2/),
           status: 'ACTIVE',
           roleId: 'role-doctor',
+          firstName: 'Anushka',
+          lastName: 'Perera',
+          gender: 'FEMALE',
         },
         select: { id: true },
       });
