@@ -335,7 +335,7 @@ export class AuthService {
       throw new UnauthorizedException('Account not found');
     }
 
-    const image = await this.cloudinary.uploadAvatar(file, 'medicore/avatars');
+    const image = await this.cloudinary.uploadAvatar(file, 'avatars');
 
     const updated = await this.prisma.user.update({
       where: { id: userId },

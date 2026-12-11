@@ -34,49 +34,52 @@ const CLOUDINARY_URL_PATTERN =
 export class CloudinaryService {
   private readonly logger = new Logger(CloudinaryService.name);
   private readonly enabled: boolean;
+  private readonly folderRoot: string;
 
   constructor(private readonly config: ConfigService) {
+    this.folderRoot =
+      this.config.get<string>('CLOUDINARY_FOLDER')?.trim() || 'Hospital MS';
+
     const url = this.config.get<string>('CLOUDINARY_URL')?.trim();
     const cloudName = this.config.get<string>('CLOUDINARY_CLOUD_NAME')?.trim();
     const apiKey = this.config.get<string>('CLOUDINARY_API_KEY')?.trim();
     const apiSecret = this.config.get<string>('CLOUDINARY_API_SECRET')?.trim();
 
+    let enabled = false;
+
     if (url) {
       const match = CLOUDINARY_URL_PATTERN.exec(url);
 
-      if (!match) {
+      if (match) {
+        cloudinary.config({
+          cloud_name: match[3],
+          api_key: match[1],
+          api_secret: decodeURIComponent(match[2]),
+          secure: true,
+        });
+        enabled = true;
+      } else {
         this.logger.warn(
           'CLOUDINARY_URL is set but could not be parsed; image uploads stay disabled.',
         );
-        this.enabled = false;
-        return;
       }
-
-      cloudinary.config({
-        cloud_name: match[3],
-        api_key: match[1],
-        api_secret: decodeURIComponent(match[2]),
-        secure: true,
-      });
-      this.enabled = true;
-      return;
-    }
-
-    if (cloudName && apiKey && apiSecret) {
+    } else if (cloudName && apiKey && apiSecret) {
       cloudinary.config({
         cloud_name: cloudName,
         api_key: apiKey,
         api_secret: apiSecret,
         secure: true,
       });
-      this.enabled = true;
-      return;
+      enabled = true;
     }
 
-    this.logger.log(
-      'Cloudinary credentials are not configured; image uploads are disabled.',
-    );
-    this.enabled = false;
+    this.enabled = enabled;
+
+    if (!enabled) {
+      this.logger.log(
+        'Cloudinary credentials are not configured; image uploads are disabled.',
+      );
+    }
   }
 
   isEnabled(): boolean {
@@ -85,10 +88,12 @@ export class CloudinaryService {
 
   async uploadAvatar(
     file: ImageUpload | undefined,
-    folder: string,
+    category: string,
   ): Promise<CloudinaryImage> {
     this.assertFile(file);
     this.assertConfigured();
+
+    const folder = `${this.folderRoot}/${category}`;
 
     return new Promise<CloudinaryImage>((resolve, reject) => {
       const stream = cloudinary.uploader.upload_stream(

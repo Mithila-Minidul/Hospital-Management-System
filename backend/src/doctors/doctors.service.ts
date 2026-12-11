@@ -392,7 +392,7 @@ export class DoctorsService {
       throw new NotFoundException('Doctor not found');
     }
 
-    const image = await this.cloudinary.uploadAvatar(file, 'medicore/avatars');
+    const image = await this.cloudinary.uploadAvatar(file, 'avatars');
 
     await this.prisma.user.update({
       where: { id: existing.userId },
