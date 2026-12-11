@@ -30,6 +30,11 @@ import {
   PatientsService,
   type PatientDocumentUpload,
 } from './patients.service';
+import {
+  AVATAR_UPLOAD_MAX_BYTES,
+  AVATAR_UPLOAD_MIME_TYPES,
+  type ImageUpload,
+} from '../cloudinary/cloudinary.service';
 
 @Controller('patients')
 export class PatientsController {
@@ -127,5 +132,40 @@ export class PatientsController {
     @Param('documentId') documentId: string,
   ) {
     return this.patients.removeDocument(id, documentId);
+  }
+
+  @Post(':id/photo')
+  @RequirePermissions('patients:write')
+  @Audit('PATIENT_PHOTO_UPLOADED', 'Patient')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: AVATAR_UPLOAD_MAX_BYTES, files: 1 },
+      fileFilter: (_request, file, callback) => {
+        if (!AVATAR_UPLOAD_MIME_TYPES.includes(file.mimetype)) {
+          callback(
+            new BadRequestException(
+              'Photos must be a JPEG, PNG or WebP image',
+            ),
+            false,
+          );
+          return;
+        }
+
+        callback(null, true);
+      },
+    }),
+  )
+  uploadPhoto(
+    @Param('id') id: string,
+    @UploadedFile() file?: ImageUpload,
+  ) {
+    return this.patients.updatePhoto(id, file);
+  }
+
+  @Delete(':id/photo')
+  @RequirePermissions('patients:write')
+  @Audit('PATIENT_PHOTO_REMOVED', 'Patient')
+  removePhoto(@Param('id') id: string) {
+    return this.patients.removePhoto(id);
   }
 }

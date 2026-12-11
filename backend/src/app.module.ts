@@ -5,6 +5,7 @@ import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { AuthModule } from './auth/auth.module';
+import { CloudinaryModule } from './cloudinary/cloudinary.module';
 import { AuditInterceptor } from './common/audit/audit.interceptor';
 import { validateEnv } from './config/env.validation';
 import { DashboardModule } from './dashboard/dashboard.module';
@@ -22,6 +23,7 @@ import { RecordsModule } from './records/records.module';
       validate: validateEnv,
     }),
     PrismaModule,
+    CloudinaryModule,
     AuthModule,
     DashboardModule,
     PatientsModule,

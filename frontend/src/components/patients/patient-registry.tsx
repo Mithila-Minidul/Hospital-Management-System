@@ -315,7 +315,11 @@ export function PatientRegistry() {
                   >
                     <td className="px-6 py-3.5">
                       <div className="flex items-center gap-3">
-                        <PatientAvatar name={name} size="md" />
+                        <PatientAvatar
+                          name={name}
+                          src={patient.photoUrl}
+                          size="md"
+                        />
                         <div className="min-w-0">
                           <Link
                             href={`/patients/${patient.id}`}
@@ -375,7 +379,11 @@ export function PatientRegistry() {
                   className="block px-4 py-4 transition-colors hover:bg-brand-50/40"
                 >
                   <div className="flex items-center gap-3">
-                    <PatientAvatar name={name} size="md" />
+                    <PatientAvatar
+                      name={name}
+                      src={patient.photoUrl}
+                      size="md"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13.5px] font-semibold text-ink">
                         {name}

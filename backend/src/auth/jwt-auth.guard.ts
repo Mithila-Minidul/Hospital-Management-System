@@ -53,6 +53,13 @@ export class JwtAuthGuard implements CanActivate {
         id: true,
         email: true,
         status: true,
+        firstName: true,
+        lastName: true,
+        gender: true,
+        avatarUrl: true,
+        doctorProfile: {
+          select: { firstName: true, lastName: true },
+        },
         role: {
           select: {
             name: true,
@@ -78,6 +85,10 @@ export class JwtAuthGuard implements CanActivate {
       permissions: user.role.permissions.map(
         ({ permission }) => permission.action,
       ),
+      firstName: user.firstName ?? user.doctorProfile?.firstName ?? null,
+      lastName: user.lastName ?? user.doctorProfile?.lastName ?? null,
+      gender: user.gender ?? null,
+      avatarUrl: user.avatarUrl ?? null,
     };
 
     return true;

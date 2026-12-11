@@ -452,7 +452,11 @@ export function DoctorDirectory({
                   >
                     <td className="px-4 py-3.5 pl-6">
                       <div className="flex items-center gap-3">
-                        <DoctorAvatar name={doctor.fullName} size="md" />
+                        <DoctorAvatar
+                          name={doctor.fullName}
+                          src={doctor.avatarUrl}
+                          size="md"
+                        />
                         <div className="min-w-0">
                           <Link
                             href={`/staff/doctors/${doctor.id}`}
@@ -527,7 +531,11 @@ export function DoctorDirectory({
                   className="block px-4 py-4 transition-colors hover:bg-brand-50/40"
                 >
                   <div className="flex items-center gap-3">
-                    <DoctorAvatar name={doctor.fullName} size="md" />
+                    <DoctorAvatar
+                      name={doctor.fullName}
+                      src={doctor.avatarUrl}
+                      size="md"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13.5px] font-semibold text-ink">
                         {doctor.fullName}

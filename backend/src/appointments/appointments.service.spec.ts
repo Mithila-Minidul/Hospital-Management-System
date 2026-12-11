@@ -266,8 +266,10 @@ describe('AppointmentsService', () => {
 
     it('rejects overlapping bookings for the doctor or patient', async () => {
       const { mock, service } = createService();
-      // 2026-12-11 is a Friday; 09:00 local falls inside the mocked schedule.
-      const future = new Date('2026-12-11T09:00:00');
+      // Tomorrow at 09:00 local, which falls inside the mocked schedule block.
+      const future = new Date();
+      future.setDate(future.getDate() + 1);
+      future.setHours(9, 0, 0, 0);
 
       mock.patient.findUnique.mockResolvedValue(patientRecord());
       mock.doctor.findUnique.mockResolvedValue(doctorRecord());

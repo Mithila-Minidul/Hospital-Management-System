@@ -7,6 +7,7 @@ import {
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import { formatDoctorName } from '../common/format/person-name';
+import { CloudinaryService, type ImageUpload } from '../cloudinary/cloudinary.service';
 import {
   buildPaginatedResult,
   getPagination,
@@ -38,7 +39,7 @@ const doctorBaseSelect = {
     select: { id: true, name: true },
   },
   user: {
-    select: { email: true, status: true },
+    select: { email: true, status: true, avatarUrl: true },
   },
   _count: {
     select: {
@@ -72,7 +73,10 @@ type ScheduleRecord = Prisma.DoctorScheduleGetPayload<{
 
 @Injectable()
 export class DoctorsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cloudinary: CloudinaryService,
+  ) {}
 
   async findAll(query: DoctorQueryDto) {
     const pagination = getPagination(query);
@@ -367,6 +371,54 @@ export class DoctorsService {
     return this.findOne(id);
   }
 
+  async updateAvatar(id: string, file?: ImageUpload) {
+    const existing = await this.prisma.doctor.findUnique({
+      where: { id },
+      select: {
+        userId: true,
+        user: { select: { avatarPublicId: true } },
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Doctor not found');
+    }
+
+    const image = await this.cloudinary.uploadAvatar(file, 'medicore/avatars');
+
+    await this.prisma.user.update({
+      where: { id: existing.userId },
+      data: { avatarUrl: image.url, avatarPublicId: image.publicId },
+    });
+
+    await this.cloudinary.deleteImage(existing.user.avatarPublicId);
+
+    return this.findOne(id);
+  }
+
+  async removeAvatar(id: string) {
+    const existing = await this.prisma.doctor.findUnique({
+      where: { id },
+      select: {
+        userId: true,
+        user: { select: { avatarPublicId: true } },
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Doctor not found');
+    }
+
+    await this.prisma.user.update({
+      where: { id: existing.userId },
+      data: { avatarUrl: null, avatarPublicId: null },
+    });
+
+    await this.cloudinary.deleteImage(existing.user.avatarPublicId);
+
+    return this.findOne(id);
+  }
+
   async findSchedules(doctorId: string) {
     await this.ensureDoctorExists(doctorId);
 
@@ -529,6 +581,7 @@ export class DoctorsService {
       email: doctor.user.email,
       phone: doctor.phone,
       status: doctor.user.status,
+      avatarUrl: doctor.user.avatarUrl,
       specialization: doctor.specialization,
       licenseNumber: doctor.licenseNumber,
       bio: doctor.bio,

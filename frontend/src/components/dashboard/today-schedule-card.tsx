@@ -1,9 +1,9 @@
 import Link from "next/link";
 import type { DashboardData } from "@/lib/api";
 import { AppIcon } from "@/components/app-icon";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { formatTime } from "@/lib/format";
-import { getInitialsFromName } from "@/lib/user";
 import { DashboardPanel } from "./dashboard-panel";
 
 type Appointments = NonNullable<DashboardData["appointments"]>;
@@ -51,11 +51,12 @@ export function TodayScheduleCard({
                 {formatTime(appointment.time)}
               </span>
               <span className="h-8 w-px shrink-0 bg-line" aria-hidden="true" />
-              <span
-                className="hidden h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-semibold text-brand-800 ring-1 ring-inset ring-brand-100 sm:flex"
-                aria-hidden="true"
-              >
-                {getInitialsFromName(appointment.patientName)}
+              <span className="hidden shrink-0 sm:block">
+                <Avatar
+                  name={appointment.patientName}
+                  src={appointment.patientPhotoUrl}
+                  size="nav"
+                />
               </span>
               <div className="min-w-0 flex-1">
                 <p

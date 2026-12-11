@@ -1,32 +1,15 @@
-import { cn } from "@/lib/cn";
-import { getInitialsFromName } from "@/lib/user";
-
-const sizes = {
-  sm: "h-9 w-9 text-[10px]",
-  md: "h-11 w-11 text-[12px]",
-  lg: "h-14 w-14 text-[15px]",
-  xl: "h-16 w-16 text-[18px]",
-} as const;
+import { Avatar, type AvatarSize } from "@/components/ui/avatar";
 
 export function PatientAvatar({
   name,
+  src,
   size = "md",
   className,
 }: {
   name: string;
-  size?: keyof typeof sizes;
+  src?: string | null;
+  size?: Extract<AvatarSize, "sm" | "md" | "lg" | "xl">;
   className?: string;
 }) {
-  return (
-    <span
-      className={cn(
-        "flex shrink-0 items-center justify-center rounded-full bg-brand-50 font-semibold tracking-[-0.02em] text-brand-800 ring-1 ring-inset ring-brand-100",
-        sizes[size],
-        className,
-      )}
-      aria-hidden="true"
-    >
-      {getInitialsFromName(name)}
-    </span>
-  );
+  return <Avatar name={name} src={src} size={size} className={className} />;
 }

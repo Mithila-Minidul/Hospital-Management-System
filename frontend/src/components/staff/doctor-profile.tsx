@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -30,7 +30,9 @@ import {
   ApiError,
   deleteDoctorScheduleRequest,
   doctorRequest,
+  removeDoctorAvatarRequest,
   updateDoctorRequest,
+  uploadDoctorAvatarRequest,
   type DoctorDetail,
   type DoctorSchedule,
 } from "@/lib/api";
@@ -62,6 +64,49 @@ export function DoctorProfile({ doctorId }: { doctorId: string }) {
   const [statusPending, setStatusPending] = useState(false);
   const [statusError, setStatusError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [avatarPending, setAvatarPending] = useState(false);
+  const [avatarError, setAvatarError] = useState<string | null>(null);
+  const avatarInputRef = useRef<HTMLInputElement>(null);
+
+  async function handleAvatarSelected(file: File | undefined) {
+    if (!file) return;
+
+    setAvatarPending(true);
+    setAvatarError(null);
+
+    try {
+      const updated = await uploadDoctorAvatarRequest(doctorId, file);
+      setDoctor(updated);
+      setNotice("Doctor photo updated.");
+    } catch (error) {
+      setAvatarError(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to upload the photo. Please try again.",
+      );
+    } finally {
+      setAvatarPending(false);
+    }
+  }
+
+  async function handleAvatarRemove() {
+    setAvatarPending(true);
+    setAvatarError(null);
+
+    try {
+      const updated = await removeDoctorAvatarRequest(doctorId);
+      setDoctor(updated);
+      setNotice("Doctor photo removed.");
+    } catch (error) {
+      setAvatarError(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to remove the photo. Please try again.",
+      );
+    } finally {
+      setAvatarPending(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -329,6 +374,16 @@ export function DoctorProfile({ doctorId }: { doctorId: string }) {
           {statusActive ? "Suspend account" : "Restore access"}
         </Button>
       ) : null}
+      {canWrite && doctor.avatarUrl ? (
+        <Button
+          variant="ghost"
+          onClick={() => void handleAvatarRemove()}
+          disabled={avatarPending}
+          className="h-9 px-3.5"
+        >
+          Remove photo
+        </Button>
+      ) : null}
     </>
   );
 
@@ -358,6 +413,24 @@ export function DoctorProfile({ doctorId }: { doctorId: string }) {
         </div>
       ) : null}
 
+      {avatarError ? (
+        <div
+          role="alert"
+          className="mb-4 flex items-center gap-2.5 rounded-lg border border-danger-soft bg-danger-soft/50 px-3.5 py-2.5 text-[12.5px] font-medium text-danger"
+        >
+          <AppIcon name="alert" className="h-4 w-4 shrink-0" />
+          <span className="flex-1">{avatarError}</span>
+          <button
+            type="button"
+            onClick={() => setAvatarError(null)}
+            aria-label="Dismiss message"
+            className="flex h-6 w-6 items-center justify-center rounded-md text-danger/70 transition-colors hover:bg-danger-soft"
+          >
+            <AppIcon name="close" className="h-3.5 w-3.5" />
+          </button>
+        </div>
+      ) : null}
+
       <Card className="relative overflow-hidden rounded-2xl">
         <div
           aria-hidden="true"
@@ -366,11 +439,43 @@ export function DoctorProfile({ doctorId }: { doctorId: string }) {
 
         <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-            <DoctorAvatar
-              name={doctor.fullName}
-              size="xl"
-              className="ring-2 ring-brand-100"
-            />
+            <div className="relative w-fit shrink-0">
+              <DoctorAvatar
+                name={doctor.fullName}
+                src={doctor.avatarUrl}
+                size="xl"
+                className="ring-2 ring-brand-100"
+              />
+              {canWrite ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => avatarInputRef.current?.click()}
+                    disabled={avatarPending}
+                    aria-label="Change doctor photo"
+                    className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-card transition-colors hover:border-brand-200 hover:text-brand-700 disabled:opacity-60"
+                  >
+                    <AppIcon
+                      name={avatarPending ? "refresh" : "upload"}
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        avatarPending && "animate-spin",
+                      )}
+                    />
+                  </button>
+                  <input
+                    ref={avatarInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    onChange={(event) => {
+                      void handleAvatarSelected(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+                </>
+              ) : null}
+            </div>
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">

@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Delete,
@@ -7,9 +8,17 @@ import {
   Patch,
   Post,
   Query,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { Audit } from '../common/audit/audit.decorator';
 import { RequirePermissions } from '../auth/require-permissions.decorator';
+import {
+  AVATAR_UPLOAD_MAX_BYTES,
+  AVATAR_UPLOAD_MIME_TYPES,
+  type ImageUpload,
+} from '../cloudinary/cloudinary.service';
 import { DoctorsService } from './doctors.service';
 import { CreateDoctorDto } from './dto/create-doctor.dto';
 import { CreateDoctorScheduleDto } from './dto/create-doctor-schedule.dto';
@@ -51,6 +60,41 @@ export class DoctorsController {
   @RequirePermissions('doctors:read')
   findSchedules(@Param('id') id: string) {
     return this.doctors.findSchedules(id);
+  }
+
+  @Post(':id/avatar')
+  @RequirePermissions('doctors:write')
+  @Audit('DOCTOR_AVATAR_UPLOADED', 'Doctor')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: AVATAR_UPLOAD_MAX_BYTES, files: 1 },
+      fileFilter: (_request, file, callback) => {
+        if (!AVATAR_UPLOAD_MIME_TYPES.includes(file.mimetype)) {
+          callback(
+            new BadRequestException(
+              'Photos must be a JPEG, PNG or WebP image',
+            ),
+            false,
+          );
+          return;
+        }
+
+        callback(null, true);
+      },
+    }),
+  )
+  uploadAvatar(
+    @Param('id') id: string,
+    @UploadedFile() file?: ImageUpload,
+  ) {
+    return this.doctors.updateAvatar(id, file);
+  }
+
+  @Delete(':id/avatar')
+  @RequirePermissions('doctors:write')
+  @Audit('DOCTOR_AVATAR_REMOVED', 'Doctor')
+  removeAvatar(@Param('id') id: string) {
+    return this.doctors.removeAvatar(id);
   }
 
   @Post(':id/schedules')

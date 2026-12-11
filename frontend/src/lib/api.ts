@@ -11,6 +11,10 @@ export type AuthUser = {
   role: string;
   status: string;
   permissions?: string[];
+  firstName?: string | null;
+  lastName?: string | null;
+  gender?: string | null;
+  avatarUrl?: string | null;
 };
 
 export type LoginResult = {
@@ -54,6 +58,7 @@ export type PatientSummary = {
   gender: string;
   phone: string;
   address: string | null;
+  photoUrl: string | null;
   createdAt: string;
 };
 
@@ -217,6 +222,7 @@ export type DoctorSummary = {
   email: string;
   phone: string | null;
   status: string;
+  avatarUrl: string | null;
   specialization: string;
   licenseNumber: string;
   bio: string | null;
@@ -571,6 +577,7 @@ export type DashboardData = {
       name: string;
       phone: string;
       gender: string;
+      photoUrl: string | null;
       registeredAt: string;
     }[];
   } | null;
@@ -588,6 +595,7 @@ export type DashboardData = {
       id: string;
       time: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       doctorName: string;
       department: string;
       status: string;
@@ -802,6 +810,67 @@ export function changePasswordRequest(
     method: "POST",
     body: JSON.stringify({ currentPassword, newPassword }),
   });
+}
+
+export type ProfileUpdateInput = {
+  firstName?: string;
+  lastName?: string;
+  gender?: string;
+};
+
+export function updateProfileRequest(input: ProfileUpdateInput) {
+  return authorizedFetch<AuthUser>("/auth/profile", {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function uploadAvatarRequest(file: File) {
+  const body = new FormData();
+  body.append("file", file);
+
+  return authorizedFetch<AuthUser>("/auth/avatar", {
+    method: "POST",
+    body,
+  });
+}
+
+export function removeAvatarRequest() {
+  return authorizedFetch<AuthUser>("/auth/avatar", { method: "DELETE" });
+}
+
+export function uploadPatientPhotoRequest(id: string, file: File) {
+  const body = new FormData();
+  body.append("file", file);
+
+  return authorizedFetch<PatientSummary>(
+    `/patients/${encodeURIComponent(id)}/photo`,
+    { method: "POST", body },
+  );
+}
+
+export function removePatientPhotoRequest(id: string) {
+  return authorizedFetch<PatientSummary>(
+    `/patients/${encodeURIComponent(id)}/photo`,
+    { method: "DELETE" },
+  );
+}
+
+export function uploadDoctorAvatarRequest(id: string, file: File) {
+  const body = new FormData();
+  body.append("file", file);
+
+  return authorizedFetch<DoctorDetail>(
+    `/doctors/${encodeURIComponent(id)}/avatar`,
+    { method: "POST", body },
+  );
+}
+
+export function removeDoctorAvatarRequest(id: string) {
+  return authorizedFetch<DoctorDetail>(
+    `/doctors/${encodeURIComponent(id)}/avatar`,
+    { method: "DELETE" },
+  );
 }
 
 export function patientsRequest(query: PatientListQuery = {}) {

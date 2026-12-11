@@ -66,6 +66,7 @@ const DOCTORS = [
     email: 'anushka.perera@medicore.test',
     firstName: 'Anushka',
     lastName: 'Perera',
+    gender: 'FEMALE',
     phone: '+94 77 230 4108',
     department: 'Cardiology',
     specialization: 'Consultant Cardiologist',
@@ -80,6 +81,7 @@ const DOCTORS = [
     email: 'ruwan.jayasinghe@medicore.test',
     firstName: 'Ruwan',
     lastName: 'Jayasinghe',
+    gender: 'MALE',
     phone: '+94 71 445 2206',
     department: 'General Medicine',
     specialization: 'Consultant Physician',
@@ -94,6 +96,7 @@ const DOCTORS = [
     email: 'ishara.fernando@medicore.test',
     firstName: 'Ishara',
     lastName: 'Fernando',
+    gender: 'FEMALE',
     phone: '+94 76 118 7042',
     department: 'Paediatrics',
     specialization: 'Consultant Paediatrician',
@@ -108,6 +111,7 @@ const DOCTORS = [
     email: 'malini.wickramasinghe@medicore.test',
     firstName: 'Malini',
     lastName: 'Wickramasinghe',
+    gender: 'FEMALE',
     phone: '+94 77 905 3319',
     department: 'Obstetrics & Gynaecology',
     specialization: 'Consultant Obstetrician',
@@ -122,6 +126,7 @@ const DOCTORS = [
     email: 'dinesh.ratnayake@medicore.test',
     firstName: 'Dinesh',
     lastName: 'Ratnayake',
+    gender: 'MALE',
     phone: '+94 70 662 8814',
     department: 'Orthopaedics',
     specialization: 'Consultant Orthopaedic Surgeon',
@@ -136,6 +141,7 @@ const DOCTORS = [
     email: 'tharindu.silva@medicore.test',
     firstName: 'Tharindu',
     lastName: 'Silva',
+    gender: 'MALE',
     phone: '+94 71 703 2290',
     department: 'Dermatology',
     specialization: 'Consultant Dermatologist',
@@ -613,14 +619,48 @@ async function main() {
       passwordHash,
       status: 'ACTIVE',
       roleId: adminRole.id,
+      firstName: 'Nadeesha',
+      lastName: 'Bandara',
+      gender: 'FEMALE',
     },
     create: {
       email: DEMO_ADMIN_EMAIL,
       passwordHash,
       status: 'ACTIVE',
       roleId: adminRole.id,
+      firstName: 'Nadeesha',
+      lastName: 'Bandara',
+      gender: 'FEMALE',
     },
   });
+
+  // Accounts created while testing earlier checkpoints have no name or gender.
+  // Fill only the empty fields so the greeting shows a real title, and never
+  // overwrite a name the person has since set on their profile.
+  const TEST_PROFILES = {
+    'admin@hms.test': {
+      firstName: 'Sanjeewa',
+      lastName: 'Gunawardena',
+      gender: 'MALE',
+    },
+    'doctor.ui@hms.test': {
+      firstName: 'Sanura',
+      lastName: 'Wijesinghe',
+      gender: 'MALE',
+    },
+    'nurse.test@hms.test': {
+      firstName: 'Amaya',
+      lastName: 'Perera',
+      gender: 'FEMALE',
+    },
+  } as const;
+
+  for (const [email, profile] of Object.entries(TEST_PROFILES)) {
+    await prisma.user.updateMany({
+      where: { email, firstName: null },
+      data: profile,
+    });
+  }
 
   const departmentIds = new Map<string, string>();
   for (const department of DEPARTMENTS) {
@@ -650,12 +690,18 @@ async function main() {
         passwordHash,
         status: 'ACTIVE',
         roleId: doctorRole.id,
+        firstName: doctor.firstName,
+        lastName: doctor.lastName,
+        gender: doctor.gender,
       },
       create: {
         email: doctor.email,
         passwordHash,
         status: 'ACTIVE',
         roleId: doctorRole.id,
+        firstName: doctor.firstName,
+        lastName: doctor.lastName,
+        gender: doctor.gender,
       },
     });
 

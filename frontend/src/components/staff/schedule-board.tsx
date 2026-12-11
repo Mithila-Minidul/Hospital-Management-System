@@ -369,6 +369,7 @@ export function ScheduleBoard() {
                               <div className="flex items-center gap-1.5">
                                 <DoctorAvatar
                                   name={doctor.fullName}
+                                  src={doctor.avatarUrl}
                                   size="xs"
                                 />
                                 <p className="min-w-0 flex-1 truncate text-[10.5px] font-semibold text-ink transition-colors group-hover:text-brand-800">

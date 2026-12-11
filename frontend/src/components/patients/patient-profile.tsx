@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AppIcon, type IconName } from "@/components/app-icon";
@@ -16,6 +16,8 @@ import { useAppSession } from "@/lib/app-session";
 import {
   ApiError,
   patientRequest,
+  removePatientPhotoRequest,
+  uploadPatientPhotoRequest,
   type PatientDetail,
   type PatientHistory,
 } from "@/lib/api";
@@ -46,6 +48,47 @@ export function PatientProfile({ patientId }: { patientId: string }) {
   const [loadState, setLoadState] = useState<LoadState>("loading");
   const [reloadKey, setReloadKey] = useState(0);
   const [tab, setTab] = useState<TabId>("overview");
+  const [photoPending, setPhotoPending] = useState(false);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const photoInputRef = useRef<HTMLInputElement>(null);
+
+  async function handlePhotoSelected(file: File | undefined) {
+    if (!file) return;
+
+    setPhotoPending(true);
+    setPhotoError(null);
+
+    try {
+      const updated = await uploadPatientPhotoRequest(patientId, file);
+      setPatient((current) => (current ? { ...current, ...updated } : current));
+    } catch (error) {
+      setPhotoError(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to upload the photo. Please try again.",
+      );
+    } finally {
+      setPhotoPending(false);
+    }
+  }
+
+  async function handlePhotoRemove() {
+    setPhotoPending(true);
+    setPhotoError(null);
+
+    try {
+      const updated = await removePatientPhotoRequest(patientId);
+      setPatient((current) => (current ? { ...current, ...updated } : current));
+    } catch (error) {
+      setPhotoError(
+        error instanceof ApiError
+          ? error.message
+          : "Unable to remove the photo. Please try again.",
+      );
+    } finally {
+      setPhotoPending(false);
+    }
+  }
 
   useEffect(() => {
     let active = true;
@@ -189,11 +232,43 @@ export function PatientProfile({ patientId }: { patientId: string }) {
 
         <div className="relative flex flex-col gap-5 p-5 sm:p-6 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex min-w-0 flex-col gap-4 sm:flex-row sm:items-center">
-            <PatientAvatar
-              name={name}
-              size="xl"
-              className="ring-2 ring-brand-100"
-            />
+            <div className="relative w-fit shrink-0">
+              <PatientAvatar
+                name={name}
+                src={patient.photoUrl}
+                size="xl"
+                className="ring-2 ring-brand-100"
+              />
+              {canWrite ? (
+                <>
+                  <button
+                    type="button"
+                    onClick={() => photoInputRef.current?.click()}
+                    disabled={photoPending}
+                    aria-label="Change patient photo"
+                    className="absolute -bottom-1 -right-1 flex h-7 w-7 items-center justify-center rounded-full border border-line bg-surface text-muted shadow-card transition-colors hover:border-brand-200 hover:text-brand-700 disabled:opacity-60"
+                  >
+                    <AppIcon
+                      name={photoPending ? "refresh" : "upload"}
+                      className={cn(
+                        "h-3.5 w-3.5",
+                        photoPending && "animate-spin",
+                      )}
+                    />
+                  </button>
+                  <input
+                    ref={photoInputRef}
+                    type="file"
+                    accept="image/png,image/jpeg,image/webp"
+                    className="sr-only"
+                    onChange={(event) => {
+                      void handlePhotoSelected(event.target.files?.[0]);
+                      event.target.value = "";
+                    }}
+                  />
+                </>
+              ) : null}
+            </div>
 
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
@@ -232,6 +307,17 @@ export function PatientProfile({ patientId }: { patientId: string }) {
                 New record
               </Link>
             ) : null}
+            {canWrite && patient.photoUrl ? (
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => void handlePhotoRemove()}
+                disabled={photoPending}
+                className="h-9"
+              >
+                Remove photo
+              </Button>
+            ) : null}
             {canWrite ? (
               <>
                 <Button
@@ -259,6 +345,15 @@ export function PatientProfile({ patientId }: { patientId: string }) {
           </div>
         </div>
       </Card>
+
+      {photoError ? (
+        <p
+          role="alert"
+          className="mt-2 rounded-md border border-danger-soft bg-danger-soft/50 px-3 py-2 text-[11.5px] text-danger"
+        >
+          {photoError}
+        </p>
+      ) : null}
 
       <div className="mt-6 border-b border-line">
         <div

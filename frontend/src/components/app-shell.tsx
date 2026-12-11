@@ -7,7 +7,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { ApiError, logoutRequest, meRequest, type AuthUser } from "@/lib/api";
 import { clearToken } from "@/lib/auth";
 import { AppSessionProvider } from "@/lib/app-session";
-import { getInitials, getRoleLabel } from "@/lib/user";
+import { getUserFullName, getRoleLabel } from "@/lib/user";
 import { getModuleByPath } from "@/lib/modules";
 import { useIdleTimeout } from "@/hooks/use-idle-timeout";
 import { Logo } from "./brand/logo";
@@ -15,6 +15,7 @@ import { AppIcon } from "./app-icon";
 import { AppNav } from "./app-nav";
 import { UserMenu } from "./user-menu";
 import { IdleWarning } from "./idle-warning";
+import { Avatar } from "./ui/avatar";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
 
@@ -163,6 +164,15 @@ export function AppShell({ children }: { children: ReactNode }) {
     };
   }, [router, reloadKey]);
 
+  useEffect(() => {
+    const refresh = () => setReloadKey((key) => key + 1);
+    window.addEventListener("hms:session-updated", refresh);
+
+    return () => {
+      window.removeEventListener("hms:session-updated", refresh);
+    };
+  }, []);
+
   const endSession = useCallback(
     async (redirectTo: string) => {
       if (endingRef.current) return;
@@ -300,7 +310,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarFooter />
         </aside>
 
-        <div className="lg:pl-[264px]">
+        <div className="lg:pl-[264px] workspace-canvas min-h-screen">
           <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
             <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
               <button
@@ -393,14 +403,16 @@ export function AppShell({ children }: { children: ReactNode }) {
 
             <div className="shrink-0 border-t border-line p-3">
               <div className="flex items-center gap-2.5 px-2 py-1.5">
-                <span
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[10px] font-semibold uppercase text-brand-800 ring-1 ring-inset ring-brand-200"
-                  aria-hidden="true"
-                >
-                  {getInitials(user.email)}
-                </span>
+                <Avatar
+                  name={getUserFullName(user)}
+                  src={user.avatarUrl}
+                  size="nav"
+                />
                 <div className="min-w-0">
                   <p className="truncate text-[11.5px] font-medium text-ink">
+                    {getUserFullName(user)}
+                  </p>
+                  <p className="mt-0.5 truncate text-[10px] text-subtle">
                     {user.email}
                   </p>
                   <p className="mt-0.5 text-[9px] font-semibold uppercase tracking-[0.1em] text-subtle">
@@ -408,6 +420,15 @@ export function AppShell({ children }: { children: ReactNode }) {
                   </p>
                 </div>
               </div>
+
+              <Link
+                href="/profile"
+                onClick={() => setMobileOpen(false)}
+                className="mt-1 flex items-center gap-2.5 rounded-md px-2.5 py-2 text-[12px] font-medium text-slate-600 transition-colors hover:bg-slate-50 hover:text-ink"
+              >
+                <AppIcon name="staff" className="h-4 w-4 text-subtle" />
+                My profile
+              </Link>
 
               <Link
                 href="/account/password"

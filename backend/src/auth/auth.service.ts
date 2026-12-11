@@ -9,16 +9,24 @@ import {
 import { JwtService } from '@nestjs/jwt';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
+import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
+import { CloudinaryService, type ImageUpload } from '../cloudinary/cloudinary.service';
 import { REFRESH_TOKEN_TTL_MS } from './auth.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 
 type UserWithRole = {
   id: string;
   email: string;
   status: string;
+  firstName: string | null;
+  lastName: string | null;
+  gender: string | null;
+  avatarUrl: string | null;
+  doctorProfile?: { firstName: string | null; lastName: string | null } | null;
   role: { name: string };
 };
 
@@ -27,6 +35,7 @@ export class AuthService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
+    private readonly cloudinary: CloudinaryService,
   ) {}
 
   async register(dto: RegisterDto) {
@@ -78,7 +87,10 @@ export class AuthService {
   async login(dto: LoginDto) {
     const user = await this.prisma.user.findUnique({
       where: { email: dto.email.trim().toLowerCase() },
-      include: { role: true },
+      include: {
+        role: true,
+        doctorProfile: { select: { firstName: true, lastName: true } },
+      },
     });
 
     if (!user || !(await argon2.verify(user.passwordHash, dto.password))) {
@@ -112,7 +124,14 @@ export class AuthService {
 
     const stored = await this.prisma.refreshToken.findUnique({
       where: { token: this.hashToken(rawToken) },
-      include: { user: { include: { role: true } } },
+      include: {
+        user: {
+          include: {
+            role: true,
+            doctorProfile: { select: { firstName: true, lastName: true } },
+          },
+        },
+      },
     });
 
     if (!stored) {
@@ -241,6 +260,105 @@ export class AuthService {
     ]);
   }
 
+  async updateProfile(userId: string, dto: UpdateProfileDto) {
+    const existing = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, doctorProfile: { select: { id: true } } },
+    });
+
+    if (!existing) {
+      throw new UnauthorizedException('Account not found');
+    }
+
+    const data: Prisma.UserUpdateInput = {};
+
+    if (dto.firstName !== undefined) data.firstName = dto.firstName;
+    if (dto.lastName !== undefined) data.lastName = dto.lastName;
+    if (dto.gender !== undefined) data.gender = dto.gender;
+
+    if (Object.keys(data).length === 0) {
+      throw new BadRequestException('No profile changes were supplied');
+    }
+
+    const user = await this.prisma.$transaction(async (tx) => {
+      const updated = await tx.user.update({
+        where: { id: userId },
+        data,
+        include: {
+          role: true,
+          doctorProfile: { select: { firstName: true, lastName: true } },
+        },
+      });
+
+      if (
+        existing.doctorProfile &&
+        (dto.firstName !== undefined || dto.lastName !== undefined)
+      ) {
+        await tx.doctor.update({
+          where: { id: existing.doctorProfile.id },
+          data: {
+            ...(dto.firstName !== undefined ? { firstName: dto.firstName } : {}),
+            ...(dto.lastName !== undefined ? { lastName: dto.lastName } : {}),
+          },
+        });
+      }
+
+      return updated;
+    });
+
+    return this.toPublicUser(user);
+  }
+
+  async updateAvatar(userId: string, file: ImageUpload | undefined) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, avatarPublicId: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Account not found');
+    }
+
+    const image = await this.cloudinary.uploadAvatar(file, 'medicore/avatars');
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl: image.url, avatarPublicId: image.publicId },
+      include: {
+        role: true,
+        doctorProfile: { select: { firstName: true, lastName: true } },
+      },
+    });
+
+    await this.cloudinary.deleteImage(user.avatarPublicId);
+
+    return this.toPublicUser(updated);
+  }
+
+  async removeAvatar(userId: string) {
+    const user = await this.prisma.user.findUnique({
+      where: { id: userId },
+      select: { id: true, avatarPublicId: true },
+    });
+
+    if (!user) {
+      throw new UnauthorizedException('Account not found');
+    }
+
+    const updated = await this.prisma.user.update({
+      where: { id: userId },
+      data: { avatarUrl: null, avatarPublicId: null },
+      include: {
+        role: true,
+        doctorProfile: { select: { firstName: true, lastName: true } },
+      },
+    });
+
+    await this.cloudinary.deleteImage(user.avatarPublicId);
+
+    return this.toPublicUser(updated);
+  }
+
   private async createSession(user: UserWithRole) {
     const refreshToken = this.generateRefreshToken();
 
@@ -273,6 +391,10 @@ export class AuthService {
       email: user.email,
       role: user.role.name,
       status: user.status,
+      firstName: user.firstName ?? user.doctorProfile?.firstName ?? null,
+      lastName: user.lastName ?? user.doctorProfile?.lastName ?? null,
+      gender: user.gender,
+      avatarUrl: user.avatarUrl,
     };
   }
 

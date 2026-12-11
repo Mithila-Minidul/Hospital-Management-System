@@ -10,6 +10,7 @@ import {
   getPagination,
 } from '../common/pagination/pagination';
 import type { Prisma } from '../../generated/prisma/client';
+import { CloudinaryService, type ImageUpload } from '../cloudinary/cloudinary.service';
 import { PrismaService } from '../prisma/prisma.service';
 import {
   ADMISSION_STATUS_LABELS,
@@ -47,6 +48,7 @@ const patientBaseSelect = {
   gender: true,
   phone: true,
   address: true,
+  photoUrl: true,
   createdAt: true,
 } satisfies Prisma.PatientSelect;
 
@@ -69,7 +71,10 @@ type PatientHistory = {
 
 @Injectable()
 export class PatientsService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cloudinary: CloudinaryService,
+  ) {}
 
   async findAll(query: PatientQueryDto) {
     const pagination = getPagination(query);
@@ -354,6 +359,50 @@ export class PatientsService {
     return { id: document.id, success: true };
   }
 
+  async updatePhoto(patientId: string, file?: ImageUpload) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id: patientId },
+      select: { id: true, photoPublicId: true },
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    const image = await this.cloudinary.uploadAvatar(file, 'medicore/patients');
+
+    const updated = await this.prisma.patient.update({
+      where: { id: patientId },
+      data: { photoUrl: image.url, photoPublicId: image.publicId },
+      select: patientBaseSelect,
+    });
+
+    await this.cloudinary.deleteImage(patient.photoPublicId);
+
+    return this.serializePatient(updated);
+  }
+
+  async removePhoto(patientId: string) {
+    const patient = await this.prisma.patient.findUnique({
+      where: { id: patientId },
+      select: { id: true, photoPublicId: true },
+    });
+
+    if (!patient) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    const updated = await this.prisma.patient.update({
+      where: { id: patientId },
+      data: { photoUrl: null, photoPublicId: null },
+      select: patientBaseSelect,
+    });
+
+    await this.cloudinary.deleteImage(patient.photoPublicId);
+
+    return this.serializePatient(updated);
+  }
+
   private async ensurePatientExists(patientId: string) {
     const patient = await this.prisma.patient.findUnique({
       where: { id: patientId },
@@ -488,6 +537,7 @@ export class PatientsService {
       gender: patient.gender,
       phone: patient.phone,
       address: patient.address,
+      photoUrl: patient.photoUrl,
       createdAt: patient.createdAt.toISOString(),
     };
   }

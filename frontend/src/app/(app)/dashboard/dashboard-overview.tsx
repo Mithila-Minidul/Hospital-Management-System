@@ -15,7 +15,7 @@ import {
   formatNumber,
   formatUpdatedAt,
 } from "@/lib/format";
-import { getGreeting, getRoleLabel } from "@/lib/user";
+import { getGreetingWithName, getRoleLabel } from "@/lib/user";
 import { AppointmentMixCard } from "@/components/dashboard/appointment-mix-card";
 import { DashboardSkeleton } from "@/components/dashboard/dashboard-skeleton";
 import { KpiCard, type KpiTone } from "@/components/dashboard/kpi-card";
@@ -317,7 +317,7 @@ export function DashboardOverview() {
                 Hospital overview
               </span>
               <h1 className="mt-3.5 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[34px]">
-                {getGreeting(today)}
+                {getGreetingWithName(today, user)}
               </h1>
               <p className="mt-2 text-[13.5px] text-muted">
                 {formatLongDate(today)}

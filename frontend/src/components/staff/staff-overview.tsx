@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
 import { KpiCard } from "@/components/dashboard/kpi-card";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import { StaffPage } from "@/components/staff/staff-page";
 import {
   formatClinicDuration,
@@ -28,7 +29,6 @@ import {
 import { cn } from "@/lib/cn";
 import { formatLongDate, formatNumber } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
-import { getInitialsFromName } from "@/lib/user";
 
 type Status = "loading" | "ready" | "error";
 
@@ -252,11 +252,12 @@ function StaffOverviewContent({
                           schedule.endTime,
                         )}
                       </span>
-                      <span
-                        className="hidden h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-800 ring-1 ring-inset ring-brand-100 sm:flex"
-                        aria-hidden="true"
-                      >
-                        {getInitialsFromName(doctor.fullName)}
+                      <span className="hidden shrink-0 sm:block">
+                        <DoctorAvatar
+                          name={doctor.fullName}
+                          src={doctor.avatarUrl}
+                          size="sm"
+                        />
                       </span>
                       <div className="min-w-0 flex-1">
                         <p className="truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-800">

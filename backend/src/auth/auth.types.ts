@@ -4,4 +4,8 @@ export type AuthenticatedUser = {
   role: string;
   status: string;
   permissions: string[];
+  firstName: string | null;
+  lastName: string | null;
+  gender: string | null;
+  avatarUrl: string | null;
 };

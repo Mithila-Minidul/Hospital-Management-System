@@ -1,13 +1,19 @@
 import {
+  BadRequestException,
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
+  Patch,
   Post,
   Req,
   Res,
+  UploadedFile,
+  UseInterceptors,
 } from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import type { CookieOptions, Request, Response } from 'express';
 import {
   REFRESH_COOKIE_PATH,
@@ -20,8 +26,14 @@ import { CurrentUser } from './current-user.decorator';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
+import { UpdateProfileDto } from './dto/update-profile.dto';
 import { Public } from './public.decorator';
 import { SkipAudit } from '../common/audit/skip-audit.decorator';
+import {
+  AVATAR_UPLOAD_MAX_BYTES,
+  AVATAR_UPLOAD_MIME_TYPES,
+  type ImageUpload,
+} from '../cloudinary/cloudinary.service';
 
 type RequestWithCookies = Request & {
   cookies?: Record<string, string>;
@@ -105,6 +117,45 @@ export class AuthController {
   @Get('me')
   me(@CurrentUser() user: AuthenticatedUser) {
     return user;
+  }
+
+  @Patch('profile')
+  updateProfile(
+    @CurrentUser() user: AuthenticatedUser,
+    @Body() dto: UpdateProfileDto,
+  ) {
+    return this.auth.updateProfile(user.id, dto);
+  }
+
+  @Post('avatar')
+  @UseInterceptors(
+    FileInterceptor('file', {
+      limits: { fileSize: AVATAR_UPLOAD_MAX_BYTES, files: 1 },
+      fileFilter: (_request, file, callback) => {
+        if (!AVATAR_UPLOAD_MIME_TYPES.includes(file.mimetype)) {
+          callback(
+            new BadRequestException(
+              'Photos must be a JPEG, PNG or WebP image',
+            ),
+            false,
+          );
+          return;
+        }
+
+        callback(null, true);
+      },
+    }),
+  )
+  uploadAvatar(
+    @CurrentUser() user: AuthenticatedUser,
+    @UploadedFile() file?: ImageUpload,
+  ) {
+    return this.auth.updateAvatar(user.id, file);
+  }
+
+  @Delete('avatar')
+  removeAvatar(@CurrentUser() user: AuthenticatedUser) {
+    return this.auth.removeAvatar(user.id);
   }
 
   private refreshCookieOptions(): CookieOptions {

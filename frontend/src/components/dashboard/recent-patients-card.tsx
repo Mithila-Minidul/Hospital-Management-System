@@ -1,8 +1,8 @@
 import Link from "next/link";
 import type { DashboardData } from "@/lib/api";
 import { AppIcon } from "@/components/app-icon";
+import { Avatar } from "@/components/ui/avatar";
 import { formatShortDate } from "@/lib/format";
-import { getInitialsFromName } from "@/lib/user";
 import { DashboardPanel } from "./dashboard-panel";
 
 type Patients = NonNullable<DashboardData["patients"]>;
@@ -38,12 +38,12 @@ export function RecentPatientsCard({
                 href={`/patients/${patient.id}`}
                 className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-brand-50/40 sm:px-6"
               >
-                <span
-                  className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600 ring-1 ring-inset ring-slate-200"
-                  aria-hidden="true"
-                >
-                  {getInitialsFromName(patient.name)}
-                </span>
+                <Avatar
+                  name={patient.name}
+                  src={patient.photoUrl}
+                  size="sm"
+                  tone="slate"
+                />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-[13px] font-semibold text-ink">
                     {patient.name}

@@ -162,6 +162,7 @@ export function PatientFormPage({
   const [values, setValues] = useState<Values>(EMPTY_VALUES);
   const [errors, setErrors] = useState<Errors>({});
   const [patientLabel, setPatientLabel] = useState<string | null>(null);
+  const [patientPhoto, setPatientPhoto] = useState<string | null>(null);
   const [loadState, setLoadState] = useState<
     "loading" | "ready" | "error" | "missing"
   >(mode === "edit" ? "loading" : "ready");
@@ -187,6 +188,7 @@ export function PatientFormPage({
           address: patient.address ?? "",
         });
         setPatientLabel(patientName(patient));
+        setPatientPhoto(patient.photoUrl ?? null);
         setLoadState("ready");
       })
       .catch((error: unknown) => {
@@ -410,7 +412,7 @@ export function PatientFormPage({
       <header className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
         <div className="flex items-center gap-3.5">
           {mode === "edit" && fullName ? (
-            <PatientAvatar name={fullName} size="lg" />
+            <PatientAvatar name={fullName} src={patientPhoto} size="lg" />
           ) : (
             <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-brand-100 bg-brand-50 text-brand-700">
               <AppIcon name="plus" className="h-6 w-6" />

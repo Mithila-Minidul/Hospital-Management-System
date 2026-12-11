@@ -43,6 +43,7 @@ export type DashboardData = {
       name: string;
       phone: string;
       gender: string;
+      photoUrl: string | null;
       registeredAt: string;
     }[];
   } | null;
@@ -60,6 +61,7 @@ export type DashboardData = {
       id: string;
       time: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       doctorName: string;
       department: string;
       status: string;
@@ -158,6 +160,7 @@ export class DashboardService {
           lastName: true,
           phone: true,
           gender: true,
+          photoUrl: true,
           createdAt: true,
         },
       }),
@@ -185,6 +188,7 @@ export class DashboardService {
         name: `${patient.firstName} ${patient.lastName}`,
         phone: patient.phone,
         gender: patient.gender,
+        photoUrl: patient.photoUrl,
         registeredAt: patient.createdAt.toISOString(),
       })),
     };
@@ -207,7 +211,7 @@ export class DashboardService {
           status: true,
           reason: true,
           patient: {
-            select: { firstName: true, lastName: true },
+            select: { firstName: true, lastName: true, photoUrl: true },
           },
           doctor: {
             select: {
@@ -274,6 +278,7 @@ export class DashboardService {
         id: appointment.id,
         time: appointment.dateTime.toISOString(),
         patientName: `${appointment.patient.firstName} ${appointment.patient.lastName}`,
+        patientPhotoUrl: appointment.patient.photoUrl,
         doctorName: formatDoctorName(
           appointment.doctor.firstName,
           appointment.doctor.lastName,

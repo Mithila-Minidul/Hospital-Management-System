@@ -18,6 +18,12 @@ model User {
   status        String    @default("PENDING") // PENDING, ACTIVE, SUSPENDED
   roleId        String
   role          Role      @relation(fields: [roleId], references: [id])
+
+  firstName     String?
+  lastName      String?
+  gender        String?   // MALE, FEMALE, OTHER
+  avatarUrl     String?
+  avatarPublicId String?
   
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
@@ -145,6 +151,8 @@ model Patient {
   gender        String
   phone         String
   address       String?
+  photoUrl      String?
+  photoPublicId String?
   createdAt     DateTime  @default(now())
   
   appointments  Appointment[]
