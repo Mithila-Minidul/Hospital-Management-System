@@ -385,9 +385,21 @@ export default function HomePage() {
 
       <section
         id="access"
-        className="scroll-mt-24 border-b border-white/10 bg-navy-deep text-white"
+        className="relative isolate scroll-mt-24 overflow-hidden border-b border-white/10 bg-navy-deep text-white"
       >
-        <div className="mx-auto max-w-[1280px] px-6 py-16 lg:px-8 lg:py-24">
+        <Image
+          src="/images/hospital.jpg"
+          alt="The MediCore Hospital building"
+          fill
+          sizes="100vw"
+          className="object-cover object-center"
+        />
+        <div
+          className="absolute inset-0 bg-gradient-to-br from-navy-deep/95 via-navy-deep/90 to-navy-deep/70"
+          aria-hidden="true"
+        />
+
+        <div className="relative mx-auto max-w-[1280px] px-6 py-16 lg:px-8 lg:py-24">
           <div className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20">
             <div className="max-w-lg">
               <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300">
@@ -434,7 +446,7 @@ export default function HomePage() {
             </div>
 
             <div className="reveal">
-              <div className="overflow-hidden rounded-xl border border-white/10 bg-white/[0.04]">
+              <div className="overflow-hidden rounded-xl border border-white/10 bg-navy-deep/70 backdrop-blur-sm">
                 <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/10 px-5 py-4">
                   <h3 className="text-[13px] font-semibold text-white">
                     Seven staff roles
@@ -469,52 +481,16 @@ export default function HomePage() {
               </div>
             </div>
           </div>
-        </div>
-      </section>
 
-      <section className="relative isolate overflow-hidden">
-        <Image
-          src="/images/hospital.jpg"
-          alt="The MediCore Hospital building"
-          fill
-          sizes="100vw"
-          className="object-cover object-center"
-        />
-        <div
-          className="absolute inset-0 bg-gradient-to-r from-navy-deep/95 via-navy-deep/85 to-navy-deep/55"
-          aria-hidden="true"
-        />
-        <div className="relative mx-auto max-w-[1280px] px-6 py-20 lg:px-8 lg:py-24">
-          <div className="max-w-xl">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300">
-              MediCore Hospital
-            </p>
-            <h2 className="mt-3 text-[30px] font-semibold leading-[1.12] tracking-[-0.03em] text-white sm:text-[38px]">
+          <div className="mt-16 flex flex-col gap-3 border-t border-white/15 pt-8 sm:flex-row sm:items-center sm:justify-between">
+            <p className="text-[15px] font-medium text-white">
               Your workspace is ready when you are.
-            </h2>
-            <p className="mt-4 text-[14px] leading-7 text-white/70">
-              Sign in to start the day, or request staff access.
             </p>
-            <div className="mt-7 flex flex-wrap items-center gap-3">
-              <Link
-                href="/login"
-                className="group inline-flex h-11 items-center justify-center gap-2 rounded-md bg-white px-5 text-[14px] font-semibold text-navy-deep transition-colors hover:bg-brand-50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-deep"
-              >
-                Staff sign in
-                <ArrowIcon className="h-4 w-4 transition-transform duration-200 group-hover:translate-x-0.5" />
-              </Link>
-              <Link
-                href="/register"
-                className="inline-flex h-11 items-center justify-center rounded-md border border-white/25 px-5 text-[14px] font-semibold text-white transition-colors hover:bg-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-300 focus-visible:ring-offset-2 focus-visible:ring-offset-navy-deep"
-              >
-                Request access
-              </Link>
-            </div>
-            <p className="mt-5 text-[11px] text-white/50">
+            <p className="text-[12px] text-white/55">
               Need help?{" "}
               <a
                 href="mailto:support@medicore.test"
-                className="font-medium text-white/75 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
+                className="font-medium text-white/80 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
               >
                 Contact the IT service desk
               </a>
