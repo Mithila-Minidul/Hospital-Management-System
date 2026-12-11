@@ -85,13 +85,13 @@ const modules = [
 ];
 
 const roles = [
-  { name: "Administrator", scope: "Access, users and hospital settings" },
-  { name: "Doctor", scope: "Patient records, notes and orders" },
-  { name: "Nurse", scope: "Ward care, medication and observations" },
-  { name: "Receptionist", scope: "Registration, appointments and check-in" },
-  { name: "Laboratory", scope: "Test orders, samples and results" },
-  { name: "Pharmacist", scope: "Prescriptions, dispensing and stock" },
-  { name: "Accountant", scope: "Invoices, payments and balances" },
+  { name: "Administrator", scope: "Approves accounts and controls access" },
+  { name: "Doctor", scope: "Leads each patient’s diagnosis and care" },
+  { name: "Nurse", scope: "Cares for admitted patients on the ward" },
+  { name: "Receptionist", scope: "Welcomes patients and starts their visit" },
+  { name: "Laboratory", scope: "Tests samples sent from the clinics" },
+  { name: "Pharmacist", scope: "Checks every prescription for safety" },
+  { name: "Accountant", scope: "Keeps charges and payments accurate" },
 ];
 
 const accessPoints = [
