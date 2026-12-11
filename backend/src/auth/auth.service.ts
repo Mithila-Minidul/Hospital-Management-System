@@ -7,6 +7,7 @@ import {
   UnauthorizedException,
 } from '@nestjs/common';
 import { JwtService } from '@nestjs/jwt';
+import { ConfigService } from '@nestjs/config';
 import * as argon2 from 'argon2';
 import { createHash, randomBytes } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client';
@@ -36,10 +37,22 @@ export class AuthService {
     private readonly prisma: PrismaService,
     private readonly jwt: JwtService,
     private readonly cloudinary: CloudinaryService,
+    private readonly config: ConfigService,
   ) {}
 
   async register(dto: RegisterDto) {
     const email = dto.email.trim().toLowerCase();
+
+    const allowedDomains = this.allowedEmailDomains();
+
+    if (
+      !allowedDomains.includes('*') &&
+      !allowedDomains.includes(emailDomain(email))
+    ) {
+      throw new BadRequestException(
+        'Registration is limited to approved hospital email addresses. Use your hospital email.',
+      );
+    }
 
     const existing = await this.prisma.user.findUnique({ where: { email } });
     if (existing) {
@@ -405,6 +418,16 @@ export class AuthService {
     return randomBytes(48).toString('base64url');
   }
 
+  private allowedEmailDomains(): string[] {
+    const raw = this.config.get<string>('ALLOWED_EMAIL_DOMAINS');
+    const value = (raw ?? 'medicore.test,hms.test').toLowerCase();
+
+    return value
+      .split(',')
+      .map((domain) => domain.trim().replace(/^@/, ''))
+      .filter(Boolean);
+  }
+
   private hashToken(token: string) {
     return createHash('sha256').update(token).digest('hex');
   }
@@ -412,4 +435,9 @@ export class AuthService {
   private refreshTokenExpiry() {
     return new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
   }
+}
+
+function emailDomain(email: string): string {
+  const at = email.lastIndexOf('@');
+  return at >= 0 ? email.slice(at + 1).toLowerCase() : '';
 }
