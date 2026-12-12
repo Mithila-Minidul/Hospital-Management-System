@@ -497,8 +497,16 @@ export class PatientsService {
         id: true,
         doctorId: true,
         testName: true,
+        category: true,
+        sampleType: true,
+        priority: true,
         status: true,
         resultData: true,
+        resultSummary: true,
+        referenceRange: true,
+        collectedAt: true,
+        resultedAt: true,
+        verifiedAt: true,
         createdAt: true,
       },
     });
@@ -614,10 +622,18 @@ export class PatientsService {
     return {
       id: test.id,
       testName: test.testName,
+      category: test.category,
+      sampleType: test.sampleType,
+      priority: test.priority,
       status: test.status,
       statusLabel:
         LAB_STATUS_LABELS[test.status] ?? humanizeStatus(test.status),
+      resultSummary: test.resultSummary,
       resultData: test.resultData,
+      referenceRange: test.referenceRange,
+      collectedAt: test.collectedAt?.toISOString() ?? null,
+      resultedAt: test.resultedAt?.toISOString() ?? null,
+      verifiedAt: test.verifiedAt?.toISOString() ?? null,
       createdAt: test.createdAt.toISOString(),
       doctorName: test.doctor
         ? formatDoctorName(

@@ -33,6 +33,7 @@ model User {
   refreshTokens RefreshToken[]
   auditLogs     AuditLog[]
   admissionNotes AdmissionNote[]
+  verifiedLabTests LabTest[] @relation("LabTestVerifiedBy")
 }
 
 model Role {
@@ -114,6 +115,7 @@ model Doctor {
   medicalRecords MedicalRecord[]
   schedules      DoctorSchedule[]
   admissions     Admission[]
+  labTests       LabTest[]
 }
 
 model DoctorSchedule {
@@ -162,6 +164,7 @@ model Patient {
   documents     PatientDocument[]
   invoices      Invoice[]
   medicalRecords MedicalRecord[]
+  labTests      LabTest[]
 }
 
 model PatientDocument {
@@ -318,13 +321,52 @@ model MedicalRecord {
 // ------------------------------------------------------
 
 model LabTest {
-  id          String   @id @default(uuid())
-  patientId   String
-  doctorId    String   
-  testName    String
-  status      String   @default("REQUESTED") 
-  resultData  String?  
-  createdAt   DateTime @default(now())
+  id             String          @id @default(uuid())
+  patientId      String
+  patient        Patient         @relation(fields: [patientId], references: [id])
+  doctorId       String
+  doctor         Doctor          @relation(fields: [doctorId], references: [id])
+  catalogId      String?
+  catalog        LabTestCatalog? @relation(fields: [catalogId], references: [id], onDelete: SetNull)
+  testName       String
+  category       String          @default("HAEMATOLOGY")
+  sampleType     String          @default("BLOOD")
+  priority       String          @default("ROUTINE") // ROUTINE, URGENT, STAT
+  status         String          @default("REQUESTED") // REQUESTED, COLLECTED, IN_PROGRESS, COMPLETED, VERIFIED, CANCELLED
+  notes          String?
+  resultData     String?
+  resultSummary  String?
+  referenceRange String?
+  price          Decimal         @default(0) @db.Decimal(10, 2)
+  collectedAt    DateTime?
+  resultedAt     DateTime?
+  verifiedAt     DateTime?
+  verifiedById   String?
+  verifiedBy     User?           @relation("LabTestVerifiedBy", fields: [verifiedById], references: [id], onDelete: SetNull)
+  cancelReason   String?
+  cancelledAt    DateTime?
+  createdAt      DateTime        @default(now())
+  updatedAt      DateTime        @updatedAt @default(now())
+
+  @@index([status, createdAt])
+  @@index([patientId, createdAt])
+  @@index([doctorId, createdAt])
+}
+
+model LabTestCatalog {
+  id              String    @id @default(uuid())
+  name            String    @unique
+  category        String    @default("HAEMATOLOGY")
+  sampleType      String    @default("BLOOD")
+  price           Decimal   @default(0) @db.Decimal(10, 2)
+  turnaroundHours Int       @default(24)
+  referenceRange  String?
+  description     String?
+  isActive        Boolean   @default(true)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt @default(now())
+
+  tests LabTest[]
 }
 
 model Medicine {

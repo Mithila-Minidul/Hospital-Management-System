@@ -8,7 +8,8 @@ import { DashboardPanel } from "./dashboard-panel";
 type Laboratory = NonNullable<DashboardData["laboratory"]>;
 
 const statusTones: Record<string, BadgeTone> = {
-  REQUESTED: "brand",
+  REQUESTED: "neutral",
+  COLLECTED: "brand",
   IN_PROGRESS: "warning",
 };
 
@@ -53,31 +54,33 @@ export function LabQueueCard({
       {laboratory.queue.length > 0 ? (
         <ul className="divide-y divide-line">
           {laboratory.queue.map((test) => (
-            <li
-              key={test.id}
-              className="flex items-center gap-3 px-5 py-3.5 sm:px-6"
-            >
-              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                <AppIcon name="lab" className="h-4 w-4" />
-              </span>
-              <div className="min-w-0 flex-1">
-                <p
-                  className="truncate text-[13px] font-semibold text-ink"
-                  title={test.testName}
-                >
-                  {test.testName}
-                </p>
-                <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                  {test.patientName} · Requested{" "}
-                  {requestedLabel(test.requestedAt)}
-                </p>
-              </div>
-              <Badge
-                tone={statusTones[test.status] ?? "neutral"}
-                className="shrink-0 text-[9.5px]"
+            <li key={test.id}>
+              <Link
+                href={`/laboratory/${test.id}`}
+                className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-brand-50/40 sm:px-6"
               >
-                {test.statusLabel}
-              </Badge>
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+                  <AppIcon name="lab" className="h-4 w-4" />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <p
+                    className="truncate text-[13px] font-semibold text-ink"
+                    title={test.testName}
+                  >
+                    {test.testName}
+                  </p>
+                  <p className="mt-0.5 truncate text-[11.5px] text-muted">
+                    {test.patientName} · Requested{" "}
+                    {requestedLabel(test.requestedAt)}
+                  </p>
+                </div>
+                <Badge
+                  tone={statusTones[test.status] ?? "neutral"}
+                  className="shrink-0 text-[9.5px]"
+                >
+                  {test.statusLabel}
+                </Badge>
+              </Link>
             </li>
           ))}
         </ul>

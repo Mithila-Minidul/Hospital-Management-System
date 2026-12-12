@@ -42,6 +42,9 @@ export const ADMISSION_STATUS_LABELS: Record<string, string> = {
 
 export const LAB_STATUS_LABELS: Record<string, string> = {
   REQUESTED: 'Requested',
+  COLLECTED: 'Sample collected',
   IN_PROGRESS: 'In progress',
-  COMPLETED: 'Completed',
+  COMPLETED: 'Awaiting verification',
+  VERIFIED: 'Verified & released',
+  CANCELLED: 'Cancelled',
 };

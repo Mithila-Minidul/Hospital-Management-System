@@ -169,7 +169,7 @@ export function DashboardOverview() {
         key: "laboratory",
         label: "Laboratory requests",
         value: formatNumber(data.laboratory.pending),
-        detail: `${data.laboratory.inProgress} in progress · ${data.laboratory.completedToday} completed today`,
+        detail: `${data.laboratory.inProgress} in progress · ${data.laboratory.completedToday} released today`,
         icon: "lab",
         tone: "brand",
       });

@@ -12,6 +12,7 @@ import { validateEnv } from './config/env.validation';
 import { DashboardModule } from './dashboard/dashboard.module';
 import { DepartmentsModule } from './departments/departments.module';
 import { DoctorsModule } from './doctors/doctors.module';
+import { LaboratoryModule } from './laboratory/laboratory.module';
 import { PatientsModule } from './patients/patients.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecordsModule } from './records/records.module';
@@ -33,6 +34,7 @@ import { RecordsModule } from './records/records.module';
     AppointmentsModule,
     RecordsModule,
     AdmissionsModule,
+    LaboratoryModule,
   ],
   controllers: [AppController],
   providers: [

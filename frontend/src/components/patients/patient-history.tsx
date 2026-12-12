@@ -1,7 +1,12 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AppIcon, type IconName } from "@/components/app-icon";
-import { statusTone } from "@/components/patients/patient-utils";
+import {
+  humanizeValue,
+  labPriorityTone,
+  labStatusTone,
+  statusTone,
+} from "@/components/patients/patient-utils";
 import { Badge } from "@/components/ui/badge";
 import type {
   PatientHistory,
@@ -322,35 +327,65 @@ function AdmissionRow({ admission }: { admission: PatientHistoryAdmission }) {
 
 function LabRow({ test }: { test: PatientHistoryLabTest }) {
   return (
-    <li className="px-5 py-4">
-      <div className="flex flex-wrap items-start gap-x-4 gap-y-1.5">
-        <div className="min-w-0 flex-1">
-          <p className="text-[13px] font-semibold text-ink">{test.testName}</p>
-          <MetaLine>
-            <span>{test.doctorName}</span>
-            {test.department ? (
-              <>
-                <Divider />
-                <span>{test.department}</span>
-              </>
-            ) : null}
-            <Divider />
-            <span>{formatDate(test.createdAt)}</span>
-          </MetaLine>
+    <li>
+      <Link
+        href={`/laboratory/${test.id}`}
+        className="block px-5 py-4 transition-colors hover:bg-brand-50/40"
+      >
+        <div className="flex flex-wrap items-start gap-x-4 gap-y-1.5">
+          <div className="min-w-0 flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-[13px] font-semibold text-ink">
+                {test.testName}
+              </p>
+              {test.priority !== "ROUTINE" ? (
+                <Badge
+                  tone={labPriorityTone(test.priority)}
+                  className="text-[8.5px]"
+                >
+                  {humanizeValue(test.priority)}
+                </Badge>
+              ) : null}
+            </div>
+            <MetaLine>
+              <span>{test.doctorName}</span>
+              {test.department ? (
+                <>
+                  <Divider />
+                  <span>{test.department}</span>
+                </>
+              ) : null}
+              <Divider />
+              <span>{humanizeValue(test.sampleType)}</span>
+              <Divider />
+              <span>{formatDate(test.createdAt)}</span>
+            </MetaLine>
+          </div>
+          <Badge tone={labStatusTone(test.status)}>{test.statusLabel}</Badge>
         </div>
-        <Badge tone={statusTone(test.status)}>{test.statusLabel}</Badge>
-      </div>
 
-      {test.resultData ? (
-        <div className="mt-2.5 rounded-lg border border-line bg-slate-50/70 px-3 py-2">
-          <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-subtle">
-            Result
+        {test.resultSummary ? (
+          <p className="mt-2 text-[12px] font-medium leading-5 text-ink">
+            {test.resultSummary}
           </p>
-          <p className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-5 text-muted">
-            {test.resultData}
-          </p>
-        </div>
-      ) : null}
+        ) : null}
+
+        {test.resultData ? (
+          <div className="mt-2.5 rounded-lg border border-line bg-slate-50/70 px-3 py-2">
+            <p className="text-[9px] font-semibold uppercase tracking-[0.1em] text-subtle">
+              Result
+            </p>
+            <p className="mt-1 whitespace-pre-wrap break-words text-[12px] leading-5 text-muted">
+              {test.resultData}
+            </p>
+            {test.referenceRange ? (
+              <p className="mt-1.5 border-t border-line pt-1.5 text-[10.5px] text-subtle">
+                Reference: {test.referenceRange}
+              </p>
+            ) : null}
+          </div>
+        ) : null}
+      </Link>
     </li>
   );
 }

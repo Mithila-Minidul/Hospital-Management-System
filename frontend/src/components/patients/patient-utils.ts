@@ -29,3 +29,12 @@ export function statusTone(status: string): BadgeTone {
       return "neutral";
   }
 }
+
+export { labPriorityTone, labStatusTone } from "@/components/laboratory/laboratory-utils";
+
+export function humanizeValue(value: string): string {
+  return value
+    .toLowerCase()
+    .replaceAll("_", " ")
+    .replace(/\b\w/g, (letter) => letter.toUpperCase());
+}

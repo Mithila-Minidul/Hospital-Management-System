@@ -33,6 +33,7 @@ const PERMISSIONS = {
   'lab:read': 'View laboratory requests',
   'lab:request': 'Request laboratory tests',
   'lab:manage': 'Process samples and enter results',
+  'lab:configure': 'Manage the laboratory test catalogue',
   'pharmacy:read': 'View medicines and prescriptions',
   'pharmacy:manage': 'Manage inventory and batches',
   'pharmacy:dispense': 'Dispense prescriptions',
@@ -73,7 +74,7 @@ const ROLE_PERMISSIONS: Record<string, PermissionAction[]> = {
   ],
   LAB: [
     'dashboard:read', 'patients:read', 'doctors:read', 'records:read',
-    'lab:read', 'lab:manage', 'staff:self', 'reports:lab',
+    'lab:read', 'lab:manage', 'lab:configure', 'staff:self', 'reports:lab',
   ],
   PHARMACIST: [
     'dashboard:read', 'patients:read', 'doctors:read', 'records:read',

@@ -15,8 +15,11 @@ const APPOINTMENT_STATUS_LABELS: Record<string, string> = {
 
 const LAB_STATUS_LABELS: Record<string, string> = {
   REQUESTED: 'Requested',
+  COLLECTED: 'Sample collected',
   IN_PROGRESS: 'In progress',
-  COMPLETED: 'Completed',
+  COMPLETED: 'Awaiting verification',
+  VERIFIED: 'Verified & released',
+  CANCELLED: 'Cancelled',
 };
 
 type ChartPoint = {
@@ -378,12 +381,14 @@ export class DashboardService {
       }),
       this.prisma.labTest.count({
         where: {
-          status: 'COMPLETED',
-          createdAt: { gte: todayStart, lt: tomorrow },
+          status: 'VERIFIED',
+          verifiedAt: { gte: todayStart, lt: tomorrow },
         },
       }),
       this.prisma.labTest.findMany({
-        where: { status: { in: ['REQUESTED', 'IN_PROGRESS'] } },
+        where: {
+          status: { in: ['REQUESTED', 'COLLECTED', 'IN_PROGRESS'] },
+        },
         orderBy: { createdAt: 'asc' },
         take: 5,
         select: {
@@ -415,10 +420,11 @@ export class DashboardService {
       statusCounts.map((entry) => [entry.status, entry._count._all]),
     );
     const requested = counts.get('REQUESTED') ?? 0;
+    const collected = counts.get('COLLECTED') ?? 0;
     const inProgress = counts.get('IN_PROGRESS') ?? 0;
 
     return {
-      pending: requested + inProgress,
+      pending: requested + collected + inProgress,
       inProgress,
       completedToday,
       queue: queue.map((test) => ({

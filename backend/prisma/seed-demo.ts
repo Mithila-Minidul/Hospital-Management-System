@@ -489,18 +489,109 @@ const APPOINTMENT_REASONS = [
   'Blood pressure review',
 ];
 
-const LAB_TESTS = [
-  'Full Blood Count',
-  'Lipid Profile',
-  'HbA1c',
-  'Thyroid Function',
-  'Urinalysis',
-  'Liver Function',
-  'Renal Profile',
-  'Dengue NS1 Antigen',
-  'Chest X-ray',
-  'ECG',
-];
+const LAB_CATALOG = [
+  {
+    key: 'fbc',
+    name: 'Full Blood Count',
+    category: 'HAEMATOLOGY',
+    sampleType: 'BLOOD',
+    price: 1800,
+    turnaroundHours: 6,
+    referenceRange: 'Hb 13.0–17.0 g/dL · WBC 4.0–11.0 ×10⁹/L · Platelets 150–450 ×10⁹/L',
+    description:
+      'Complete blood picture for anaemia, infection and platelet disorders.',
+  },
+  {
+    key: 'lipid',
+    name: 'Lipid Profile',
+    category: 'BIOCHEMISTRY',
+    sampleType: 'SERUM',
+    price: 2400,
+    turnaroundHours: 24,
+    referenceRange: 'Total cholesterol < 5.2 mmol/L · LDL < 3.4 mmol/L',
+    description: 'Fasting cholesterol and triglyceride assessment.',
+  },
+  {
+    key: 'hba1c',
+    name: 'HbA1c',
+    category: 'BIOCHEMISTRY',
+    sampleType: 'BLOOD',
+    price: 2200,
+    turnaroundHours: 24,
+    referenceRange: '4.0–5.6% (non-diabetic range)',
+    description: 'Three-month average glycaemic control for diabetes care.',
+  },
+  {
+    key: 'thyroid',
+    name: 'Thyroid Function',
+    category: 'BIOCHEMISTRY',
+    sampleType: 'SERUM',
+    price: 3200,
+    turnaroundHours: 48,
+    referenceRange: 'TSH 0.4–4.0 mIU/L · Free T4 9–19 pmol/L',
+    description: 'TSH and free thyroxine for thyroid dysfunction.',
+  },
+  {
+    key: 'urinalysis',
+    name: 'Urinalysis',
+    category: 'URINALYSIS',
+    sampleType: 'URINE',
+    price: 1200,
+    turnaroundHours: 4,
+    referenceRange: 'Clear · pH 5.0–8.0 · No blood, protein or nitrites',
+    description: 'Dipstick and microscopy screen for urinary tract pathology.',
+  },
+  {
+    key: 'liver',
+    name: 'Liver Function',
+    category: 'BIOCHEMISTRY',
+    sampleType: 'SERUM',
+    price: 2800,
+    turnaroundHours: 24,
+    referenceRange: 'ALT 7–56 U/L · AST 10–40 U/L · Bilirubin < 21 µmol/L',
+    description: 'Liver enzymes, bilirubin and synthetic function.',
+  },
+  {
+    key: 'renal',
+    name: 'Renal Profile',
+    category: 'BIOCHEMISTRY',
+    sampleType: 'SERUM',
+    price: 2600,
+    turnaroundHours: 24,
+    referenceRange: 'Creatinine 60–110 µmol/L · eGFR > 90 mL/min',
+    description: 'Urea, creatinine and electrolytes for kidney function.',
+  },
+  {
+    key: 'dengue',
+    name: 'Dengue NS1 Antigen',
+    category: 'SEROLOGY',
+    sampleType: 'SERUM',
+    price: 3500,
+    turnaroundHours: 6,
+    referenceRange: 'Negative',
+    description: 'Early dengue infection marker for febrile illness.',
+  },
+  {
+    key: 'chest-xray',
+    name: 'Chest X-ray',
+    category: 'IMAGING',
+    sampleType: 'IMAGING',
+    price: 4500,
+    turnaroundHours: 12,
+    referenceRange: 'No active cardiopulmonary abnormality',
+    description: 'PA chest radiograph for respiratory and cardiac assessment.',
+  },
+  {
+    key: 'ecg',
+    name: 'ECG',
+    category: 'CARDIOLOGY',
+    sampleType: 'IMAGING',
+    price: 3000,
+    turnaroundHours: 2,
+    referenceRange: 'Sinus rhythm · Normal axis and intervals',
+    description: 'Twelve-lead electrocardiogram for cardiac rhythm assessment.',
+  },
+] as const;
 
 const DIAGNOSES = [
   [
@@ -862,6 +953,9 @@ async function main() {
   await prisma.labTest.deleteMany({
     where: { id: { startsWith: DEMO_PREFIX } },
   });
+  await prisma.labTestCatalog.deleteMany({
+    where: { id: { startsWith: `${DEMO_PREFIX}lab-catalog-` } },
+  });
   await prisma.admission.deleteMany({
     where: { id: { startsWith: DEMO_PREFIX } },
   });
@@ -1211,35 +1305,144 @@ async function main() {
     });
   }
 
+  await prisma.labTestCatalog.createMany({
+    data: LAB_CATALOG.map((entry) => ({
+      id: `${DEMO_PREFIX}lab-catalog-${entry.key}`,
+      name: entry.name,
+      category: entry.category,
+      sampleType: entry.sampleType,
+      price: entry.price,
+      turnaroundHours: entry.turnaroundHours,
+      referenceRange: entry.referenceRange,
+      description: entry.description,
+    })),
+  });
+
   const labStatuses = [
     ...Array.from({ length: 4 }, () => 'REQUESTED'),
+    ...Array.from({ length: 3 }, () => 'COLLECTED'),
     ...Array.from({ length: 3 }, () => 'IN_PROGRESS'),
-    ...Array.from({ length: 9 }, () => 'COMPLETED'),
+    ...Array.from({ length: 3 }, () => 'COMPLETED'),
+    ...Array.from({ length: 5 }, () => 'VERIFIED'),
+    'CANCELLED',
   ];
 
+  const labResults: Record<
+    string,
+    { summary: string; data: string }
+  > = {
+    fbc: {
+      summary: 'Mild normocytic anaemia',
+      data: 'Haemoglobin: 11.4 g/dL\nWhite cell count: 6.8 ×10⁹/L\nPlatelets: 248 ×10⁹/L',
+    },
+    lipid: {
+      summary: 'LDL cholesterol above target',
+      data: 'Total cholesterol: 5.9 mmol/L\nLDL: 3.8 mmol/L\nHDL: 1.1 mmol/L\nTriglycerides: 1.7 mmol/L',
+    },
+    hba1c: {
+      summary: 'Glycaemic control at target',
+      data: 'HbA1c: 6.8% (51 mmol/mol)',
+    },
+    thyroid: {
+      summary: 'Euthyroid',
+      data: 'TSH: 2.1 mIU/L\nFree T4: 14 pmol/L',
+    },
+    urinalysis: {
+      summary: 'No significant abnormality',
+      data: 'Colour: Straw\npH: 6.0\nProtein: Negative\nBlood: Negative\nNitrites: Negative',
+    },
+    liver: {
+      summary: 'Mildly raised transaminases',
+      data: 'ALT: 62 U/L\nAST: 45 U/L\nAlkaline phosphatase: 88 U/L\nBilirubin: 14 µmol/L',
+    },
+    renal: {
+      summary: 'Renal function stable',
+      data: 'Urea: 5.6 mmol/L\nCreatinine: 92 µmol/L\neGFR: 82 mL/min',
+    },
+    dengue: {
+      summary: 'Dengue NS1 negative',
+      data: 'Dengue NS1 antigen: Not detected',
+    },
+    'chest-xray': {
+      summary: 'Clear chest radiograph',
+      data: 'Lungs clear. No focal consolidation or pleural effusion. Cardiac silhouette normal.',
+    },
+    ecg: {
+      summary: 'Normal sinus rhythm',
+      data: 'Rate 72 bpm. Sinus rhythm. Normal axis, intervals and ST segments.',
+    },
+  };
+
   const labTests = labStatuses.map((status, index) => {
-    const daysAgo = status === 'COMPLETED' ? index % 8 : 2 + (index % 4);
+    const catalog = LAB_CATALOG[index % LAB_CATALOG.length];
+    const result = labResults[catalog.key];
+    const daysAgo =
+      status === 'VERIFIED'
+        ? index % 4
+        : status === 'CANCELLED'
+          ? 2 + (index % 3)
+          : index % 2;
+    const createdAt = clampToNow(
+      atLocalTime(
+        addDays(today, -daysAgo),
+        8 + (index % 7),
+        (index * 11) % 60,
+      ),
+      now,
+    );
+    const collectedAt =
+      status === 'REQUESTED' || status === 'CANCELLED'
+        ? null
+        : clampToNow(new Date(createdAt.getTime() + 45 * 60 * 1000), now);
+    const resultedAt =
+      status === 'COMPLETED' || status === 'VERIFIED'
+        ? clampToNow(
+            new Date((collectedAt ?? createdAt).getTime() + 2 * 60 * 60 * 1000),
+            now,
+          )
+        : null;
+    const verifiedAt =
+      status === 'VERIFIED' && resultedAt
+        ? clampToNow(new Date(resultedAt.getTime() + 30 * 60 * 1000), now)
+        : null;
+
     return {
       id: `${DEMO_PREFIX}lab-${String(index + 1).padStart(2, '0')}`,
       patientId: patientIds[(index * 2) % patientIds.length],
       doctorId: doctorList[index % doctorList.length].id,
-      testName: LAB_TESTS[index % LAB_TESTS.length],
+      catalogId: `${DEMO_PREFIX}lab-catalog-${catalog.key}`,
+      testName: catalog.name,
+      category: catalog.category,
+      sampleType: catalog.sampleType,
+      priority:
+        index === 0 ? 'STAT' : index === 1 || index === 4 ? 'URGENT' : 'ROUTINE',
       status,
-      resultData:
-        status === 'COMPLETED'
-          ? JSON.stringify({
-              summary: 'Reviewed by the laboratory',
-              value: 'Within reference range',
-            })
+      notes:
+        index === 0
+          ? 'Repeat sample alongside the emergency admission workup.'
+          : index === 7
+            ? 'Patient fasting since midnight.'
+            : null,
+      resultSummary: resultedAt ? result.summary : null,
+      resultData: resultedAt ? result.data : null,
+      referenceRange: catalog.referenceRange,
+      price: catalog.price,
+      collectedAt,
+      resultedAt,
+      verifiedAt,
+      verifiedById: status === 'VERIFIED' ? adminUser.id : null,
+      cancelReason:
+        status === 'CANCELLED'
+          ? 'Duplicate request raised during the clinic visit.'
           : null,
-      createdAt: clampToNow(
-        atLocalTime(
-          addDays(today, -daysAgo),
-          8 + (index % 6),
-          (index * 11) % 60,
-        ),
-        now,
-      ),
+      cancelledAt:
+        status === 'CANCELLED'
+          ? clampToNow(
+              new Date(createdAt.getTime() + 20 * 60 * 1000),
+              now,
+            )
+          : null,
+      createdAt,
     };
   });
 

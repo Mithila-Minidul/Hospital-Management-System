@@ -125,9 +125,17 @@ export type PatientHistoryAdmission = {
 export type PatientHistoryLabTest = {
   id: string;
   testName: string;
+  category: string;
+  sampleType: string;
+  priority: string;
   status: string;
   statusLabel: string;
+  resultSummary: string | null;
   resultData: string | null;
+  referenceRange: string | null;
+  collectedAt: string | null;
+  resultedAt: string | null;
+  verifiedAt: string | null;
   createdAt: string;
   doctorName: string;
   department: string | null;
@@ -782,6 +790,202 @@ export type DischargeAdmissionInput = {
   dischargeDate?: string;
   dischargeSummary?: string;
   notes?: string;
+};
+
+export type LabStatus =
+  | "REQUESTED"
+  | "COLLECTED"
+  | "IN_PROGRESS"
+  | "COMPLETED"
+  | "VERIFIED"
+  | "CANCELLED";
+
+export type LabPriority = "ROUTINE" | "URGENT" | "STAT";
+
+export type LabCategory =
+  | "HAEMATOLOGY"
+  | "BIOCHEMISTRY"
+  | "MICROBIOLOGY"
+  | "SEROLOGY"
+  | "URINALYSIS"
+  | "IMAGING"
+  | "CARDIOLOGY"
+  | "HISTOPATHOLOGY"
+  | "MOLECULAR";
+
+export type LabSampleType =
+  | "BLOOD"
+  | "SERUM"
+  | "PLASMA"
+  | "URINE"
+  | "STOOL"
+  | "SPUTUM"
+  | "SWAB"
+  | "TISSUE"
+  | "IMAGING"
+  | "OTHER";
+
+export type LabPatient = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string;
+  age: number;
+  gender: string;
+  phone: string;
+  photoUrl: string | null;
+};
+
+export type LabDoctorRef = {
+  id: string;
+  fullName: string;
+  specialization: string;
+  department: string;
+};
+
+export type LabCatalogRef = {
+  id: string;
+  name: string;
+};
+
+export type LabTest = {
+  id: string;
+  testName: string;
+  category: LabCategory;
+  categoryLabel: string;
+  sampleType: LabSampleType;
+  sampleTypeLabel: string;
+  priority: LabPriority;
+  priorityLabel: string;
+  status: LabStatus;
+  statusLabel: string;
+  notes: string | null;
+  resultSummary: string | null;
+  resultData: string | null;
+  referenceRange: string | null;
+  price: number;
+  collectedAt: string | null;
+  resultedAt: string | null;
+  verifiedAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  createdAt: string;
+  updatedAt: string;
+  patient: LabPatient;
+  doctor: LabDoctorRef;
+  catalog: LabCatalogRef | null;
+  verifiedBy: string | null;
+};
+
+export type LabSummary = {
+  active: number;
+  requested: number;
+  collected: number;
+  inProgress: number;
+  awaitingVerification: number;
+  releasedToday: number;
+  stat: number;
+  urgent: number;
+  overdue: number;
+  catalogSize: number;
+};
+
+export type LabWorklist = {
+  summary: LabSummary;
+  items: LabTest[];
+  released: LabTest[];
+};
+
+export type LabTestListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  status?: LabStatus;
+  priority?: LabPriority;
+  category?: LabCategory;
+  patientId?: string;
+  doctorId?: string;
+  catalogId?: string;
+  sortBy?: "createdAt" | "testName";
+  sortOrder?: "asc" | "desc";
+};
+
+export type LabTestListResult = {
+  items: LabTest[];
+  meta: PaginationMeta;
+};
+
+export type LabCatalogEntry = {
+  id: string;
+  name: string;
+  category: LabCategory;
+  categoryLabel: string;
+  sampleType: LabSampleType;
+  sampleTypeLabel: string;
+  price: number;
+  turnaroundHours: number;
+  referenceRange: string | null;
+  description: string | null;
+  isActive: boolean;
+  testCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type LabCatalogResult = {
+  items: LabCatalogEntry[];
+};
+
+export type CreateLabTestInput = {
+  patientId: string;
+  doctorId: string;
+  catalogId?: string;
+  testName?: string;
+  category?: LabCategory;
+  sampleType?: LabSampleType;
+  priority?: LabPriority;
+  notes?: string;
+  price?: number;
+  referenceRange?: string;
+};
+
+export type UpdateLabTestInput = {
+  doctorId?: string;
+  priority?: LabPriority;
+  sampleType?: LabSampleType;
+  notes?: string;
+  referenceRange?: string;
+};
+
+export type CollectLabTestInput = {
+  sampleType?: LabSampleType;
+  notes?: string;
+};
+
+export type EnterLabResultInput = {
+  resultSummary: string;
+  resultData?: string;
+  referenceRange?: string;
+  notes?: string;
+};
+
+export type CancelLabTestInput = {
+  reason: string;
+};
+
+export type CreateLabCatalogInput = {
+  name: string;
+  category: LabCategory;
+  sampleType: LabSampleType;
+  price?: number;
+  turnaroundHours?: number;
+  referenceRange?: string;
+  description?: string;
+};
+
+export type UpdateLabCatalogInput = Partial<CreateLabCatalogInput> & {
+  isActive?: boolean;
 };
 
 export type DashboardData = {
@@ -1558,6 +1762,129 @@ export function addAdmissionNoteRequest(id: string, note: string) {
       method: "POST",
       body: JSON.stringify({ note }),
     },
+  );
+}
+
+export function labTestsRequest(query: LabTestListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.status) params.set("status", query.status);
+  if (query.priority) params.set("priority", query.priority);
+  if (query.category) params.set("category", query.category);
+  if (query.patientId) params.set("patientId", query.patientId);
+  if (query.doctorId) params.set("doctorId", query.doctorId);
+  if (query.catalogId) params.set("catalogId", query.catalogId);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+
+  return authorizedFetch<LabTestListResult>(
+    `/laboratory${search ? `?${search}` : ""}`,
+  );
+}
+
+export function labWorklistRequest() {
+  return authorizedFetch<LabWorklist>("/laboratory/worklist");
+}
+
+export function labSummaryRequest() {
+  return authorizedFetch<LabSummary>("/laboratory/summary");
+}
+
+export function labTestRequest(id: string) {
+  return authorizedFetch<LabTest>(`/laboratory/${encodeURIComponent(id)}`);
+}
+
+export function createLabTestRequest(input: CreateLabTestInput) {
+  return authorizedFetch<LabTest>("/laboratory", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateLabTestRequest(id: string, input: UpdateLabTestInput) {
+  return authorizedFetch<LabTest>(`/laboratory/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function collectLabTestRequest(id: string, input: CollectLabTestInput) {
+  return authorizedFetch<LabTest>(
+    `/laboratory/${encodeURIComponent(id)}/collect`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function processLabTestRequest(id: string) {
+  return authorizedFetch<LabTest>(
+    `/laboratory/${encodeURIComponent(id)}/process`,
+    { method: "POST" },
+  );
+}
+
+export function enterLabResultRequest(id: string, input: EnterLabResultInput) {
+  return authorizedFetch<LabTest>(
+    `/laboratory/${encodeURIComponent(id)}/result`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function verifyLabTestRequest(id: string) {
+  return authorizedFetch<LabTest>(
+    `/laboratory/${encodeURIComponent(id)}/verify`,
+    { method: "POST" },
+  );
+}
+
+export function cancelLabTestRequest(id: string, input: CancelLabTestInput) {
+  return authorizedFetch<LabTest>(
+    `/laboratory/${encodeURIComponent(id)}/cancel`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function labCatalogRequest() {
+  return authorizedFetch<LabCatalogResult>("/laboratory/catalog");
+}
+
+export function createLabCatalogRequest(input: CreateLabCatalogInput) {
+  return authorizedFetch<LabCatalogEntry>("/laboratory/catalog", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateLabCatalogRequest(
+  id: string,
+  input: UpdateLabCatalogInput,
+) {
+  return authorizedFetch<LabCatalogEntry>(
+    `/laboratory/catalog/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteLabCatalogRequest(id: string) {
+  return authorizedFetch<{ id: string; success: boolean }>(
+    `/laboratory/catalog/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
   );
 }
 
