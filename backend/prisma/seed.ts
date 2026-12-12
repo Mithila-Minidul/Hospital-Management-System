@@ -40,6 +40,7 @@ const PERMISSIONS = {
   'billing:manage': 'Create invoices and record payments',
   'admissions:read': 'View admissions and beds',
   'admissions:manage': 'Admit, transfer and discharge patients',
+  'admissions:configure': 'Configure wards, beds and daily rates',
   'staff:read': 'View staff records',
   'staff:manage': 'Manage staff, attendance and leave',
   'staff:self': 'View and manage own attendance and leave',

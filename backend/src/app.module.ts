@@ -3,6 +3,7 @@ import { ConfigModule } from '@nestjs/config';
 import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
+import { AdmissionsModule } from './admissions/admissions.module';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { AuthModule } from './auth/auth.module';
 import { CloudinaryModule } from './cloudinary/cloudinary.module';
@@ -31,6 +32,7 @@ import { RecordsModule } from './records/records.module';
     DoctorsModule,
     AppointmentsModule,
     RecordsModule,
+    AdmissionsModule,
   ],
   controllers: [AppController],
   providers: [

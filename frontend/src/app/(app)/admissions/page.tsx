@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { AdmissionBoardView } from "@/components/admissions/admission-board";
 
 export const instant = false;
 
 export const metadata: Metadata = {
   title: "Admissions",
   description:
-    "Wards, beds, transfers and patient discharge at MediCore Hospital.",
+    "Live ward occupancy, bed allocation, transfers and discharge at MediCore Hospital.",
   robots: { index: false, follow: false },
 };
 
 export default function AdmissionsPage() {
-  return <ModuleWorkspace moduleKey="admissions" />;
+  return <AdmissionBoardView />;
 }

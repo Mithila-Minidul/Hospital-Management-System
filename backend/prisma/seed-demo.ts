@@ -60,6 +60,59 @@ const DEPARTMENTS = [
   },
 ];
 
+const WARDS = [
+  {
+    id: 'demo-ward-3',
+    name: 'Ward 3',
+    type: 'GENERAL',
+    floor: 'Level 3 · East Wing',
+    description:
+      'General medicine inpatient care with 24-hour nursing cover and daily consultant rounds.',
+    dailyRate: 6500,
+    beds: ['12A', '12B', '13A', '13B', '14A', '14B'],
+  },
+  {
+    id: 'demo-ward-5',
+    name: 'Ward 5',
+    type: 'SURGICAL',
+    floor: 'Level 5 · West Wing',
+    description:
+      'Post-operative recovery and surgical inpatient care with theatre liaison.',
+    dailyRate: 8500,
+    beds: ['08A', '08B', '09A', '09B', '10A'],
+  },
+  {
+    id: 'demo-ward-icu',
+    name: 'Intensive Care',
+    type: 'ICU',
+    floor: 'Level 2 · Critical Care',
+    description:
+      'High-dependency and critical care beds with continuous monitoring.',
+    dailyRate: 24000,
+    beds: ['01', '02', '03', '04'],
+  },
+  {
+    id: 'demo-ward-2',
+    name: 'Ward 2',
+    type: 'MATERNITY',
+    floor: 'Level 4 · Women’s Centre',
+    description:
+      'Antenatal, delivery and postnatal inpatient care for mothers and newborns.',
+    dailyRate: 7500,
+    beds: ['06A', '06B', '06C', '07A', '07B'],
+  },
+  {
+    id: 'demo-ward-4',
+    name: 'Ward 4',
+    type: 'PAEDIATRIC',
+    floor: 'Level 1 · Children’s Wing',
+    description:
+      'Inpatient care for infants, children and adolescents with parent accommodation.',
+    dailyRate: 5500,
+    beds: ['15A', '15B', '16A', '16B'],
+  },
+] as const;
+
 const DOCTORS = [
   {
     key: 'anushka',
@@ -613,7 +666,7 @@ async function main() {
     type: argon2.argon2id,
   });
 
-  await prisma.user.upsert({
+  const adminUser = await prisma.user.upsert({
     where: { email: DEMO_ADMIN_EMAIL },
     update: {
       passwordHash,
@@ -812,6 +865,48 @@ async function main() {
   await prisma.admission.deleteMany({
     where: { id: { startsWith: DEMO_PREFIX } },
   });
+
+  // Wards and beds are reference data for the occupancy board. Upsert them so
+  // repeated demo seeds keep the same layout and never duplicate beds.
+  const wardIds = new Map<string, string>();
+  const bedIds = new Map<string, string>();
+
+  for (const ward of WARDS) {
+    const record = await prisma.ward.upsert({
+      where: { name: ward.name },
+      update: {
+        type: ward.type,
+        floor: ward.floor,
+        description: ward.description,
+        dailyRate: ward.dailyRate,
+        isActive: true,
+      },
+      create: {
+        id: ward.id,
+        name: ward.name,
+        type: ward.type,
+        floor: ward.floor,
+        description: ward.description,
+        dailyRate: ward.dailyRate,
+      },
+    });
+
+    wardIds.set(ward.id, record.id);
+
+    for (const label of ward.beds) {
+      const bed = await prisma.bed.upsert({
+        where: { wardId_label: { wardId: record.id, label } },
+        update: { isActive: true },
+        create: {
+          id: `${ward.id}-bed-${label.toLowerCase()}`,
+          wardId: record.id,
+          label,
+        },
+      });
+
+      bedIds.set(`${ward.id}:${label}`, bed.id);
+    }
+  }
   await prisma.patientDocument.deleteMany({
     where: {
       OR: [
@@ -1151,30 +1246,158 @@ async function main() {
   await prisma.labTest.createMany({ data: labTests });
 
   const admissionPlans = [
-    ['patient-001', 'Ward 3 · 12A', 4, 'ADMITTED', null],
-    ['patient-004', 'Ward 5 · 08B', 2, 'ADMITTED', null],
-    ['patient-008', 'ICU · 02', 1, 'ADMITTED', null],
-    ['patient-011', 'Ward 2 · 06C', 9, 'DISCHARGED', 6],
-    ['patient-016', 'Ward 4 · 15A', 14, 'DISCHARGED', 10],
-  ] as const;
+    {
+      patientId: `${DEMO_PREFIX}patient-001`,
+      wardId: 'demo-ward-3',
+      bedLabel: '12A',
+      admittedDaysAgo: 4,
+      status: 'ADMITTED',
+      dischargedDaysAgo: null,
+      doctorKey: 'anushka',
+      reason: 'Chest pain evaluation with continuous cardiac monitoring.',
+      expectedInDays: 2,
+    },
+    {
+      patientId: `${DEMO_PREFIX}patient-004`,
+      wardId: 'demo-ward-5',
+      bedLabel: '08B',
+      admittedDaysAgo: 2,
+      status: 'ADMITTED',
+      dischargedDaysAgo: null,
+      doctorKey: 'dinesh',
+      reason: 'Post-operative recovery following laparoscopic surgery.',
+      expectedInDays: 3,
+    },
+    {
+      patientId: `${DEMO_PREFIX}patient-008`,
+      wardId: 'demo-ward-icu',
+      bedLabel: '02',
+      admittedDaysAgo: 1,
+      status: 'ADMITTED',
+      dischargedDaysAgo: null,
+      doctorKey: 'ruwan',
+      reason: 'Respiratory distress requiring high-dependency monitoring.',
+      expectedInDays: null,
+    },
+    {
+      patientId: `${DEMO_PREFIX}patient-011`,
+      wardId: 'demo-ward-2',
+      bedLabel: '06C',
+      admittedDaysAgo: 9,
+      status: 'DISCHARGED',
+      dischargedDaysAgo: 6,
+      doctorKey: 'malini',
+      reason: 'Postnatal care and newborn observation.',
+      expectedInDays: null,
+    },
+    {
+      patientId: `${DEMO_PREFIX}patient-016`,
+      wardId: 'demo-ward-4',
+      bedLabel: '15A',
+      admittedDaysAgo: 14,
+      status: 'DISCHARGED',
+      dischargedDaysAgo: 10,
+      doctorKey: 'ishara',
+      reason: 'Acute asthma exacerbation with nebuliser therapy.',
+      expectedInDays: null,
+    },
+    {
+      patientId: `${DEMO_PREFIX}patient-002`,
+      wardId: 'demo-ward-3',
+      bedLabel: '13A',
+      admittedDaysAgo: 0,
+      status: 'ADMITTED',
+      dischargedDaysAgo: null,
+      doctorKey: 'anushka',
+      reason: 'Observation following a syncopal episode at home.',
+      expectedInDays: 1,
+    },
+  ];
 
-  await prisma.admission.createMany({
-    data: admissionPlans.map(
-      (
-        [patient, roomNumber, admittedDaysAgo, status, dischargedDaysAgo],
-        index,
-      ) => ({
-        id: `${DEMO_PREFIX}admission-${index + 1}`,
-        patientId: `${DEMO_PREFIX}${patient}`,
-        roomNumber,
-        admissionDate: atLocalTime(addDays(today, -admittedDaysAgo), 14),
-        dischargeDate:
-          dischargedDaysAgo === null
-            ? null
-            : atLocalTime(addDays(today, -dischargedDaysAgo), 11),
-        status,
-      }),
-    ),
+  const admissionRows = admissionPlans.map((plan, index) => {
+    const ward = WARDS.find((entry) => entry.id === plan.wardId)!;
+    const admissionDate = atLocalTime(
+      addDays(today, -plan.admittedDaysAgo),
+      14,
+    );
+    const dischargeDate =
+      plan.dischargedDaysAgo === null
+        ? null
+        : atLocalTime(addDays(today, -plan.dischargedDaysAgo), 11);
+    const stayDays = dischargeDate
+      ? Math.max(
+          1,
+          Math.ceil(
+            (dischargeDate.getTime() - admissionDate.getTime()) / 86_400_000,
+          ),
+        )
+      : null;
+
+    return {
+      id: `${DEMO_PREFIX}admission-${index + 1}`,
+      patientId: plan.patientId,
+      wardId: wardIds.get(plan.wardId)!,
+      bedId: bedIds.get(`${plan.wardId}:${plan.bedLabel}`)!,
+      doctorId: doctorIds.get(plan.doctorKey)!,
+      roomNumber: `${ward.name} · ${plan.bedLabel}`,
+      reason: plan.reason,
+      admissionDate,
+      expectedDischargeDate:
+        plan.expectedInDays === null
+          ? null
+          : atLocalTime(addDays(today, plan.expectedInDays), 12),
+      dischargeDate,
+      dischargeSummary:
+        plan.status === 'DISCHARGED'
+          ? 'Recovered well during the stay. Discharged with follow-up instructions and medication counselling.'
+          : null,
+      billingAmount:
+        stayDays === null
+          ? null
+          : Math.round(stayDays * ward.dailyRate * 100) / 100,
+      status: plan.status,
+    };
+  });
+
+  await prisma.admission.createMany({ data: admissionRows });
+
+  await prisma.admissionNote.createMany({
+    data: [
+      {
+        id: `${DEMO_PREFIX}admission-note-1`,
+        admissionId: `${DEMO_PREFIX}admission-1`,
+        note: 'Admitted via the emergency department. ECG shows no acute changes; troponin requested and telemetry monitoring started.',
+        recordedById: adminUser.id,
+        recordedAt: atLocalTime(addDays(today, -4), 15, 10),
+      },
+      {
+        id: `${DEMO_PREFIX}admission-note-2`,
+        admissionId: `${DEMO_PREFIX}admission-1`,
+        note: 'Pain settled overnight. Mobilising independently and tolerating a light diet. Repeat troponin is negative.',
+        recordedById: adminUser.id,
+        recordedAt: atLocalTime(addDays(today, -2), 8, 30),
+      },
+      {
+        id: `${DEMO_PREFIX}admission-note-3`,
+        admissionId: `${DEMO_PREFIX}admission-3`,
+        note: 'Oxygen requirement reduced to 2 L/min. Awaiting physiotherapy review before stepping down to the ward.',
+        recordedById: adminUser.id,
+        recordedAt: atLocalTime(addDays(today, 0), 7, 45),
+      },
+    ],
+  });
+
+  await prisma.admissionTransfer.create({
+    data: {
+      id: `${DEMO_PREFIX}admission-transfer-1`,
+      admissionId: `${DEMO_PREFIX}admission-3`,
+      fromWardName: 'Ward 3',
+      fromBedLabel: '13B',
+      toWardName: 'Intensive Care',
+      toBedLabel: '02',
+      reason: 'Escalated for continuous monitoring after desaturation.',
+      transferredAt: atLocalTime(addDays(today, -1), 16, 20),
+    },
   });
 
   const invoiceStatuses = ['PAID', 'PARTIAL', 'UNPAID', 'PAID'];

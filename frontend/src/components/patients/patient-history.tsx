@@ -295,22 +295,27 @@ function AppointmentRow({
 
 function AdmissionRow({ admission }: { admission: PatientHistoryAdmission }) {
   return (
-    <li className="flex flex-wrap items-start gap-x-4 gap-y-1.5 px-5 py-4">
-      <div className="min-w-0 flex-1">
-        <p className="text-[13px] font-semibold text-ink">
-          Room {admission.roomNumber}
-        </p>
-        <MetaLine>
-          <span>Admitted {formatDate(admission.admissionDate)}</span>
-          <Divider />
-          <span>
-            {admission.dischargeDate
-              ? `Discharged ${formatDate(admission.dischargeDate)}`
-              : "Currently admitted"}
-          </span>
-        </MetaLine>
-      </div>
-      <Badge tone={statusTone(admission.status)}>{admission.statusLabel}</Badge>
+    <li>
+      <Link
+        href={`/admissions/${admission.id}`}
+        className="flex flex-wrap items-start gap-x-4 gap-y-1.5 px-5 py-4 transition-colors hover:bg-brand-50/40"
+      >
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-semibold text-ink">
+            {admission.roomNumber}
+          </p>
+          <MetaLine>
+            <span>Admitted {formatDate(admission.admissionDate)}</span>
+            <Divider />
+            <span>
+              {admission.dischargeDate
+                ? `Discharged ${formatDate(admission.dischargeDate)}`
+                : "Currently admitted"}
+            </span>
+          </MetaLine>
+        </div>
+        <Badge tone={statusTone(admission.status)}>{admission.statusLabel}</Badge>
+      </Link>
     </li>
   );
 }

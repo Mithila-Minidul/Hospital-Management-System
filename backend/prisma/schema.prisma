@@ -32,6 +32,7 @@ model User {
   employeeProfile Employee?
   refreshTokens RefreshToken[]
   auditLogs     AuditLog[]
+  admissionNotes AdmissionNote[]
 }
 
 model Role {
@@ -112,6 +113,7 @@ model Doctor {
   appointments   Appointment[]
   medicalRecords MedicalRecord[]
   schedules      DoctorSchedule[]
+  admissions     Admission[]
 }
 
 model DoctorSchedule {
@@ -200,14 +202,92 @@ model Appointment {
   @@index([patientId, dateTime])
 }
 
+model Ward {
+  id          String   @id @default(uuid())
+  name        String   @unique
+  type        String   @default("GENERAL") // GENERAL, ICU, SURGICAL, MATERNITY, PAEDIATRIC, ISOLATION
+  floor       String?
+  description String?
+  dailyRate   Decimal  @default(0) @db.Decimal(10, 2)
+  isActive    Boolean  @default(true)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt @default(now())
+
+  beds       Bed[]
+  admissions Admission[]
+}
+
+model Bed {
+  id        String   @id @default(uuid())
+  wardId    String
+  ward      Ward     @relation(fields: [wardId], references: [id], onDelete: Cascade)
+  label     String
+  notes     String?
+  isActive  Boolean  @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt @default(now())
+
+  admissions Admission[]
+
+  @@unique([wardId, label])
+  @@index([wardId])
+}
+
 model Admission {
-  id            String   @id @default(uuid())
+  id            String    @id @default(uuid())
   patientId     String
-  patient       Patient  @relation(fields: [patientId], references: [id])
+  patient       Patient   @relation(fields: [patientId], references: [id])
+  wardId        String?
+  ward          Ward?     @relation(fields: [wardId], references: [id])
+  bedId         String?
+  bed           Bed?      @relation(fields: [bedId], references: [id])
+  doctorId      String?
+  doctor        Doctor?   @relation(fields: [doctorId], references: [id])
   roomNumber    String
-  admissionDate DateTime @default(now())
+  reason        String?
+  notes         String?
+  admissionDate DateTime  @default(now())
+  expectedDischargeDate DateTime?
   dischargeDate DateTime?
-  status        String   @default("ADMITTED") 
+  dischargeSummary String?
+  billingAmount Decimal?  @db.Decimal(10, 2)
+  status        String    @default("ADMITTED") // ADMITTED, DISCHARGED
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt @default(now())
+
+  transfers    AdmissionTransfer[]
+  observations AdmissionNote[]
+
+  @@index([status, admissionDate])
+  @@index([patientId, admissionDate])
+  @@index([bedId])
+  @@index([wardId])
+}
+
+model AdmissionTransfer {
+  id            String    @id @default(uuid())
+  admissionId   String
+  admission     Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  fromWardName  String?
+  fromBedLabel  String?
+  toWardName    String
+  toBedLabel    String
+  reason        String?
+  transferredAt DateTime  @default(now())
+
+  @@index([admissionId, transferredAt])
+}
+
+model AdmissionNote {
+  id           String    @id @default(uuid())
+  admissionId  String
+  admission    Admission @relation(fields: [admissionId], references: [id], onDelete: Cascade)
+  note         String
+  recordedById String?
+  recordedBy   User?     @relation(fields: [recordedById], references: [id], onDelete: SetNull)
+  recordedAt   DateTime  @default(now())
+
+  @@index([admissionId, recordedAt])
 }
 
 model MedicalRecord {

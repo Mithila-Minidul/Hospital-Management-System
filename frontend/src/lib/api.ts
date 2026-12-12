@@ -577,6 +577,213 @@ export type CreatePrescriptionInput = {
   items: PrescriptionItemInput[];
 };
 
+export type AdmissionStatus = "ADMITTED" | "DISCHARGED";
+
+export type AdmissionPatient = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string;
+  age: number;
+  gender: string;
+  phone: string;
+  photoUrl: string | null;
+};
+
+export type AdmissionWardRef = {
+  id: string;
+  name: string;
+  type: WardType;
+  typeLabel: string;
+  floor: string | null;
+  dailyRate: number;
+};
+
+export type AdmissionBedRef = {
+  id: string;
+  label: string;
+};
+
+export type AdmissionDoctorRef = {
+  id: string;
+  fullName: string;
+  specialization: string;
+  department: string;
+};
+
+export type Admission = {
+  id: string;
+  status: AdmissionStatus;
+  statusLabel: string;
+  roomNumber: string;
+  admissionDate: string;
+  expectedDischargeDate: string | null;
+  dischargeDate: string | null;
+  dischargeSummary: string | null;
+  billingAmount: number | null;
+  stayDays: number;
+  reason: string | null;
+  notes: string | null;
+  patient: AdmissionPatient;
+  ward: AdmissionWardRef | null;
+  bed: AdmissionBedRef | null;
+  doctor: AdmissionDoctorRef | null;
+};
+
+export type AdmissionTransfer = {
+  id: string;
+  fromWardName: string | null;
+  fromBedLabel: string | null;
+  toWardName: string;
+  toBedLabel: string;
+  reason: string | null;
+  transferredAt: string;
+};
+
+export type AdmissionObservation = {
+  id: string;
+  note: string;
+  recordedAt: string;
+  recordedByName: string;
+};
+
+export type AdmissionDetail = Admission & {
+  transfers: AdmissionTransfer[];
+  observations: AdmissionObservation[];
+};
+
+export type WardType =
+  | "GENERAL"
+  | "ICU"
+  | "SURGICAL"
+  | "MATERNITY"
+  | "PAEDIATRIC"
+  | "ISOLATION";
+
+export type AdmissionSummary = {
+  active: number;
+  admittedToday: number;
+  dischargesToday: number;
+  beds: number;
+  occupiedBeds: number;
+  availableBeds: number;
+  wards: number;
+  occupancyRate: number;
+};
+
+export type AdmissionBedStatus = "OCCUPIED" | "AVAILABLE" | "INACTIVE";
+
+export type AdmissionBed = {
+  id: string;
+  label: string;
+  notes: string | null;
+  isActive: boolean;
+  status: AdmissionBedStatus;
+  occupant: {
+    admissionId: string;
+    patient: AdmissionPatient;
+  } | null;
+};
+
+export type WardSummary = {
+  id: string;
+  name: string;
+  type: WardType;
+  typeLabel: string;
+  floor: string | null;
+  description: string | null;
+  dailyRate: number;
+  isActive: boolean;
+  bedCount: number;
+  occupiedBeds: number;
+  beds: AdmissionBed[];
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdmissionBoard = {
+  summary: AdmissionSummary;
+  wards: WardSummary[];
+  unassigned: {
+    admissionId: string;
+    patient: AdmissionPatient;
+    wardName: string | null;
+  }[];
+};
+
+export type WardListResult = {
+  items: WardSummary[];
+};
+
+export type AdmissionListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  status?: AdmissionStatus;
+  wardId?: string;
+  sortBy?: "admissionDate" | "createdAt";
+  sortOrder?: "asc" | "desc";
+};
+
+export type AdmissionListResult = {
+  items: Admission[];
+  meta: PaginationMeta;
+};
+
+export type CreateWardInput = {
+  name: string;
+  type: WardType;
+  floor?: string;
+  description?: string;
+  dailyRate?: number;
+};
+
+export type UpdateWardInput = Partial<CreateWardInput> & {
+  isActive?: boolean;
+};
+
+export type CreateBedInput = {
+  label: string;
+  notes?: string;
+};
+
+export type UpdateBedInput = {
+  label?: string;
+  notes?: string;
+  isActive?: boolean;
+};
+
+export type CreateAdmissionInput = {
+  patientId: string;
+  wardId: string;
+  bedId: string;
+  doctorId?: string;
+  reason?: string;
+  notes?: string;
+  admissionDate?: string;
+  expectedDischargeDate?: string;
+};
+
+export type UpdateAdmissionInput = {
+  doctorId?: string | null;
+  reason?: string;
+  notes?: string;
+  expectedDischargeDate?: string | null;
+};
+
+export type TransferAdmissionInput = {
+  wardId: string;
+  bedId: string;
+  reason?: string;
+};
+
+export type DischargeAdmissionInput = {
+  dischargeDate?: string;
+  dischargeSummary?: string;
+  notes?: string;
+};
+
 export type DashboardData = {
   generatedAt: string;
   patients: {
@@ -1210,4 +1417,148 @@ export function addPrescriptionRequest(
     },
   );
 }
+
+export function admissionsRequest(query: AdmissionListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.status) params.set("status", query.status);
+  if (query.wardId) params.set("wardId", query.wardId);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+
+  return authorizedFetch<AdmissionListResult>(
+    `/admissions${search ? `?${search}` : ""}`,
+  );
+}
+
+export function admissionRequest(id: string) {
+  return authorizedFetch<AdmissionDetail>(
+    `/admissions/${encodeURIComponent(id)}`,
+  );
+}
+
+export function admissionSummaryRequest() {
+  return authorizedFetch<AdmissionSummary>("/admissions/summary");
+}
+
+export function admissionBoardRequest() {
+  return authorizedFetch<AdmissionBoard>("/admissions/board");
+}
+
+export function wardsRequest() {
+  return authorizedFetch<WardListResult>("/admissions/wards");
+}
+
+export function createWardRequest(input: CreateWardInput) {
+  return authorizedFetch<WardSummary>("/admissions/wards", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateWardRequest(id: string, input: UpdateWardInput) {
+  return authorizedFetch<WardSummary>(
+    `/admissions/wards/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteWardRequest(id: string) {
+  return authorizedFetch<{ id: string; success: boolean }>(
+    `/admissions/wards/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function addBedRequest(wardId: string, input: CreateBedInput) {
+  return authorizedFetch<AdmissionBed>(
+    `/admissions/wards/${encodeURIComponent(wardId)}/beds`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function updateBedRequest(id: string, input: UpdateBedInput) {
+  return authorizedFetch<AdmissionBed>(
+    `/admissions/beds/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteBedRequest(id: string) {
+  return authorizedFetch<{ id: string; success: boolean }>(
+    `/admissions/beds/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function createAdmissionRequest(input: CreateAdmissionInput) {
+  return authorizedFetch<AdmissionDetail>("/admissions", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdmissionRequest(
+  id: string,
+  input: UpdateAdmissionInput,
+) {
+  return authorizedFetch<AdmissionDetail>(
+    `/admissions/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function transferAdmissionRequest(
+  id: string,
+  input: TransferAdmissionInput,
+) {
+  return authorizedFetch<AdmissionDetail>(
+    `/admissions/${encodeURIComponent(id)}/transfer`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function dischargeAdmissionRequest(
+  id: string,
+  input: DischargeAdmissionInput,
+) {
+  return authorizedFetch<AdmissionDetail>(
+    `/admissions/${encodeURIComponent(id)}/discharge`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function addAdmissionNoteRequest(id: string, note: string) {
+  return authorizedFetch<AdmissionObservation>(
+    `/admissions/${encodeURIComponent(id)}/notes`,
+    {
+      method: "POST",
+      body: JSON.stringify({ note }),
+    },
+  );
+}
+
 
