@@ -36,6 +36,8 @@ model User {
   verifiedLabTests LabTest[] @relation("LabTestVerifiedBy")
   dispensedPrescriptions Prescription[] @relation("PrescriptionDispensedBy")
   stockMovements StockMovement[] @relation("StockMovementCreatedBy")
+  createdInvoices Invoice[] @relation("InvoiceCreatedBy")
+  recordedPayments Payment[] @relation("PaymentRecordedBy")
 }
 
 model Role {
@@ -109,6 +111,7 @@ model Doctor {
   phone          String?
   specialization String
   licenseNumber  String     @unique
+  consultationFee Decimal   @default(0) @db.Decimal(10, 2)
   bio            String?
   createdAt      DateTime   @default(now())
   updatedAt      DateTime   @updatedAt @default(now())
@@ -450,31 +453,53 @@ model PrescriptionItem {
 
 model Invoice {
   id            String   @id @default(uuid())
+  invoiceNumber String   @unique
   patientId     String
   patient       Patient  @relation(fields: [patientId], references: [id])
   totalAmount   Decimal  @db.Decimal(10, 2)
-  status        String   @default("UNPAID") 
+  status        String   @default("UNPAID") // UNPAID, PAID, CANCELLED
+  createdById   String?
+  createdBy     User?    @relation("InvoiceCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  cancelledAt   DateTime?
   createdAt     DateTime @default(now())
-  
+  updatedAt     DateTime @updatedAt @default(now())
+
   items         InvoiceItem[]
   payments      Payment[]
+
+  @@index([patientId, createdAt])
+  @@index([status, createdAt])
 }
 
 model InvoiceItem {
   id          String   @id @default(uuid())
   invoiceId   String
-  invoice     Invoice  @relation(fields: [invoiceId], references: [id])
-  description String   
+  invoice     Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
+  description String
+  category    String   @default("OTHER") // CONSULTATION, LABORATORY, PHARMACY, ADMISSION, OTHER
+  quantity    Int      @default(1)
+  unitPrice   Decimal  @default(0) @db.Decimal(10, 2)
   amount      Decimal  @db.Decimal(10, 2)
+  sourceType  String? // APPOINTMENT, LAB_TEST, PRESCRIPTION, ADMISSION
+  sourceId    String?
+  createdAt   DateTime @default(now())
+
+  @@index([invoiceId])
+  @@index([sourceType, sourceId])
 }
 
 model Payment {
   id            String   @id @default(uuid())
   invoiceId     String
-  invoice       Invoice  @relation(fields: [invoiceId], references: [id])
+  invoice       Invoice  @relation(fields: [invoiceId], references: [id], onDelete: Cascade)
   amount        Decimal  @db.Decimal(10, 2)
-  paymentMethod String   
+  paymentMethod String   // CASH, CARD, BANK_TRANSFER, INSURANCE
+  reference     String?
+  recordedById  String?
+  recordedBy    User?    @relation("PaymentRecordedBy", fields: [recordedById], references: [id], onDelete: SetNull)
   paidAt        DateTime @default(now())
+
+  @@index([invoiceId, paidAt])
 }
 
 // ------------------------------------------------------

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { BillingDirectoryView } from "@/components/billing/billing-directory";
 
 export const instant = false;
 
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function BillingPage() {
-  return <ModuleWorkspace moduleKey="billing" />;
+  return <BillingDirectoryView />;
 }

@@ -251,6 +251,7 @@ export type DoctorSummary = {
   gender: string | null;
   specialization: string;
   licenseNumber: string;
+  consultationFee: number;
   bio: string | null;
   department: { id: string; name: string };
   scheduleCount: number;
@@ -291,6 +292,7 @@ export type DoctorCreateInput = {
   departmentId: string;
   specialization: string;
   licenseNumber: string;
+  consultationFee?: number;
   bio?: string | null;
 };
 
@@ -303,6 +305,7 @@ export type DoctorUpdateInput = {
   departmentId?: string;
   specialization?: string;
   licenseNumber?: string;
+  consultationFee?: number;
   bio?: string | null;
   status?: "ACTIVE" | "SUSPENDED";
 };
@@ -747,6 +750,7 @@ export type AdmissionListQuery = {
   search?: string;
   status?: AdmissionStatus;
   wardId?: string;
+  patientId?: string;
   sortBy?: "admissionDate" | "createdAt";
   sortOrder?: "asc" | "desc";
 };
@@ -1647,6 +1651,7 @@ export function admissionsRequest(query: AdmissionListQuery = {}) {
   if (query.search?.trim()) params.set("search", query.search.trim());
   if (query.status) params.set("status", query.status);
   if (query.wardId) params.set("wardId", query.wardId);
+  if (query.patientId) params.set("patientId", query.patientId);
   if (query.sortBy) params.set("sortBy", query.sortBy);
   if (query.sortOrder) params.set("sortOrder", query.sortOrder);
 
@@ -2275,6 +2280,153 @@ export function cancelPrescriptionRequest(
       method: "POST",
       body: JSON.stringify(input),
     },
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Billing
+// ---------------------------------------------------------------------------
+
+export type InvoiceStatus = "UNPAID" | "PAID" | "CANCELLED";
+
+export type InvoiceCategory =
+  | "CONSULTATION"
+  | "LABORATORY"
+  | "PHARMACY"
+  | "ADMISSION"
+  | "OTHER";
+
+export type PaymentMethod = "CASH" | "CARD" | "BANK_TRANSFER" | "INSURANCE";
+
+export type BillingSummary = {
+  totalInvoiced: number;
+  totalCollected: number;
+  outstandingAmount: number;
+  unpaidCount: number;
+  paidCount: number;
+};
+
+export type InvoiceSummary = {
+  id: string;
+  invoiceNumber: string;
+  patient: { id: string; fullName: string };
+  status: InvoiceStatus;
+  statusLabel: string;
+  totalAmount: number;
+  amountPaid: number;
+  balanceDue: number;
+  itemCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type InvoiceItem = {
+  id: string;
+  description: string;
+  category: InvoiceCategory;
+  categoryLabel: string;
+  quantity: number;
+  unitPrice: number;
+  amount: number;
+  sourceType: string | null;
+  sourceId: string | null;
+};
+
+export type InvoicePayment = {
+  id: string;
+  amount: number;
+  paymentMethod: PaymentMethod;
+  paymentMethodLabel: string;
+  reference: string | null;
+  paidAt: string;
+};
+
+export type InvoiceDetail = InvoiceSummary & {
+  cancelledAt: string | null;
+  createdBy: { id: string; fullName: string; email: string } | null;
+  items: InvoiceItem[];
+  payments: InvoicePayment[];
+};
+
+export type InvoiceListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  status?: InvoiceStatus;
+  patientId?: string;
+  sortOrder?: "asc" | "desc";
+};
+
+export type InvoiceListResult = {
+  items: InvoiceSummary[];
+  meta: PaginationMeta;
+};
+
+export type CreateInvoiceItemInput = {
+  description: string;
+  category?: InvoiceCategory;
+  quantity?: number;
+  unitPrice: number;
+};
+
+export type CreateInvoiceInput = {
+  patientId: string;
+  items?: CreateInvoiceItemInput[];
+  sources?: {
+    appointmentId?: string;
+    labOrderId?: string;
+    prescriptionId?: string;
+    admissionId?: string;
+  };
+};
+
+export type RecordPaymentInput = {
+  amount: number;
+  paymentMethod: PaymentMethod;
+  reference?: string;
+};
+
+export function billingSummaryRequest() {
+  return authorizedFetch<BillingSummary>("/billing/summary");
+}
+
+export function invoicesRequest(query: InvoiceListQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.status) params.set("status", query.status);
+  if (query.patientId) params.set("patientId", query.patientId);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+  return authorizedFetch<InvoiceListResult>(
+    `/billing/invoices${params.toString() ? `?${params.toString()}` : ""}`,
+  );
+}
+
+export function invoiceRequest(id: string) {
+  return authorizedFetch<InvoiceDetail>(
+    `/billing/invoices/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createInvoiceRequest(input: CreateInvoiceInput) {
+  return authorizedFetch<InvoiceDetail>("/billing/invoices", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function recordPaymentRequest(id: string, input: RecordPaymentInput) {
+  return authorizedFetch<InvoiceDetail>(
+    `/billing/invoices/${encodeURIComponent(id)}/payments`,
+    { method: "POST", body: JSON.stringify(input) },
+  );
+}
+
+export function cancelInvoiceRequest(id: string) {
+  return authorizedFetch<InvoiceDetail>(
+    `/billing/invoices/${encodeURIComponent(id)}/cancel`,
+    { method: "PATCH" },
   );
 }
 

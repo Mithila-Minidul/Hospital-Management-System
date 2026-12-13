@@ -42,6 +42,7 @@ type Values = {
   departmentId: string;
   specialization: string;
   licenseNumber: string;
+  consultationFee: string;
   bio: string;
   status: "ACTIVE" | "SUSPENDED";
 };
@@ -59,6 +60,7 @@ const EMPTY_VALUES: Values = {
   departmentId: "",
   specialization: "",
   licenseNumber: "",
+  consultationFee: "",
   bio: "",
   status: "ACTIVE",
 };
@@ -153,6 +155,16 @@ function validate(values: Values, mode: Mode): Errors {
     errors.licenseNumber = "Enter a valid medical licence number.";
   }
 
+  const fee = values.consultationFee.trim();
+  if (fee) {
+    const amount = Number(fee);
+    if (Number.isNaN(amount) || amount < 0) {
+      errors.consultationFee = "Enter a valid consultation fee.";
+    } else if (amount > 10_000_000) {
+      errors.consultationFee = "Consultation fee is too large.";
+    }
+  }
+
   if (values.bio.trim().length > 1000) {
     errors.bio = "Profile summary must be 1,000 characters or fewer.";
   }
@@ -209,6 +221,8 @@ export function DoctorFormPage({
             departmentId: doctor.department.id,
             specialization: doctor.specialization,
             licenseNumber: doctor.licenseNumber,
+            consultationFee:
+              doctor.consultationFee > 0 ? String(doctor.consultationFee) : "",
             bio: doctor.bio ?? "",
             status: doctor.status === "SUSPENDED" ? "SUSPENDED" : "ACTIVE",
           });
@@ -309,6 +323,9 @@ export function DoctorFormPage({
           departmentId: values.departmentId,
           specialization: values.specialization.trim(),
           licenseNumber: values.licenseNumber.trim(),
+          consultationFee: values.consultationFee.trim()
+            ? Number(values.consultationFee)
+            : undefined,
           bio: values.bio.trim() ? values.bio.trim() : null,
         };
 
@@ -326,6 +343,9 @@ export function DoctorFormPage({
         departmentId: values.departmentId,
         specialization: values.specialization.trim(),
         licenseNumber: values.licenseNumber.trim(),
+        consultationFee: values.consultationFee.trim()
+          ? Number(values.consultationFee)
+          : 0,
         bio: values.bio.trim() ? values.bio.trim() : null,
         status: values.status,
       };
@@ -758,6 +778,31 @@ export function DoctorFormPage({
                     />
                   </Field>
                 </div>
+
+                <Field
+                  id="consultationFee"
+                  label="Consultation fee (Rs)"
+                  error={errors.consultationFee}
+                  hint="Charged on completed appointments for this doctor."
+                >
+                  <Input
+                    id="consultationFee"
+                    name="consultationFee"
+                    type="number"
+                    min={0}
+                    step="0.01"
+                    inputMode="decimal"
+                    value={values.consultationFee}
+                    onChange={(event) =>
+                      updateValue("consultationFee", event.target.value)
+                    }
+                    placeholder="0"
+                    aria-invalid={Boolean(errors.consultationFee)}
+                    aria-describedby={
+                      describedBy("consultationFee") ?? "consultationFee-hint"
+                    }
+                  />
+                </Field>
 
                 <div className="sm:col-span-2">
                   <Field

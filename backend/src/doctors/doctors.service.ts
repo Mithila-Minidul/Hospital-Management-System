@@ -32,6 +32,7 @@ const doctorBaseSelect = {
   phone: true,
   specialization: true,
   licenseNumber: true,
+  consultationFee: true,
   bio: true,
   createdAt: true,
   updatedAt: true,
@@ -250,6 +251,7 @@ export class DoctorsService {
           phone: dto.phone ?? null,
           specialization: dto.specialization.trim(),
           licenseNumber,
+          consultationFee: dto.consultationFee ?? 0,
           bio: dto.bio?.trim() || null,
         },
         select: { id: true },
@@ -314,6 +316,9 @@ export class DoctorsService {
     if (dto.phone !== undefined) doctorData.phone = dto.phone?.trim() || null;
     if (dto.specialization !== undefined) {
       doctorData.specialization = dto.specialization.trim();
+    }
+    if (dto.consultationFee !== undefined) {
+      doctorData.consultationFee = dto.consultationFee;
     }
     if (dto.bio !== undefined) doctorData.bio = dto.bio?.trim() || null;
 
@@ -593,6 +598,7 @@ export class DoctorsService {
       gender: doctor.user.gender,
       specialization: doctor.specialization,
       licenseNumber: doctor.licenseNumber,
+      consultationFee: Number(doctor.consultationFee ?? 0),
       bio: doctor.bio,
       department: doctor.department,
       scheduleCount: doctor._count.schedules,

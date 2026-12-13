@@ -14,4 +14,9 @@ export class AdmissionQueryDto extends PaginationQueryDto {
   @IsString()
   @Length(1, 64)
   wardId?: string;
+
+  @IsOptional()
+  @IsString()
+  @Length(1, 64)
+  patientId?: string;
 }

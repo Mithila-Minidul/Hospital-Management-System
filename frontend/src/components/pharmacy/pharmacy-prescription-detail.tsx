@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
-import { useParams } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { DispensePrescriptionDialog } from "@/components/pharmacy/pharmacy-dialogs";
@@ -31,9 +30,7 @@ import { hasAnyPermission } from "@/lib/permissions";
 
 type Status = "loading" | "ready" | "error";
 
-export function PharmacyPrescriptionDetailView() {
-  const params = useParams();
-  const id = params.id as string;
+export function PharmacyPrescriptionDetailView({ id }: { id: string }) {
   const user = useAppSession();
   const canDispense = hasAnyPermission(user.permissions, ["pharmacy:dispense"]);
 

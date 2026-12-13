@@ -152,6 +152,7 @@ export class AdmissionsService {
 
     if (query.status) where.status = query.status;
     if (query.wardId) where.wardId = query.wardId;
+    if (query.patientId) where.patientId = query.patientId;
 
     if (searchTerms.length > 0) {
       where.AND = searchTerms.map((term) => ({

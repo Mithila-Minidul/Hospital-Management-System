@@ -124,6 +124,7 @@ const DOCTORS = [
     department: 'Cardiology',
     specialization: 'Consultant Cardiologist',
     licenseNumber: 'SLMC-DEMO-42871',
+    consultationFee: 5000,
     room: 'Heart Centre · Room 3',
     bio: 'Consultant cardiologist focused on preventive cardiology, heart failure and post-operative cardiac rehabilitation.',
     clinicDays: [1, 2, 3, 4, 5],
@@ -139,6 +140,7 @@ const DOCTORS = [
     department: 'General Medicine',
     specialization: 'Consultant Physician',
     licenseNumber: 'SLMC-DEMO-38194',
+    consultationFee: 3500,
     room: 'Medical Wing · Room 12',
     bio: 'Consultant physician with a special interest in diabetes, hypertension and complex internal medicine.',
     clinicDays: [1, 2, 3, 4, 5],
@@ -154,6 +156,7 @@ const DOCTORS = [
     department: 'Paediatrics',
     specialization: 'Consultant Paediatrician',
     licenseNumber: 'SLMC-DEMO-51263',
+    consultationFee: 3000,
     room: 'Children’s Wing · Room 5',
     bio: 'Consultant paediatrician providing newborn, developmental and acute childhood care.',
     clinicDays: [1, 2, 3, 4, 5, 6],
@@ -169,6 +172,7 @@ const DOCTORS = [
     department: 'Obstetrics & Gynaecology',
     specialization: 'Consultant Obstetrician',
     licenseNumber: 'SLMC-DEMO-34772',
+    consultationFee: 4500,
     room: 'Women’s Centre · Room 8',
     bio: 'Consultant obstetrician and gynaecologist supporting antenatal, postnatal and reproductive health care.',
     clinicDays: [1, 2, 4, 5],
@@ -184,6 +188,7 @@ const DOCTORS = [
     department: 'Orthopaedics',
     specialization: 'Consultant Orthopaedic Surgeon',
     licenseNumber: 'SLMC-DEMO-46618',
+    consultationFee: 5000,
     room: 'Surgical Wing · Room 2',
     bio: 'Consultant orthopaedic surgeon specialising in joint replacement, sports injuries and fracture care.',
     clinicDays: [1, 3, 4, 5],
@@ -199,6 +204,7 @@ const DOCTORS = [
     department: 'Dermatology',
     specialization: 'Consultant Dermatologist',
     licenseNumber: 'SLMC-DEMO-52901',
+    consultationFee: 3500,
     room: 'Outpatient Clinic · Room 6',
     bio: 'Consultant dermatologist treating inflammatory skin disease, skin cancer screening and hair disorders.',
     clinicDays: [1, 2, 3, 4, 6],
@@ -1014,6 +1020,7 @@ async function main() {
         phone: doctor.phone,
         specialization: doctor.specialization,
         licenseNumber: doctor.licenseNumber,
+        consultationFee: doctor.consultationFee,
         bio: doctor.bio,
       },
       create: {
@@ -1024,6 +1031,7 @@ async function main() {
         phone: doctor.phone,
         specialization: doctor.specialization,
         licenseNumber: doctor.licenseNumber,
+        consultationFee: doctor.consultationFee,
         bio: doctor.bio,
       },
     });
@@ -1882,7 +1890,7 @@ async function main() {
     },
   });
 
-  const invoiceStatuses = ['PAID', 'PARTIAL', 'UNPAID', 'PAID'];
+  const invoiceStatuses = ['PAID', 'UNPAID', 'UNPAID', 'PAID'];
   for (let index = 0; index < 22; index += 1) {
     const daysAgo = index % 30;
     const status = invoiceStatuses[index % invoiceStatuses.length];
@@ -1907,7 +1915,7 @@ async function main() {
     const paidAmount =
       status === 'PAID'
         ? totalAmount
-        : status === 'PARTIAL'
+        : index % 4 === 1
           ? Math.round(totalAmount * 0.4)
           : 0;
     const paidAt =
@@ -1926,6 +1934,7 @@ async function main() {
     await prisma.invoice.create({
       data: {
         id: `${DEMO_PREFIX}invoice-${String(index + 1).padStart(2, '0')}`,
+        invoiceNumber: `INV-${new Date().getFullYear()}-DEMO-${String(index + 1).padStart(4, '0')}`,
         patientId,
         totalAmount,
         status,
@@ -1934,6 +1943,17 @@ async function main() {
           create: items.map((item, position) => ({
             id: `${DEMO_PREFIX}invitem-${index + 1}-${position + 1}`,
             description: item.description,
+            category: item.description.startsWith('Consultation')
+              ? 'CONSULTATION'
+              : item.description.startsWith('Laboratory')
+                ? 'LABORATORY'
+                : item.description.startsWith('Pharmacy')
+                  ? 'PHARMACY'
+                  : item.description.startsWith('Inpatient')
+                    ? 'ADMISSION'
+                    : 'OTHER',
+            quantity: 1,
+            unitPrice: item.amount,
             amount: item.amount,
           })),
         },

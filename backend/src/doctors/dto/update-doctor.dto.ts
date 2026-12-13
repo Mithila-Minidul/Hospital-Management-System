@@ -1,13 +1,16 @@
-import { Transform } from 'class-transformer';
+import { Transform, Type } from 'class-transformer';
 import type { TransformFnParams } from 'class-transformer';
 import {
   IsEmail,
   IsIn,
+  IsNumber,
   IsOptional,
   IsString,
   Length,
   Matches,
+  Max,
   MaxLength,
+  Min,
 } from 'class-validator';
 import {
   DOCTOR_LICENSE_PATTERN,
@@ -93,6 +96,13 @@ export class UpdateDoctorDto {
     message: 'Enter a valid medical license number',
   })
   licenseNumber?: string;
+
+  @IsOptional()
+  @Type(() => Number)
+  @IsNumber({ maxDecimalPlaces: 2 })
+  @Min(0)
+  @Max(10000000)
+  consultationFee?: number;
 
   @IsOptional()
   @Transform(trimNullableText)
