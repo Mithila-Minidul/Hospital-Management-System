@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import {
   WARD_TYPE_OPTIONS,
+  admissionTabs,
   wardTypeLabel,
 } from "@/components/admissions/admission-utils";
 import { AppIcon } from "@/components/app-icon";
@@ -198,10 +199,9 @@ export function WardManager() {
 
   return (
     <SectionPage
-      title="Wards & beds"
+      title="Admissions"
       description="Configure the inpatient layout, nightly ward rates and bed availability used by the occupancy board."
-      backHref="/admissions"
-      backLabel="Occupancy board"
+      tabs={admissionTabs(canConfigure)}
       actions={
         <>
           {wards.length > 0 ? (

@@ -17,6 +17,10 @@ export type IconName =
   | "close"
   | "chevronDown"
   | "chevronRight"
+  | "chevronLeft"
+  | "user"
+  | "inventory"
+  | "archive"
   | "logout"
   | "lock"
   | "arrowLeft"
@@ -119,6 +123,27 @@ const icons: Record<IconName, ReactNode> = {
   close: <path d="M6 6l12 12M18 6 6 18" />,
   chevronDown: <path d="m6 9 6 6 6-6" />,
   chevronRight: <path d="m9 6 6 6-6 6" />,
+  chevronLeft: <path d="m15 6-6 6 6 6" />,
+  user: (
+    <>
+      <circle cx="12" cy="8" r="3.4" />
+      <path d="M5 20c.8-3.4 3.4-5 7-5s6.2 1.6 7 5" />
+    </>
+  ),
+  inventory: (
+    <>
+      <rect x="3.5" y="5" width="17" height="15" rx="1.5" />
+      <path d="M3.5 10h17M3.5 15h17" />
+      <path d="m8 7.5.8.8L10.2 7M13.5 7.5l.8.8 1.4-1.4M8 12.5l.8.8 1.4-1.4M13.5 12.5l.8.8 1.4-1.4M8 17.5l.8.8 1.4-1.4M13.5 17.5l.8.8 1.4-1.4" />
+    </>
+  ),
+  archive: (
+    <>
+      <rect x="3.5" y="4.5" width="17" height="5" rx="1" />
+      <path d="M5.5 9.5v9A1.5 1.5 0 0 0 7 20h10a1.5 1.5 0 0 0 1.5-1.5v-9" />
+      <path d="M10 13h4" />
+    </>
+  ),
   logout: (
     <>
       <path d="M9.5 4.5H5.8A1.8 1.8 0 0 0 4 6.3v11.4a1.8 1.8 0 0 0 1.8 1.8h3.7" />

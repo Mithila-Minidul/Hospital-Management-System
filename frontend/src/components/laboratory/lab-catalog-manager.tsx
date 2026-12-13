@@ -325,8 +325,6 @@ export function LabCatalogManager() {
     <SectionPage
       title="Laboratory"
       description="Configure the tests clinicians can order. Each entry sets the category, sample type, price, turnaround target and reference range used on the bench."
-      backHref="/laboratory"
-      backLabel="Worklist"
       tabs={labTabs(canConfigure)}
       actions={
         <>

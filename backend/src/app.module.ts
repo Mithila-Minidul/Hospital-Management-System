@@ -14,6 +14,7 @@ import { DepartmentsModule } from './departments/departments.module';
 import { DoctorsModule } from './doctors/doctors.module';
 import { LaboratoryModule } from './laboratory/laboratory.module';
 import { PatientsModule } from './patients/patients.module';
+import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecordsModule } from './records/records.module';
 
@@ -35,6 +36,7 @@ import { RecordsModule } from './records/records.module';
     RecordsModule,
     AdmissionsModule,
     LaboratoryModule,
+    PharmacyModule,
   ],
   controllers: [AppController],
   providers: [

@@ -34,6 +34,8 @@ model User {
   auditLogs     AuditLog[]
   admissionNotes AdmissionNote[]
   verifiedLabTests LabTest[] @relation("LabTestVerifiedBy")
+  dispensedPrescriptions Prescription[] @relation("PrescriptionDispensedBy")
+  stockMovements StockMovement[] @relation("StockMovementCreatedBy")
 }
 
 model Role {
@@ -372,11 +374,43 @@ model LabTestCatalog {
 model Medicine {
   id            String   @id @default(uuid())
   name          String   @unique
+  category      String   @default("GENERAL")
+  form          String   @default("TABLET")
+  strength      String?
+  unit          String   @default("pack")
+  batchNumber   String?
+  supplier      String?
+  location      String?
+  description   String?
   stockQuantity Int      @default(0)
   price         Decimal  @db.Decimal(10, 2)
   expiryDate    DateTime
-  
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt @default(now())
+
   prescriptionItems PrescriptionItem[]
+  movements         StockMovement[]
+
+  @@index([expiryDate])
+  @@index([category])
+}
+
+model StockMovement {
+  id           String   @id @default(uuid())
+  medicineId   String
+  medicine     Medicine @relation(fields: [medicineId], references: [id], onDelete: Cascade)
+  type         String   @default("ADJUSTED") // RECEIVED, DISPENSED, ADJUSTED, RETURNED
+  quantity     Int
+  balanceAfter Int
+  reason       String?
+  reference    String?
+  createdById  String?
+  createdBy    User?    @relation("StockMovementCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt    DateTime @default(now())
+
+  @@index([medicineId, createdAt])
+  @@index([createdAt])
 }
 
 model Prescription {
@@ -385,10 +419,18 @@ model Prescription {
   medicalRecord   MedicalRecord @relation(fields: [medicalRecordId], references: [id], onDelete: Cascade)
   status          String        @default("PENDING")
   notes           String?
+  dispensedAt     DateTime?
+  dispensedById   String?
+  dispensedBy     User?         @relation("PrescriptionDispensedBy", fields: [dispensedById], references: [id], onDelete: SetNull)
+  dispenseNotes   String?
+  cancelledAt     DateTime?
+  cancelReason    String?
   createdAt       DateTime      @default(now())
   updatedAt       DateTime      @updatedAt @default(now())
 
   items PrescriptionItem[]
+
+  @@index([status, createdAt])
 }
 
 model PrescriptionItem {
@@ -399,6 +441,7 @@ model PrescriptionItem {
   medicine       Medicine     @relation(fields: [medicineId], references: [id])
   quantity       Int
   dosage         String
+  unitPrice      Decimal      @default(0) @db.Decimal(10, 2)
 }
 
 // ------------------------------------------------------

@@ -65,11 +65,19 @@ const recordSelect = {
       status: true,
       notes: true,
       createdAt: true,
+      dispensedAt: true,
+      dispenseNotes: true,
+      cancelledAt: true,
+      cancelReason: true,
+      dispensedBy: {
+        select: { firstName: true, lastName: true, email: true },
+      },
       items: {
         select: {
           id: true,
           quantity: true,
           dosage: true,
+          unitPrice: true,
           medicine: { select: { id: true, name: true } },
         },
       },
@@ -82,11 +90,19 @@ const prescriptionSelect = {
   status: true,
   notes: true,
   createdAt: true,
+  dispensedAt: true,
+  dispenseNotes: true,
+  cancelledAt: true,
+  cancelReason: true,
+  dispensedBy: {
+    select: { firstName: true, lastName: true, email: true },
+  },
   items: {
     select: {
       id: true,
       quantity: true,
       dosage: true,
+      unitPrice: true,
       medicine: { select: { id: true, name: true } },
     },
   },
@@ -237,7 +253,9 @@ export class RecordsService {
     }
 
     const items = dto.prescriptions ?? [];
-    await this.ensureMedicinesExist(items.map((item) => item.medicineId));
+    const medicinePrices = await this.loadMedicines(
+      items.map((item) => item.medicineId),
+    );
 
     const record = await this.prisma.medicalRecord.create({
       data: {
@@ -261,6 +279,7 @@ export class RecordsService {
                         medicineId: item.medicineId,
                         quantity: item.quantity,
                         dosage: item.dosage,
+                        unitPrice: medicinePrices.get(item.medicineId) ?? 0,
                       })),
                     },
                   },
@@ -318,7 +337,9 @@ export class RecordsService {
       throw new NotFoundException('Medical record not found');
     }
 
-    await this.ensureMedicinesExist(dto.items.map((item) => item.medicineId));
+    const medicinePrices = await this.loadMedicines(
+      dto.items.map((item) => item.medicineId),
+    );
 
     const prescription = await this.prisma.prescription.create({
       data: {
@@ -330,6 +351,7 @@ export class RecordsService {
             medicineId: item.medicineId,
             quantity: item.quantity,
             dosage: item.dosage,
+            unitPrice: medicinePrices.get(item.medicineId) ?? 0,
           })),
         },
       },
@@ -370,6 +392,7 @@ export class RecordsService {
 
   async medicineOptions() {
     const medicines = await this.prisma.medicine.findMany({
+      where: { isActive: true },
       orderBy: { name: 'asc' },
       select: { id: true, name: true, stockQuantity: true },
     });
@@ -377,14 +400,14 @@ export class RecordsService {
     return { items: medicines };
   }
 
-  private async ensureMedicinesExist(medicineIds: string[]) {
+  private async loadMedicines(medicineIds: string[]) {
     const unique = [...new Set(medicineIds)];
 
-    if (unique.length === 0) return;
+    if (unique.length === 0) return new Map<string, number>();
 
     const found = await this.prisma.medicine.findMany({
-      where: { id: { in: unique } },
-      select: { id: true },
+      where: { id: { in: unique }, isActive: true },
+      select: { id: true, price: true },
     });
 
     if (found.length !== unique.length) {
@@ -392,6 +415,10 @@ export class RecordsService {
         'One or more selected medicines are not available',
       );
     }
+
+    return new Map(
+      found.map((medicine) => [medicine.id, Number(medicine.price) || 0]),
+    );
   }
 
   private serializeRecord(record: RecordRecord) {
@@ -446,21 +473,47 @@ export class RecordsService {
   }
 
   private serializePrescription(prescription: PrescriptionRecord) {
-    return {
-      id: prescription.id,
-      status: prescription.status,
-      statusLabel: humanizeStatus(prescription.status),
-      notes: prescription.notes,
-      createdAt: prescription.createdAt.toISOString(),
-      items: prescription.items.map((item) => ({
+    const items = prescription.items.map((item) => {
+      const unitPrice = Number(item.unitPrice ?? 0);
+      return {
         id: item.id,
         medicineId: item.medicine.id,
         medicine: item.medicine.name,
         quantity: item.quantity,
         dosage: item.dosage,
-      })),
+        unitPrice,
+        lineTotal: Math.round(unitPrice * item.quantity * 100) / 100,
+      };
+    });
+
+    return {
+      id: prescription.id,
+      status: prescription.status,
+      statusLabel: humanizeStatus(prescription.status),
+      notes: prescription.notes,
+      dispensedAt: prescription.dispensedAt?.toISOString() ?? null,
+      dispensedBy: prescription.dispensedBy
+        ? formatUserName(prescription.dispensedBy)
+        : null,
+      dispenseNotes: prescription.dispenseNotes ?? null,
+      cancelledAt: prescription.cancelledAt?.toISOString() ?? null,
+      cancelReason: prescription.cancelReason ?? null,
+      createdAt: prescription.createdAt.toISOString(),
+      items,
+      total: Math.round(
+        items.reduce((total, item) => total + item.lineTotal, 0) * 100,
+      ) / 100,
     };
   }
+}
+
+function formatUserName(user: {
+  firstName: string | null;
+  lastName: string | null;
+  email: string;
+}) {
+  const name = [user.firstName, user.lastName].filter(Boolean).join(' ').trim();
+  return name || user.email;
 }
 
 function parseDateKey(value: string) {

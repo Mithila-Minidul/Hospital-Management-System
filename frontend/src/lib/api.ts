@@ -94,10 +94,19 @@ export type PatientHistoryRecord = {
     id: string;
     status: string;
     statusLabel: string;
+    notes: string | null;
+    dispensedAt: string | null;
+    dispensedBy: string | null;
+    dispenseNotes: string | null;
+    cancelledAt: string | null;
+    cancelReason: string | null;
+    total: number;
     items: {
       medicine: string;
       quantity: number;
       dosage: string;
+      unitPrice: number;
+      lineTotal: number;
     }[];
   }[];
 };
@@ -486,21 +495,29 @@ export type MedicalRecordAppointment = {
   statusLabel: string;
 };
 
-export type PrescriptionItem = {
+export type MedicalRecordPrescriptionItem = {
   id: string;
   medicineId: string;
   medicine: string;
   quantity: number;
   dosage: string;
+  unitPrice: number;
+  lineTotal: number;
 };
 
-export type Prescription = {
+export type MedicalRecordPrescription = {
   id: string;
   status: string;
   statusLabel: string;
   notes: string | null;
+  dispensedAt: string | null;
+  dispensedBy: string | null;
+  dispenseNotes: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
   createdAt: string;
-  items: PrescriptionItem[];
+  items: MedicalRecordPrescriptionItem[];
+  total: number;
 };
 
 export type MedicalRecord = {
@@ -517,7 +534,7 @@ export type MedicalRecord = {
   patient: MedicalRecordPatient;
   doctor: MedicalRecordDoctor;
   appointment: MedicalRecordAppointment | null;
-  prescriptions: Prescription[];
+  prescriptions: MedicalRecordPrescription[];
 };
 
 export type MedicalRecordListQuery = {
@@ -1885,6 +1902,379 @@ export function deleteLabCatalogRequest(id: string) {
   return authorizedFetch<{ id: string; success: boolean }>(
     `/laboratory/catalog/${encodeURIComponent(id)}`,
     { method: "DELETE" },
+  );
+}
+
+// Pharmacy types
+export type MedicineCategory =
+  | "ANALGESIC"
+  | "ANTIBIOTIC"
+  | "ANTIDIABETIC"
+  | "CARDIOVASCULAR"
+  | "RESPIRATORY"
+  | "GASTROINTESTINAL"
+  | "ANTIHISTAMINE"
+  | "HORMONE"
+  | "DIURETIC"
+  | "NSAID"
+  | "VITAMIN"
+  | "DERMATOLOGY"
+  | "OTHER";
+
+export type MedicineForm =
+  | "TABLET"
+  | "CAPSULE"
+  | "SYRUP"
+  | "SUSPENSION"
+  | "INJECTION"
+  | "INHALER"
+  | "CREAM"
+  | "OINTMENT"
+  | "DROPS"
+  | "SUPPOSITORY"
+  | "OTHER";
+
+export type MedicineUnit =
+  | "tablet"
+  | "capsule"
+  | "bottle"
+  | "vial"
+  | "ampoule"
+  | "inhaler"
+  | "tube"
+  | "sachet";
+
+export type MedicineStockStatus =
+  | "IN_STOCK"
+  | "LOW"
+  | "CRITICAL"
+  | "OUT_OF_STOCK"
+  | "EXPIRING"
+  | "EXPIRED"
+  | "INACTIVE";
+
+export type PrescriptionStatus = "PENDING" | "DISPENSED" | "CANCELLED";
+
+export type StockMovementType =
+  | "RECEIVED"
+  | "DISPENSED"
+  | "ADJUSTED"
+  | "RETURNED";
+
+export type Medicine = {
+  id: string;
+  name: string;
+  category: MedicineCategory;
+  categoryLabel: string;
+  form: MedicineForm;
+  formLabel: string;
+  strength: string | null;
+  unit: MedicineUnit;
+  batchNumber: string | null;
+  supplier: string | null;
+  location: string | null;
+  description: string | null;
+  stockQuantity: number;
+  price: number;
+  value: number;
+  expiryDate: string;
+  isActive: boolean;
+  stockStatus: MedicineStockStatus;
+  stockStatusLabel: string;
+  prescriptionCount: number;
+  movementCount: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type MedicineDetail = Medicine & {
+  movements: {
+    id: string;
+    type: StockMovementType;
+    typeLabel: string;
+    quantity: number;
+    balanceAfter: number;
+    reason: string | null;
+    reference: string | null;
+    createdAt: string;
+    createdBy: string;
+  }[];
+};
+
+export type MedicineSummary = {
+  totalMedicines: number;
+  activeMedicines: number;
+  lowStock: number;
+  criticalStock: number;
+  outOfStock: number;
+  expiringSoon: number;
+  expired: number;
+  stockValue: number;
+  pendingPrescriptions: number;
+  dispensedToday: number;
+};
+
+export type MedicineListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  category?: MedicineCategory;
+  stockStatus?: MedicineStockStatus;
+  supplier?: string;
+  sortBy?: "name" | "stockQuantity" | "expiryDate" | "price" | "updatedAt";
+  sortOrder?: "asc" | "desc";
+};
+
+export type MedicineListResult = {
+  items: Medicine[];
+  meta: PaginationMeta;
+};
+
+export type CreateMedicineInput = {
+  name: string;
+  category: MedicineCategory;
+  form: MedicineForm;
+  strength?: string | null;
+  unit: MedicineUnit;
+  batchNumber?: string | null;
+  supplier?: string | null;
+  location?: string | null;
+  description?: string | null;
+  stockQuantity?: number;
+  price: number;
+  expiryDate: string;
+  isActive?: boolean;
+};
+
+export type UpdateMedicineInput = Partial<CreateMedicineInput>;
+
+export type AdjustStockInput = {
+  quantity: number;
+  reason: string;
+};
+
+export type PrescriptionItem = {
+  id: string;
+  medicineId: string;
+  medicineName: string;
+  category: MedicineCategory;
+  categoryLabel: string;
+  form: MedicineForm;
+  formLabel: string;
+  strength: string | null;
+  unit: MedicineUnit;
+  quantity: number;
+  dosage: string;
+  unitPrice: number;
+  lineTotal: number;
+  stockQuantity: number;
+  isActive: boolean;
+  expired: boolean;
+};
+
+export type PrescriptionPatient = {
+  id: string;
+  firstName: string;
+  lastName: string;
+  fullName: string;
+  dateOfBirth: string;
+  age: number;
+  gender: string;
+  phone: string;
+  photoUrl: string | null;
+};
+
+export type PrescriptionDoctor = {
+  id: string;
+  fullName: string;
+  specialization: string;
+  department: string;
+};
+
+export type PrescriptionRecord = {
+  id: string;
+  diagnosis: string;
+  createdAt: string;
+};
+
+export type PrescriptionDispensedBy = {
+  fullName: string;
+};
+
+export type Prescription = {
+  id: string;
+  status: PrescriptionStatus;
+  statusLabel: string;
+  notes: string | null;
+  dispenseNotes: string | null;
+  createdAt: string;
+  dispensedAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+  dispensedBy: string | null;
+  record: PrescriptionRecord;
+  patient: PrescriptionPatient;
+  doctor: PrescriptionDoctor;
+  items: PrescriptionItem[];
+  itemCount: number;
+  totalQuantity: number;
+  total: number;
+};
+
+export type PrescriptionWorklist = {
+  summary: MedicineSummary;
+  queue: Prescription[];
+  dispensed: Prescription[];
+  alerts: {
+    id: string;
+    name: string;
+    category: MedicineCategory;
+    categoryLabel: string;
+    form: MedicineForm;
+    formLabel: string;
+    strength: string | null;
+    unit: MedicineUnit;
+    batchNumber: string | null;
+    stockQuantity: number;
+    price: number;
+    expiryDate: string;
+    stockStatus: MedicineStockStatus;
+    stockStatusLabel: string;
+  }[];
+};
+
+export type PrescriptionListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  status?: PrescriptionStatus;
+  patientId?: string;
+  doctorId?: string;
+  sortBy?: "createdAt" | "dispensedAt";
+  sortOrder?: "asc" | "desc";
+};
+
+export type PrescriptionListResult = {
+  items: Prescription[];
+  meta: PaginationMeta;
+};
+
+export type DispensePrescriptionInput = {
+  notes?: string | null;
+};
+
+export type CancelPrescriptionInput = {
+  reason: string;
+};
+
+// Pharmacy API request functions
+export function pharmacySummaryRequest() {
+  return authorizedFetch<MedicineSummary>("/pharmacy/summary");
+}
+
+export function pharmacyWorklistRequest() {
+  return authorizedFetch<PrescriptionWorklist>("/pharmacy/worklist");
+}
+
+export function medicinesRequest(query: MedicineListQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search) params.set("search", query.search);
+  if (query.category) params.set("category", query.category);
+  if (query.stockStatus) params.set("stockStatus", query.stockStatus);
+  if (query.supplier) params.set("supplier", query.supplier);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+  return authorizedFetch<MedicineListResult>(
+    `/pharmacy/medicines?${params.toString()}`,
+  );
+}
+
+export function medicineRequest(id: string) {
+  return authorizedFetch<MedicineDetail>(
+    `/pharmacy/medicines/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createMedicineRequest(input: CreateMedicineInput) {
+  return authorizedFetch<MedicineDetail>("/pharmacy/medicines", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateMedicineRequest(id: string, input: UpdateMedicineInput) {
+  return authorizedFetch<MedicineDetail>(
+    `/pharmacy/medicines/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function deleteMedicineRequest(id: string) {
+  return authorizedFetch<{ id: string; deleted: boolean }>(
+    `/pharmacy/medicines/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
+export function adjustStockRequest(id: string, input: AdjustStockInput) {
+  return authorizedFetch<MedicineDetail>(
+    `/pharmacy/medicines/${encodeURIComponent(id)}/stock`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function prescriptionsRequest(query: PrescriptionListQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search) params.set("search", query.search);
+  if (query.status) params.set("status", query.status);
+  if (query.patientId) params.set("patientId", query.patientId);
+  if (query.doctorId) params.set("doctorId", query.doctorId);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+  return authorizedFetch<PrescriptionListResult>(
+    `/pharmacy/prescriptions?${params.toString()}`,
+  );
+}
+
+export function prescriptionRequest(id: string) {
+  return authorizedFetch<Prescription>(
+    `/pharmacy/prescriptions/${encodeURIComponent(id)}`,
+  );
+}
+
+export function dispensePrescriptionRequest(
+  id: string,
+  input: DispensePrescriptionInput,
+) {
+  return authorizedFetch<Prescription>(
+    `/pharmacy/prescriptions/${encodeURIComponent(id)}/dispense`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function cancelPrescriptionRequest(
+  id: string,
+  input: CancelPrescriptionInput,
+) {
+  return authorizedFetch<Prescription>(
+    `/pharmacy/prescriptions/${encodeURIComponent(id)}/cancel`,
+    {
+      method: "POST",
+      body: JSON.stringify(input),
+    },
   );
 }
 

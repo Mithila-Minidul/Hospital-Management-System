@@ -462,18 +462,174 @@ const PATIENTS = [
 ] as const;
 
 const MEDICINES = [
-  ['Paracetamol 500 mg', 8, 2.5, 180],
-  ['Amoxicillin 500 mg', 4, 12, 60],
-  ['Metformin 500 mg', 120, 4.5, 300],
-  ['Amlodipine 5 mg', 75, 6, 240],
-  ['Atorvastatin 10 mg', 0, 9.5, 150],
-  ['Salbutamol Inhaler', 18, 680, 40],
-  ['Omeprazole 20 mg', 65, 7.25, 220],
-  ['Cetirizine 10 mg', 14, 3, 85],
-  ['Insulin Glargine 100 IU/mL', 9, 2450, 120],
-  ['Furosemide 40 mg', 42, 5.5, -10],
-  ['Ibuprofen 400 mg', 95, 4, 400],
-  ['Azithromycin 250 mg', 20, 28, 110],
+  {
+    name: 'Paracetamol 500 mg',
+    category: 'ANALGESIC',
+    form: 'TABLET',
+    strength: '500 mg',
+    unit: 'tablet',
+    batchNumber: 'PCM-24118',
+    supplier: 'Ceylon Pharma Distributors',
+    location: 'Shelf A1',
+    description: 'First-line analgesic and antipyretic for mild to moderate pain.',
+    stockQuantity: 8,
+    price: 2.5,
+    expiryInDays: 180,
+  },
+  {
+    name: 'Amoxicillin 500 mg',
+    category: 'ANTIBIOTIC',
+    form: 'CAPSULE',
+    strength: '500 mg',
+    unit: 'capsule',
+    batchNumber: 'AMX-24092',
+    supplier: 'State Pharmaceuticals Corporation',
+    location: 'Shelf B2',
+    description: 'Broad-spectrum penicillin for respiratory and soft-tissue infections.',
+    stockQuantity: 4,
+    price: 12,
+    expiryInDays: 60,
+  },
+  {
+    name: 'Metformin 500 mg',
+    category: 'ANTIDIABETIC',
+    form: 'TABLET',
+    strength: '500 mg',
+    unit: 'tablet',
+    batchNumber: 'MET-24110',
+    supplier: 'Hemas Pharmaceuticals',
+    location: 'Shelf C1',
+    description: 'First-line oral therapy for type 2 diabetes mellitus.',
+    stockQuantity: 120,
+    price: 4.5,
+    expiryInDays: 300,
+  },
+  {
+    name: 'Amlodipine 5 mg',
+    category: 'CARDIOVASCULAR',
+    form: 'TABLET',
+    strength: '5 mg',
+    unit: 'tablet',
+    batchNumber: 'AML-24121',
+    supplier: 'Ceylon Pharma Distributors',
+    location: 'Shelf C2',
+    description: 'Long-acting calcium channel blocker for hypertension.',
+    stockQuantity: 75,
+    price: 6,
+    expiryInDays: 240,
+  },
+  {
+    name: 'Atorvastatin 10 mg',
+    category: 'CARDIOVASCULAR',
+    form: 'TABLET',
+    strength: '10 mg',
+    unit: 'tablet',
+    batchNumber: 'ATV-24077',
+    supplier: 'Hemas Pharmaceuticals',
+    location: 'Shelf C3',
+    description: 'Statin therapy for dyslipidaemia and cardiovascular risk.',
+    stockQuantity: 0,
+    price: 9.5,
+    expiryInDays: 150,
+  },
+  {
+    name: 'Salbutamol Inhaler',
+    category: 'RESPIRATORY',
+    form: 'INHALER',
+    strength: '100 mcg/dose',
+    unit: 'inhaler',
+    batchNumber: 'SLB-24065',
+    supplier: 'GlaxoSmithKline Lanka',
+    location: 'Shelf D1',
+    description: 'Reliever inhaler for asthma and reversible airway obstruction.',
+    stockQuantity: 18,
+    price: 680,
+    expiryInDays: 40,
+  },
+  {
+    name: 'Omeprazole 20 mg',
+    category: 'GASTROINTESTINAL',
+    form: 'CAPSULE',
+    strength: '20 mg',
+    unit: 'capsule',
+    batchNumber: 'OMP-24102',
+    supplier: 'State Pharmaceuticals Corporation',
+    location: 'Shelf B1',
+    description: 'Proton pump inhibitor for reflux and peptic ulcer disease.',
+    stockQuantity: 65,
+    price: 7.25,
+    expiryInDays: 220,
+  },
+  {
+    name: 'Cetirizine 10 mg',
+    category: 'ANTIHISTAMINE',
+    form: 'TABLET',
+    strength: '10 mg',
+    unit: 'tablet',
+    batchNumber: 'CTZ-24088',
+    supplier: 'Ceylon Pharma Distributors',
+    location: 'Shelf A2',
+    description: 'Second-generation antihistamine for allergic rhinitis and urticaria.',
+    stockQuantity: 14,
+    price: 3,
+    expiryInDays: 85,
+  },
+  {
+    name: 'Insulin Glargine 100 IU/mL',
+    category: 'HORMONE',
+    form: 'INJECTION',
+    strength: '100 IU/mL',
+    unit: 'vial',
+    batchNumber: 'INS-24051',
+    supplier: 'Novo Nordisk Lanka',
+    location: 'Cold room 1',
+    description: 'Long-acting basal insulin for type 1 and type 2 diabetes.',
+    stockQuantity: 9,
+    price: 2450,
+    expiryInDays: 120,
+  },
+  {
+    name: 'Furosemide 40 mg',
+    category: 'DIURETIC',
+    form: 'TABLET',
+    strength: '40 mg',
+    unit: 'tablet',
+    batchNumber: 'FRS-23112',
+    supplier: 'Hemas Pharmaceuticals',
+    location: 'Shelf C4',
+    description: 'Loop diuretic for fluid overload and heart failure.',
+    stockQuantity: 42,
+    price: 5.5,
+    expiryInDays: -10,
+  },
+  {
+    name: 'Ibuprofen 400 mg',
+    category: 'NSAID',
+    form: 'TABLET',
+    strength: '400 mg',
+    unit: 'tablet',
+    batchNumber: 'IBU-24119',
+    supplier: 'Ceylon Pharma Distributors',
+    location: 'Shelf A3',
+    description: 'Non-steroidal anti-inflammatory for pain and inflammation.',
+    stockQuantity: 95,
+    price: 4,
+    expiryInDays: 400,
+  },
+  {
+    name: 'Azithromycin 250 mg',
+    category: 'ANTIBIOTIC',
+    form: 'TABLET',
+    strength: '250 mg',
+    unit: 'tablet',
+    batchNumber: 'AZT-24104',
+    supplier: 'State Pharmaceuticals Corporation',
+    location: 'Shelf B3',
+    description: 'Macrolide antibiotic for respiratory and skin infections.',
+    stockQuantity: 20,
+    price: 28,
+    expiryInDays: 110,
+  },
 ] as const;
 
 const APPOINTMENT_REASONS = [
@@ -909,26 +1065,51 @@ async function main() {
   await prisma.doctorSchedule.createMany({ data: schedules });
 
   const medicineIds = new Map<string, string>();
-  for (const [name, stockQuantity, price, expiryInDays] of MEDICINES) {
-    const medicine = await prisma.medicine.upsert({
-      where: { name },
+  const medicinePrices = new Map<string, number>();
+
+  for (const medicine of MEDICINES) {
+    const record = await prisma.medicine.upsert({
+      where: { name: medicine.name },
       update: {
-        stockQuantity,
-        price,
-        expiryDate: addDays(now, expiryInDays),
+        category: medicine.category,
+        form: medicine.form,
+        strength: medicine.strength,
+        unit: medicine.unit,
+        batchNumber: medicine.batchNumber,
+        supplier: medicine.supplier,
+        location: medicine.location,
+        description: medicine.description,
+        stockQuantity: medicine.stockQuantity,
+        price: medicine.price,
+        expiryDate: addDays(now, medicine.expiryInDays),
+        isActive: true,
       },
       create: {
-        id: `demo-med-${name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
-        name,
-        stockQuantity,
-        price,
-        expiryDate: addDays(now, expiryInDays),
+        id: `demo-med-${medicine.name.toLowerCase().replace(/[^a-z0-9]+/g, '-')}`,
+        name: medicine.name,
+        category: medicine.category,
+        form: medicine.form,
+        strength: medicine.strength,
+        unit: medicine.unit,
+        batchNumber: medicine.batchNumber,
+        supplier: medicine.supplier,
+        location: medicine.location,
+        description: medicine.description,
+        stockQuantity: medicine.stockQuantity,
+        price: medicine.price,
+        expiryDate: addDays(now, medicine.expiryInDays),
+        isActive: true,
       },
     });
-    medicineIds.set(name, medicine.id);
+
+    medicineIds.set(medicine.name, record.id);
+    medicinePrices.set(medicine.name, medicine.price);
   }
 
   // Remove only demo operational data; demo staff and inventory are upserted.
+  await prisma.stockMovement.deleteMany({
+    where: { id: { startsWith: `${DEMO_PREFIX}stock-` } },
+  });
   await prisma.prescriptionItem.deleteMany({
     where: { id: { startsWith: DEMO_PREFIX } },
   });
@@ -1273,37 +1454,135 @@ async function main() {
     [5, 'Ibuprofen 400 mg', 'Paracetamol 500 mg'],
     [6, 'Insulin Glargine 100 IU/mL', 'Metformin 500 mg'],
     [7, 'Amoxicillin 500 mg', 'Paracetamol 500 mg'],
+    [8, 'Omeprazole 20 mg', 'Cetirizine 10 mg'],
   ] as const;
+
+  const dispensedPrescriptions = new Map<
+    string,
+    { prescriptionIndex: number; quantity: number }[]
+  >();
 
   for (let index = 0; index < prescriptionPlans.length; index += 1) {
     const [recordIndex, firstMedicine, secondMedicine] =
       prescriptionPlans[index];
     const prescriptionId = `${DEMO_PREFIX}rx-${String(index + 1).padStart(2, '0')}`;
+    const status = index < 5 ? 'DISPENSED' : index === 8 ? 'CANCELLED' : 'PENDING';
+    const dispensedAt =
+      status === 'DISPENSED'
+        ? clampToNow(addDays(medicalRecords[recordIndex].createdAt, 1), now)
+        : null;
+    const items = [
+      {
+        id: `${DEMO_PREFIX}rxitem-${index + 1}-1`,
+        medicineName: firstMedicine,
+        quantity: 10 + index,
+      },
+      {
+        id: `${DEMO_PREFIX}rxitem-${index + 1}-2`,
+        medicineName: secondMedicine,
+        quantity: 5 + index,
+      },
+    ];
+
+    if (status === 'DISPENSED') {
+      for (const item of items) {
+        const lines = dispensedPrescriptions.get(item.medicineName) ?? [];
+        lines.push({ prescriptionIndex: index, quantity: item.quantity });
+        dispensedPrescriptions.set(item.medicineName, lines);
+      }
+    }
 
     await prisma.prescription.create({
       data: {
         id: prescriptionId,
         medicalRecordId: medicalRecords[recordIndex].id,
-        status: index < 5 ? 'DISPENSED' : 'PENDING',
+        status,
+        notes:
+          index % 3 === 0
+            ? 'Take medicines after food and complete the full course.'
+            : null,
+        dispensedAt,
+        dispensedById: status === 'DISPENSED' ? adminUser.id : null,
+        dispenseNotes:
+          status === 'DISPENSED'
+            ? 'Dispensed with written dosing instructions and counselling.'
+            : null,
+        cancelledAt: status === 'CANCELLED' ? addDays(now, -2) : null,
+        cancelReason:
+          status === 'CANCELLED'
+            ? 'Prescriber withdrew the prescription after review.'
+            : null,
         items: {
-          create: [
-            {
-              id: `${DEMO_PREFIX}rxitem-${index + 1}-1`,
-              medicineId: medicineIds.get(firstMedicine)!,
-              quantity: 10 + index,
-              dosage: 'As directed by the prescriber',
-            },
-            {
-              id: `${DEMO_PREFIX}rxitem-${index + 1}-2`,
-              medicineId: medicineIds.get(secondMedicine)!,
-              quantity: 5 + index,
-              dosage: 'As directed by the prescriber',
-            },
-          ],
+          create: items.map((item) => ({
+            id: item.id,
+            medicineId: medicineIds.get(item.medicineName)!,
+            quantity: item.quantity,
+            dosage: 'As directed by the prescriber',
+            unitPrice: medicinePrices.get(item.medicineName) ?? 0,
+          })),
         },
       },
     });
   }
+
+  const stockMovements: {
+    id: string;
+    medicineId: string;
+    type: string;
+    quantity: number;
+    balanceAfter: number;
+    reason: string;
+    reference: string | null;
+    createdById: string | null;
+    createdAt: Date;
+  }[] = [];
+
+  for (const medicine of MEDICINES) {
+    const medicineId = medicineIds.get(medicine.name)!;
+    const slug = medicine.name.toLowerCase().replace(/[^a-z0-9]+/g, '-');
+    const dispensedLines = (dispensedPrescriptions.get(medicine.name) ?? []).sort(
+      (a, b) => a.prescriptionIndex - b.prescriptionIndex,
+    );
+    const totalDispensed = dispensedLines.reduce(
+      (total, line) => total + line.quantity,
+      0,
+    );
+    let balance = medicine.stockQuantity + totalDispensed;
+
+    if (balance > 0) {
+      stockMovements.push({
+        id: `${DEMO_PREFIX}stock-receive-${slug}`,
+        medicineId,
+        type: 'RECEIVED',
+        quantity: balance,
+        balanceAfter: balance,
+        reason: 'Opening stock received',
+        reference: medicine.batchNumber,
+        createdById: adminUser.id,
+        createdAt: addDays(now, -90),
+      });
+    }
+
+    for (const line of dispensedLines) {
+      balance -= line.quantity;
+      stockMovements.push({
+        id: `${DEMO_PREFIX}stock-dispense-${line.prescriptionIndex + 1}-${slug}`,
+        medicineId,
+        type: 'DISPENSED',
+        quantity: -line.quantity,
+        balanceAfter: balance,
+        reason: 'Prescription dispensed',
+        reference: `${DEMO_PREFIX}rx-${String(line.prescriptionIndex + 1).padStart(2, '0')}`,
+        createdById: adminUser.id,
+        createdAt: clampToNow(
+          addDays(medicalRecords[line.prescriptionIndex].createdAt, 1),
+          now,
+        ),
+      });
+    }
+  }
+
+  await prisma.stockMovement.createMany({ data: stockMovements });
 
   await prisma.labTestCatalog.createMany({
     data: LAB_CATALOG.map((entry) => ({

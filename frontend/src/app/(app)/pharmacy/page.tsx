@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { PharmacyWorklistView } from "@/components/pharmacy/pharmacy-worklist";
 
 export const instant = false;
 
 export const metadata: Metadata = {
   title: "Pharmacy",
   description:
-    "Medicine stock, dispensing and expiry monitoring at MediCore Hospital.",
+    "Live pharmacy worklist for medicine inventory, dispensing prescriptions and expiry alerts at MediCore Hospital.",
   robots: { index: false, follow: false },
 };
 
 export default function PharmacyPage() {
-  return <ModuleWorkspace moduleKey="pharmacy" />;
+  return <PharmacyWorklistView />;
 }
