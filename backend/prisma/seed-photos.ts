@@ -3,8 +3,10 @@ import { PrismaPg } from '@prisma/adapter-pg';
 import { v2 as cloudinary } from 'cloudinary';
 import { PrismaClient } from '../generated/prisma/client';
 
-// Uploads a real demo portrait for every staff account so the Cloudinary
-// folder layout can be verified. Safe to re-run: it replaces the same asset.
+// Uploads a real demo portrait for every account that does not have a photo
+// yet — staff users (User.avatarUrl) and patients (Patient.photoUrl) — so the
+// Cloudinary folder layout can be verified. Safe to re-run: accounts with a
+// photo are skipped, and uploads replace the same deterministic asset.
 //
 // Portraits come from randomuser.me (free, real-people photo set).
 
@@ -55,7 +57,9 @@ function configureCloudinary() {
 
 // Deterministic portrait per account (gender-matched where known).
 function portraitUrl(gender: string | null, index: number) {
-  const set = gender === 'FEMALE' ? 'women' : 'men';
+  const set = (gender ?? '').trim().toLowerCase().startsWith('f')
+    ? 'women'
+    : 'men';
   const number = (index % 90) + 1;
   return `https://randomuser.me/api/portraits/${set}/${number}.jpg`;
 }
@@ -100,15 +104,23 @@ async function main() {
 
   const users = await prisma.user.findMany({
     orderBy: { email: 'asc' },
-    select: { id: true, email: true, gender: true, avatarPublicId: true },
+    select: {
+      id: true,
+      email: true,
+      gender: true,
+      avatarUrl: true,
+      avatarPublicId: true,
+    },
   });
 
+  const missingUsers = users.filter((user) => !user.avatarUrl);
   console.log(
-    `Uploading ${users.length} staff portraits to "${FOLDER_ROOT}/avatars"…\n`,
+    `Uploading ${missingUsers.length} staff portraits to "${FOLDER_ROOT}/avatars" ` +
+      `(${users.length - missingUsers.length} already have one)…\n`,
   );
 
   let index = 0;
-  for (const user of users) {
+  for (const user of missingUsers) {
     const source = portraitUrl(user.gender, index);
     index += 1;
 
@@ -140,17 +152,74 @@ async function main() {
     }
   }
 
-  const listing = await cloudinary.api.resources({
-    type: 'upload',
-    prefix: `${FOLDER_ROOT}/avatars`,
-    max_results: 100,
+  const patients = await prisma.patient.findMany({
+    orderBy: { createdAt: 'asc' },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      gender: true,
+      photoUrl: true,
+      photoPublicId: true,
+    },
   });
 
+  const missingPatients = patients.filter((patient) => !patient.photoUrl);
   console.log(
-    `\nAssets now under "${FOLDER_ROOT}/avatars": ${listing.resources.length}`,
+    `\nUploading ${missingPatients.length} patient portraits to "${FOLDER_ROOT}/patients" ` +
+      `(${patients.length - missingPatients.length} already have one)…\n`,
   );
-  for (const resource of listing.resources) {
-    console.log(`  - ${resource.public_id}`);
+
+  let patientIndex = 0;
+  for (const patient of missingPatients) {
+    const source = portraitUrl(patient.gender, patientIndex);
+    patientIndex += 1;
+
+    try {
+      const buffer = await download(source);
+      const image = await uploadBuffer(
+        buffer,
+        'patients',
+        `patient-${patient.id}`,
+      );
+
+      await prisma.patient.update({
+        where: { id: patient.id },
+        data: { photoUrl: image.url, photoPublicId: image.publicId },
+      });
+
+      if (
+        patient.photoPublicId &&
+        patient.photoPublicId !== image.publicId
+      ) {
+        await cloudinary.uploader.destroy(patient.photoPublicId).catch(() => {});
+      }
+
+      console.log(
+        `✓ ${patient.firstName} ${patient.lastName} → ${image.publicId}`,
+      );
+    } catch (error) {
+      console.error(
+        `✗ ${patient.firstName} ${patient.lastName}: ${
+          error instanceof Error ? error.message : error
+        }`,
+      );
+    }
+  }
+
+  for (const category of ['avatars', 'patients']) {
+    const listing = await cloudinary.api.resources({
+      type: 'upload',
+      prefix: `${FOLDER_ROOT}/${category}`,
+      max_results: 500,
+    });
+
+    console.log(
+      `\nAssets now under "${FOLDER_ROOT}/${category}": ${listing.resources.length}`,
+    );
+    for (const resource of listing.resources) {
+      console.log(`  - ${resource.public_id}`);
+    }
   }
 }
 

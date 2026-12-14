@@ -11,6 +11,14 @@ const DEMO_PREFIX = 'demo-';
 const DEMO_PASSWORD = '123456789';
 const DEMO_ADMIN_EMAIL = 'demo.admin@medicore.test';
 
+// Real-people portrait per account (randomuser.me), gender-matched and
+// deterministic by index so reseeds keep the same faces.
+function portraitUrl(gender: string, index: number) {
+  const set = gender.trim().toLowerCase().startsWith('f') ? 'women' : 'men';
+  const number = (index % 90) + 1;
+  return `https://randomuser.me/api/portraits/${set}/${number}.jpg`;
+}
+
 const DEPARTMENTS = [
   {
     id: 'demo-dept-medicine',
@@ -937,6 +945,7 @@ async function main() {
       firstName: 'Nadeesha',
       lastName: 'Bandara',
       gender: 'FEMALE',
+      avatarUrl: portraitUrl('FEMALE', 0),
     },
   });
 
@@ -989,7 +998,7 @@ async function main() {
   }
 
   const doctorIds = new Map<string, string>();
-  for (const doctor of DOCTORS) {
+  for (const [doctorIndex, doctor] of DOCTORS.entries()) {
     const user = await prisma.user.upsert({
       where: { email: doctor.email },
       update: {
@@ -1008,6 +1017,7 @@ async function main() {
         firstName: doctor.firstName,
         lastName: doctor.lastName,
         gender: doctor.gender,
+        avatarUrl: portraitUrl(doctor.gender, doctorIndex + 1),
       },
     });
 
@@ -1213,6 +1223,7 @@ async function main() {
       dateOfBirth: new Date(`${dateOfBirth}T00:00:00.000Z`),
       phone,
       address,
+      photoUrl: portraitUrl(gender, index + 10),
       createdAt: clampToNow(
         atLocalTime(
           addDays(today, -daysAgo),
