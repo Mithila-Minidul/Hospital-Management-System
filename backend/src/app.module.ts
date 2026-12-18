@@ -18,6 +18,7 @@ import { PatientsModule } from './patients/patients.module';
 import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecordsModule } from './records/records.module';
+import { ReportsModule } from './reports/reports.module';
 
 @Module({
   imports: [
@@ -39,6 +40,7 @@ import { RecordsModule } from './records/records.module';
     LaboratoryModule,
     PharmacyModule,
     BillingModule,
+    ReportsModule,
   ],
   controllers: [AppController],
   providers: [
