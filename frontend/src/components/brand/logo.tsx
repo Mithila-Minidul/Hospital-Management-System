@@ -9,6 +9,44 @@ type LogoProps = {
   onClick?: () => void;
 };
 
+type LogoMarkProps = {
+  inverse?: boolean;
+  className?: string;
+  iconClassName?: string;
+};
+
+export function LogoMark({
+  inverse = false,
+  className,
+  iconClassName,
+}: LogoMarkProps) {
+  return (
+    <span
+      className={cn(
+        "flex shrink-0 items-center justify-center rounded-[7px]",
+        inverse ? "bg-white" : "bg-brand-800",
+        className,
+      )}
+    >
+      <svg
+        width="18"
+        height="18"
+        viewBox="0 0 24 24"
+        fill="none"
+        aria-hidden="true"
+        className={iconClassName}
+      >
+        <path
+          d="M12 4.5v15M4.5 12h15"
+          stroke={inverse ? "#0c426b" : "#ffffff"}
+          strokeWidth="2.4"
+          strokeLinecap="round"
+        />
+      </svg>
+    </span>
+  );
+}
+
 export function Logo({
   href = "/",
   className,
@@ -22,27 +60,8 @@ export function Logo({
       onClick={onClick}
       className={cn("inline-flex items-center gap-2.5 rounded-md", className)}
     >
-      <span
-        className={cn(
-          "flex h-9 w-9 shrink-0 items-center justify-center rounded-[7px]",
-          inverse ? "bg-white" : "bg-brand-800",
-        )}
-      >
-        <svg
-          width="18"
-          height="18"
-          viewBox="0 0 24 24"
-          fill="none"
-          aria-hidden="true"
-        >
-          <path
-            d="M12 4.5v15M4.5 12h15"
-            stroke={inverse ? "#0c426b" : "#ffffff"}
-            strokeWidth="2.4"
-            strokeLinecap="round"
-          />
-        </svg>
-      </span>
+      <LogoMark inverse={inverse} className="h-9 w-9" />
+
 
       <span className="flex shrink-0 flex-col justify-center">
         <span

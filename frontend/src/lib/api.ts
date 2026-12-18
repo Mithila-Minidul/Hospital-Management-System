@@ -2430,4 +2430,89 @@ export function cancelInvoiceRequest(id: string) {
   );
 }
 
+export type ReportKind =
+  | "patients"
+  | "appointments"
+  | "revenue"
+  | "laboratory"
+  | "pharmacy"
+  | "staff";
+
+export type ReportValueFormat = "number" | "currency" | "percent" | "hours";
+
+export type ReportSummaryItem = {
+  key: string;
+  label: string;
+  value: number;
+  format: ReportValueFormat;
+};
+
+export type ReportColumn = {
+  key: string;
+  label: string;
+  format: ReportValueFormat | "text";
+  align?: "right";
+};
+
+export type ReportBreakdown = {
+  title: string;
+  subtitle?: string;
+  columns: ReportColumn[];
+  rows: Record<string, string | number>[];
+};
+
+export type ReportSeries = {
+  title: string;
+  metrics: { key: string; label: string; format: ReportValueFormat }[];
+  points: { date: string; label: string; values: Record<string, number> }[];
+};
+
+export type ReportPayload = {
+  kind: ReportKind;
+  title: string;
+  description: string;
+  generatedAt: string;
+  period: { from: string; to: string; days: number };
+  summary: ReportSummaryItem[];
+  series: ReportSeries | null;
+  breakdowns: ReportBreakdown[];
+};
+
+export type ReportsOverview = {
+  generatedAt: string;
+  period: { from: string; to: string; days: number };
+  sections: {
+    kind: ReportKind;
+    title: string;
+    description: string;
+    href: string;
+    headline: ReportSummaryItem[];
+  }[];
+};
+
+export type ReportQuery = {
+  from?: string;
+  to?: string;
+};
+
+function reportQueryString(query: ReportQuery) {
+  const params = new URLSearchParams();
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  const qs = params.toString();
+  return qs ? `?${qs}` : "";
+}
+
+export function reportsOverviewRequest(query: ReportQuery = {}) {
+  return authorizedFetch<ReportsOverview>(
+    `/reports/overview${reportQueryString(query)}`,
+  );
+}
+
+export function reportRequest(kind: ReportKind, query: ReportQuery = {}) {
+  return authorizedFetch<ReportPayload>(
+    `/reports/${kind}${reportQueryString(query)}`,
+  );
+}
+
 

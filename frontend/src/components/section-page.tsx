@@ -20,6 +20,7 @@ export function SectionPage({
   children,
   backHref,
   backLabel = "Back",
+  printHeader,
 }: {
   title: string;
   description: string;
@@ -28,21 +29,28 @@ export function SectionPage({
   children: ReactNode;
   backHref?: string;
   backLabel?: string;
+  /** Print-only letterhead/title block that replaces the on-screen header in print. */
+  printHeader?: ReactNode;
 }) {
   const hasTabs = Boolean(tabs && tabs.length > 0);
 
   return (
-    <div className="enter relative mx-auto w-full max-w-[1400px]">
+    <div
+      className={cn(
+        "enter relative mx-auto w-full max-w-[1400px]",
+        Boolean(printHeader) && "print-document",
+      )}
+    >
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-0 -top-10 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(43,127,186,0.07),transparent_70%)]"
+        className="pointer-events-none absolute inset-x-0 -top-10 h-72 bg-[radial-gradient(60%_100%_at_50%_0%,rgba(43,127,186,0.07),transparent_70%)] print:hidden"
       />
 
       <div className="relative">
         {backHref ? (
           <Link
             href={backHref}
-            className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-ink"
+            className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-ink print:hidden"
           >
             <AppIcon
               name="arrowLeft"
@@ -56,6 +64,7 @@ export function SectionPage({
           className={cn(
             "flex flex-col gap-5 lg:flex-row lg:items-end lg:justify-between",
             backHref && "mt-4",
+            Boolean(printHeader) && "print:hidden",
           )}
         >
           <div className="min-w-0">
@@ -68,13 +77,26 @@ export function SectionPage({
           </div>
 
           {actions ? (
-            <div className="flex flex-wrap items-center gap-2.5">{actions}</div>
+            <div className="flex flex-wrap items-center gap-2.5 print:hidden">
+              {actions}
+            </div>
           ) : null}
         </header>
 
         {hasTabs ? <SectionTabs tabs={tabs as SectionTab[]} /> : null}
 
-        <div className={hasTabs ? "mt-6" : "mt-7"}>{children}</div>
+        {printHeader ? (
+          <div className="hidden print:block">{printHeader}</div>
+        ) : null}
+
+        <div
+          className={cn(
+            hasTabs ? "mt-6" : "mt-7",
+            Boolean(printHeader) && "print:mt-0",
+          )}
+        >
+          {children}
+        </div>
       </div>
     </div>
   );
@@ -85,7 +107,7 @@ function SectionTabs({ tabs }: { tabs: SectionTab[] }) {
   const baseHref = tabs[0]?.href;
 
   return (
-    <div className="mt-7 border-b border-line">
+    <div className="mt-7 border-b border-line print:hidden">
       <div
         role="navigation"
         aria-label="Sections"

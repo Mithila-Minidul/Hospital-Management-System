@@ -300,7 +300,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </a>
 
       <div className="min-h-screen bg-canvas" inert={mobileOpen || signingOut}>
-        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-surface lg:flex">
+        <aside className="fixed inset-y-0 left-0 z-30 hidden w-[264px] flex-col border-r border-line bg-surface lg:flex print:hidden">
           <div className="flex h-16 shrink-0 items-center border-b border-line px-5">
             <Logo href="/dashboard" />
           </div>
@@ -310,8 +310,8 @@ export function AppShell({ children }: { children: ReactNode }) {
           <SidebarFooter />
         </aside>
 
-        <div className="lg:pl-[264px] workspace-canvas min-h-screen">
-          <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85">
+        <div className="lg:pl-[264px] workspace-canvas min-h-screen print:pl-0">
+          <header className="sticky top-0 z-20 border-b border-line bg-surface/95 backdrop-blur supports-[backdrop-filter]:bg-surface/85 print:hidden">
             <div className="flex h-16 items-center gap-3 px-4 sm:px-6 lg:px-8">
               <button
                 ref={menuButtonRef}
@@ -356,7 +356,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           <main
             id="main-content"
             tabIndex={-1}
-            className="mx-auto w-full max-w-[1400px] px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8"
+            className="mx-auto w-full max-w-[1400px] px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:px-0 print:py-0"
           >
             {children}
           </main>

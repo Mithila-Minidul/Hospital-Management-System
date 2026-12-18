@@ -257,6 +257,134 @@
   }
 }
 
+/* Chrome adds its own date/URL/page-number header and footer to printed pages
+   when the top/bottom @page margin is 8mm or more. Keeping vertical margins
+   just under that threshold suppresses browser chrome on every page, while the
+   document supplies its own branded letterhead. */
+@page {
+  size: A4 portrait;
+  margin: 7mm 12mm;
+}
+
+@media print {
+  html,
+  body,
+  .workspace-canvas {
+    background: #ffffff !important;
+  }
+
+  .enter,
+  .enter-fade {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .print-document {
+    max-width: none !important;
+  }
+
+  .print-document-header {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-exact,
+  .report-chart {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  .report-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  .report-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .report-summary-grid[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .report-summary-grid[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .report-summary-grid[data-count="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .report-summary-card {
+    border-top: 2px solid #0f5283 !important;
+  }
+
+  .report-summary-card > div {
+    padding: 12px 14px !important;
+  }
+
+  .report-breakdowns {
+    gap: 12px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] table {
+    font-size: 11px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] th,
+  .report-breakdowns[data-layout="compact"] td {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] th {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    font-size: 8.5px !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] td {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  .report-card h2,
+  .report-card h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

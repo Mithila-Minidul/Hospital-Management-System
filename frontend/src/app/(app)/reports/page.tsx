@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { ReportsOverviewView } from "@/components/reports/reports-view";
 
 export const instant = false;
 
@@ -11,5 +11,5 @@ export const metadata: Metadata = {
 };
 
 export default function ReportsPage() {
-  return <ModuleWorkspace moduleKey="reports" />;
+  return <ReportsOverviewView />;
 }

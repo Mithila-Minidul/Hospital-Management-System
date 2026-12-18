@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { RecordPaymentDialog } from "@/components/billing/billing-dialogs";
 import { invoiceStatusTone } from "@/components/billing/billing-utils";
+import { PrintDocumentHeader } from "@/components/print/print-document-header";
 import { SectionPage } from "@/components/section-page";
 import { Modal } from "@/components/staff/staff-dialog";
 import { Badge } from "@/components/ui/badge";
@@ -142,7 +143,7 @@ export function BillingDetailView({ id }: { id: string }) {
         ) : null}
 
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
-          <Card className="p-5 sm:p-6">
+          <Card className="report-card p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
               <div>
                 <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-subtle">Patient</p>
@@ -195,8 +196,8 @@ export function BillingDetailView({ id }: { id: string }) {
             </div>
           </Card>
 
-          <div className="space-y-4">
-            <Card className="p-5">
+          <div className="space-y-4 print:grid print:grid-cols-2 print:gap-4 print:space-y-0">
+            <Card className="report-card p-5">
               <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-subtle">Balance</p>
               <dl className="mt-3 space-y-2 text-[13px]">
                 <div className="flex justify-between"><dt className="text-muted">Total</dt><dd className="font-medium text-ink">{formatCurrency(invoice.totalAmount)}</dd></div>
@@ -210,7 +211,7 @@ export function BillingDetailView({ id }: { id: string }) {
               </dl>
             </Card>
 
-            <Card className="p-5">
+            <Card className="report-card p-5">
               <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-subtle">Payments</p>
               {invoice.payments.length === 0 ? (
                 <p className="mt-3 text-[12.5px] leading-5 text-muted">No payments recorded yet.</p>
@@ -249,6 +250,25 @@ export function BillingDetailView({ id }: { id: string }) {
       actions={actions}
       backHref="/billing"
       backLabel="Invoices"
+      printHeader={
+        invoice ? (
+          <PrintDocumentHeader
+            documentLabel="Billing document"
+            title={`Invoice ${invoice.invoiceNumber}`}
+            description="Charge lines, payments and balance for this invoice."
+            meta={[
+              `Issued: ${formatDate(invoice.createdAt)}`,
+              `Patient: ${invoice.patient.fullName}`,
+              ...(invoice.createdBy ? [`Billed by: ${invoice.createdBy.fullName}`] : []),
+            ]}
+            badge={
+              <Badge tone={invoiceStatusTone(invoice.status)}>
+                {invoice.statusLabel}
+              </Badge>
+            }
+          />
+        ) : undefined
+      }
     >
       {content}
 
