@@ -4,6 +4,7 @@ import { APP_INTERCEPTOR } from '@nestjs/core';
 import { AppController } from './app.controller';
 import { AppService } from './app.service';
 import { AdmissionsModule } from './admissions/admissions.module';
+import { AuditLogsModule } from './audit-logs/audit-logs.module';
 import { BillingModule } from './billing/billing.module';
 import { AppointmentsModule } from './appointments/appointments.module';
 import { AuthModule } from './auth/auth.module';
@@ -19,6 +20,7 @@ import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecordsModule } from './records/records.module';
 import { ReportsModule } from './reports/reports.module';
+import { UsersModule } from './users/users.module';
 
 @Module({
   imports: [
@@ -41,6 +43,8 @@ import { ReportsModule } from './reports/reports.module';
     PharmacyModule,
     BillingModule,
     ReportsModule,
+    UsersModule,
+    AuditLogsModule,
   ],
   controllers: [AppController],
   providers: [
