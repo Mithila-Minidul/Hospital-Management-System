@@ -1,15 +1,15 @@
 import type { Metadata } from "next";
-import { ModuleWorkspace } from "@/components/module-workspace";
+import { UsersView } from "@/components/administration/users-view";
 
 export const instant = false;
 
 export const metadata: Metadata = {
   title: "Administration",
   description:
-    "Users, roles, access requests and hospital settings at MediCore Hospital.",
+    "Manage staff accounts, roles and access at MediCore Hospital.",
   robots: { index: false, follow: false },
 };
 
 export default function AdministrationPage() {
-  return <ModuleWorkspace moduleKey="administration" />;
+  return <UsersView />;
 }

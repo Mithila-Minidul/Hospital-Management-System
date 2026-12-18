@@ -2515,4 +2515,206 @@ export function reportRequest(kind: ReportKind, query: ReportQuery = {}) {
   );
 }
 
+export type AdminUserStatus = "PENDING" | "ACTIVE" | "SUSPENDED";
+
+export type AdminRole = {
+  id: string;
+  name: string;
+  description: string | null;
+  userCount: number;
+  permissionCount: number;
+  permissions: string[];
+  assignable: boolean;
+};
+
+export type AdminUser = {
+  id: string;
+  email: string;
+  firstName: string | null;
+  lastName: string | null;
+  fullName: string;
+  gender: string | null;
+  avatarUrl: string | null;
+  status: AdminUserStatus | string;
+  statusLabel: string;
+  role: { id: string; name: string; description: string | null };
+  isDoctor: boolean;
+  isEmployee: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type AdminUserListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  role?: string;
+  status?: AdminUserStatus;
+  sortBy?: "createdAt" | "email" | "firstName" | "status";
+  sortOrder?: "asc" | "desc";
+};
+
+export type AdminUserListResult = {
+  items: AdminUser[];
+  meta: PaginationMeta;
+};
+
+export type AdminUserSummary = {
+  total: number;
+  active: number;
+  pending: number;
+  suspended: number;
+  roles: number;
+};
+
+export type AdminRolesResult = {
+  items: AdminRole[];
+};
+
+export type CreateAdminUserInput = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  gender?: string;
+  roleName: string;
+};
+
+export type UpdateAdminUserInput = {
+  firstName?: string;
+  lastName?: string;
+  gender?: string | null;
+  roleName?: string;
+};
+
+export function adminUsersRequest(query: AdminUserListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.role) params.set("role", query.role);
+  if (query.status) params.set("status", query.status);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+  return authorizedFetch<AdminUserListResult>(
+    `/users${search ? `?${search}` : ""}`,
+  );
+}
+
+export function adminUserSummaryRequest() {
+  return authorizedFetch<AdminUserSummary>("/users/summary");
+}
+
+export function adminRolesRequest() {
+  return authorizedFetch<AdminRolesResult>("/users/roles");
+}
+
+export function createAdminUserRequest(input: CreateAdminUserInput) {
+  return authorizedFetch<AdminUser>("/users", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminUserRequest(
+  id: string,
+  input: UpdateAdminUserInput,
+) {
+  return authorizedFetch<AdminUser>(`/users/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateAdminUserStatusRequest(
+  id: string,
+  status: "ACTIVE" | "SUSPENDED",
+) {
+  return authorizedFetch<AdminUser>(
+    `/users/${encodeURIComponent(id)}/status`,
+    {
+      method: "PATCH",
+      body: JSON.stringify({ status }),
+    },
+  );
+}
+
+export function resetAdminUserPasswordRequest(
+  id: string,
+  newPassword: string,
+) {
+  return authorizedFetch<{ id: string; message: string }>(
+    `/users/${encodeURIComponent(id)}/reset-password`,
+    {
+      method: "POST",
+      body: JSON.stringify({ newPassword }),
+    },
+  );
+}
+
+export type AuditLogEntry = {
+  id: string;
+  action: string;
+  entity: string;
+  entityId: string | null;
+  timestamp: string;
+  user: {
+    id: string;
+    email: string;
+    fullName: string;
+    role: string;
+  };
+};
+
+export type AuditLogListQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  action?: string;
+  entity?: string;
+  from?: string;
+  to?: string;
+  sortOrder?: "asc" | "desc";
+};
+
+export type AuditLogListResult = {
+  items: AuditLogEntry[];
+  meta: PaginationMeta;
+};
+
+export type AuditLogOverview = {
+  total: number;
+  today: number;
+  last7Days: number;
+  distinctActors: number;
+  actions: string[];
+  entities: string[];
+  latestAt: string | null;
+};
+
+export function auditLogsRequest(query: AuditLogListQuery = {}) {
+  const params = new URLSearchParams();
+
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.action) params.set("action", query.action);
+  if (query.entity) params.set("entity", query.entity);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+
+  const search = params.toString();
+  return authorizedFetch<AuditLogListResult>(
+    `/audit-logs${search ? `?${search}` : ""}`,
+  );
+}
+
+export function auditLogOverviewRequest() {
+  return authorizedFetch<AuditLogOverview>("/audit-logs/overview");
+}
+
 
