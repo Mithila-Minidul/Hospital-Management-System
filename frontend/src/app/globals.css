@@ -1,26 +1,408 @@
 @import "tailwindcss";
 
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+@theme {
+  --font-sans:
+    var(--font-public-sans), ui-sans-serif, system-ui, -apple-system,
+    "Segoe UI", sans-serif;
+  --font-mono:
+    var(--font-geist-mono), ui-monospace, "SFMono-Regular", Menlo, monospace;
+
+  /* Institutional navy / clinical blue */
+  --color-brand-50: #eff6fc;
+  --color-brand-100: #dcebf6;
+  --color-brand-200: #bad8ee;
+  --color-brand-300: #8bbde0;
+  --color-brand-400: #559dcf;
+  --color-brand-500: #2b7fba;
+  --color-brand-600: #17669f;
+  --color-brand-700: #0f5283;
+  --color-brand-800: #0c426b;
+  --color-brand-900: #0a3456;
+  --color-brand-950: #072642;
+
+  --color-navy: #071f36;
+  --color-navy-deep: #041424;
+
+  --color-canvas: #f4f7fa;
+  --color-surface: #ffffff;
+  --color-surface-strong: #ffffff;
+  --color-surface-muted: #eef3f7;
+  --color-line: #dce4eb;
+  --color-line-strong: #c2cfda;
+  --color-ink: #12202c;
+  --color-muted: #50606e;
+  --color-subtle: #65727e;
+
+  --color-success: #157347;
+  --color-success-soft: #e7f4ec;
+  --color-warning: #946200;
+  --color-warning-soft: #fff4d6;
+  --color-danger: #b42318;
+  --color-danger-soft: #fdecea;
+  --color-info: #0b5c9c;
+  --color-info-soft: #e8f2fa;
+
+  --shadow-card:
+    0 1px 2px 0 rgb(7 31 54 / 0.04), 0 12px 24px -22px rgb(7 31 54 / 0.22);
+  --shadow-header:
+    0 1px 0 0 rgb(7 31 54 / 0.04), 0 12px 32px -28px rgb(7 31 54 / 0.32);
+  --shadow-overlay:
+    0 32px 64px -32px rgb(7 31 54 / 0.28), 0 12px 24px -16px rgb(7 31 54 / 0.12);
+
+  --radius-panel: 12px;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
+@layer base {
+  * {
+    border-color: var(--color-line);
+  }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
+  html {
+    color-scheme: light;
+    scroll-padding-top: 5.5rem;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    html {
+      scroll-behavior: smooth;
+    }
+  }
+
+  body {
+    background-color: var(--color-surface);
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  ::selection {
+    background-color: var(--color-brand-200);
+    color: var(--color-brand-950);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-brand-600);
+    outline-offset: 2px;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  p {
+    text-wrap: pretty;
   }
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+@keyframes enter-up {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes enter-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes reveal-up {
+  from {
+    transform: translate3d(0, 16px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes live-dot {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@keyframes menu-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, -4px, 0) scale(0.985);
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes drawer-in {
+  from {
+    transform: translate3d(-100%, 0, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes bar-rise {
+  from {
+    opacity: 0.35;
+    transform: scaleY(0.08);
+  }
+  to {
+    opacity: 1;
+    transform: scaleY(1);
+  }
+}
+
+@layer utilities {
+  .workspace-canvas {
+    background-color: var(--color-canvas);
+    background-image: linear-gradient(
+      180deg,
+      #e3ebf3 0px,
+      #ecf2f8 210px,
+      #f2f6fa 420px,
+      var(--color-canvas) 640px
+    );
+    background-repeat: no-repeat;
+  }
+
+  .enter {
+    animation: enter-up 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .enter-fade {
+    animation: enter-fade 700ms ease-out both;
+  }
+
+  .enter-1 {
+    animation-delay: 60ms;
+  }
+
+  .enter-2 {
+    animation-delay: 120ms;
+  }
+
+  .enter-3 {
+    animation-delay: 180ms;
+  }
+
+  .enter-4 {
+    animation-delay: 240ms;
+  }
+
+  .enter-5 {
+    animation-delay: 300ms;
+  }
+
+  .live-dot {
+    animation: live-dot 2.8s ease-in-out infinite;
+  }
+
+  .menu-in {
+    animation: menu-in 150ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    transform-origin: top right;
+  }
+
+  .drawer-in {
+    animation: drawer-in 240ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .chart-bar {
+    transform-box: fill-box;
+    transform-origin: bottom;
+    animation: bar-rise 620ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  }
+
+  .scroll-slim {
+    scrollbar-width: thin;
+    scrollbar-color: var(--color-line-strong) transparent;
+  }
+
+  .scroll-slim::-webkit-scrollbar {
+    height: 6px;
+  }
+
+  .scroll-slim::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  .scroll-slim::-webkit-scrollbar-thumb {
+    background-color: var(--color-line-strong);
+    border-radius: 999px;
+  }
+}
+
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reveal {
+      animation: reveal-up linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 32%;
+    }
+  }
+}
+
+/* Chrome adds its own date/URL/page-number header and footer to printed pages
+   when the top/bottom @page margin is 8mm or more. Keeping vertical margins
+   just under that threshold suppresses browser chrome on every page, while the
+   document supplies its own branded letterhead. */
+@page {
+  size: A4 portrait;
+  margin: 7mm 12mm;
+}
+
+@media print {
+  html,
+  body,
+  .workspace-canvas {
+    background: #ffffff !important;
+  }
+
+  .enter,
+  .enter-fade {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
+  .print-document {
+    max-width: none !important;
+  }
+
+  .print-document-header {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .print-exact,
+  .report-chart {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
+
+  .report-card {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    box-shadow: none !important;
+  }
+
+  .report-summary-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    gap: 8px !important;
+  }
+
+  .report-summary-grid[data-count="1"] {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+
+  .report-summary-grid[data-count="2"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+  }
+
+  .report-summary-grid[data-count="4"] {
+    grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+  }
+
+  .report-summary-card {
+    border-top: 2px solid #0f5283 !important;
+  }
+
+  .report-summary-card > div {
+    padding: 12px 14px !important;
+  }
+
+  .report-breakdowns {
+    gap: 12px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] {
+    grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+    gap: 10px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] table {
+    font-size: 11px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] th,
+  .report-breakdowns[data-layout="compact"] td {
+    padding-left: 10px !important;
+    padding-right: 10px !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] th {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+    font-size: 8.5px !important;
+    letter-spacing: 0.04em !important;
+  }
+
+  .report-breakdowns[data-layout="compact"] td {
+    padding-top: 7px !important;
+    padding-bottom: 7px !important;
+  }
+
+  .overflow-x-auto {
+    overflow: visible !important;
+  }
+
+  .report-card h2,
+  .report-card h3 {
+    break-after: avoid;
+    page-break-after: avoid;
+  }
+
+  table {
+    border-collapse: collapse;
+  }
+
+  thead {
+    display: table-header-group;
+  }
+
+  tfoot {
+    display: table-footer-group;
+  }
+
+  tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+
+  .enter,
+  .enter-fade,
+  .live-dot,
+  .menu-in,
+  .drawer-in,
+  .reveal {
+    animation: none !important;
+    opacity: 1 !important;
+    transform: none !important;
+  }
 }
