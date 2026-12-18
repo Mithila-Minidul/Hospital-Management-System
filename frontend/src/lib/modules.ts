@@ -138,7 +138,7 @@ export const HOSPITAL_MODULES: HospitalModule[] = [
     href: "/staff",
     description: "Doctors, staff profiles, schedules and leave.",
     group: "organisation",
-    permissions: ["staff:read", "staff:self", "doctors:read"],
+    permissions: ["staff:read", "doctors:read"],
     icon: "staff",
     capabilities: [
       "Maintain staff and doctor profiles",

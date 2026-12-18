@@ -9,6 +9,7 @@ import { clearToken } from "@/lib/auth";
 import { AppSessionProvider } from "@/lib/app-session";
 import { getUserFullName, getRoleLabel } from "@/lib/user";
 import { getModuleByPath } from "@/lib/modules";
+import { hasAnyPermission } from "@/lib/permissions";
 import { useIdleTimeout } from "@/hooks/use-idle-timeout";
 import { Logo } from "./brand/logo";
 import { AppIcon } from "./app-icon";
@@ -16,10 +17,48 @@ import { AppNav } from "./app-nav";
 import { UserMenu } from "./user-menu";
 import { IdleWarning } from "./idle-warning";
 import { Avatar } from "./ui/avatar";
-import { Button } from "./ui/button";
+import { Button, buttonClassName } from "./ui/button";
 import { Card } from "./ui/card";
 
 type ShellStatus = "loading" | "ready" | "error";
+
+function ModuleAccessRestricted({
+  moduleName,
+  role,
+}: {
+  moduleName: string;
+  role: string;
+}) {
+  return (
+    <div className="enter mx-auto w-full max-w-[680px]">
+      <Card className="p-6 sm:p-7">
+        <span className="flex h-10 w-10 items-center justify-center rounded-full bg-danger-soft text-danger">
+          <AppIcon name="lock" className="h-5 w-5" />
+        </span>
+        <p className="mt-4 text-[10px] font-semibold uppercase tracking-[0.12em] text-danger">
+          Access restricted
+        </p>
+        <h1 className="mt-2 text-[22px] font-semibold tracking-[-0.03em] text-ink">
+          This module is not part of your role
+        </h1>
+        <p className="mt-2 max-w-[560px] text-[12.5px] leading-6 text-muted">
+          The {role} role does not include access to {moduleName}. Hospital
+          administration manages staff access.
+        </p>
+        <Link
+          href="/dashboard"
+          className={buttonClassName({
+            variant: "secondary",
+            className: "mt-5 h-9",
+          })}
+        >
+          <AppIcon name="arrowLeft" className="h-4 w-4" />
+          Back to overview
+        </Link>
+      </Card>
+    </div>
+  );
+}
 
 function WorkspaceLoading() {
   return (
@@ -281,6 +320,12 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const currentModule = getModuleByPath(pathname);
+  const restrictedModule =
+    currentModule &&
+    currentModule.key !== "administration" &&
+    !hasAnyPermission(user.permissions, currentModule.permissions)
+      ? currentModule
+      : null;
   const sectionLabel =
     pathname === "/dashboard"
       ? "Overview"
@@ -358,7 +403,14 @@ export function AppShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             className="mx-auto w-full max-w-[1400px] px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:px-0 print:py-0"
           >
-            {children}
+            {restrictedModule ? (
+              <ModuleAccessRestricted
+                moduleName={restrictedModule.name}
+                role={getRoleLabel(user.role)}
+              />
+            ) : (
+              children
+            )}
           </main>
         </div>
       </div>
