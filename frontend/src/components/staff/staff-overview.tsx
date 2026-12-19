@@ -94,7 +94,7 @@ export function StaffOverview() {
   return (
     <StaffPage
       title="Staff & doctors"
-      description="Maintain the medical team, keep department details current and plan weekly clinic coverage across the hospital."
+      description="Maintain the medical team and department assignments, review clinic coverage, and manage employee registration, attendance and leave records."
       actions={actions}
     >
       {status === "loading" ? (
@@ -486,8 +486,9 @@ function StaffOverviewContent({
       </div>
 
       <p className="mt-4 text-[11px] text-subtle">
-        Weekly schedules repeat until changed. Date-specific leave and clinic
-        exceptions will follow in the staff rota phase.
+        Weekly schedules repeat until changed. Register employees, record
+        attendance and review leave requests from the Staff tabs above; staff
+        can also clock in and request leave from their profile page.
       </p>
     </>
   );
