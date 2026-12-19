@@ -216,6 +216,7 @@ describe('DoctorsService', () => {
           phone: '+94 77 230 4108',
           specialization: 'Consultant Cardiologist',
           licenseNumber: 'SLMC-NEW-1001',
+          consultationFee: 0,
           bio: 'Preventive cardiology',
         },
         select: { id: true },

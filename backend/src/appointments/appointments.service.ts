@@ -110,6 +110,18 @@ export class AppointmentsService {
     if (query.date) {
       const dayStart = parseDateKey(query.date);
       where.dateTime = { gte: dayStart, lt: addDays(dayStart, 1) };
+    } else if (query.from || query.to) {
+      const from = query.from ? parseDateKey(query.from) : null;
+      const to = query.to ? parseDateKey(query.to) : null;
+
+      if (from && to && from.getTime() > to.getTime()) {
+        throw new BadRequestException('from must be on or before to');
+      }
+
+      const range: Prisma.DateTimeFilter = {};
+      if (from) range.gte = from;
+      if (to) range.lt = addDays(to, 1);
+      where.dateTime = range;
     }
 
     if (searchTerms.length > 0) {
