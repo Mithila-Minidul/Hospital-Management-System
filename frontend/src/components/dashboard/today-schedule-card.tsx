@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DashboardData } from "@/lib/api";
 import { AppIcon } from "@/components/app-icon";
 import { Avatar } from "@/components/ui/avatar";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
 import { formatTime } from "@/lib/format";
 import { DashboardPanel } from "./dashboard-panel";
@@ -65,9 +66,17 @@ export function TodayScheduleCard({
                 >
                   {appointment.patientName}
                 </p>
-                <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                  {appointment.doctorName} · {appointment.department}
-                </p>
+                <div className="mt-0.5 flex min-w-0 items-center gap-1.5">
+                  <DoctorAvatar
+                    name={appointment.doctorName}
+                    src={appointment.doctorAvatarUrl}
+                    size="xs"
+                    className="h-4 w-4 text-[7px]"
+                  />
+                  <p className="truncate text-[11.5px] text-muted">
+                    {appointment.doctorName} · {appointment.department}
+                  </p>
+                </div>
               </div>
               <Badge
                 tone={statusTones[appointment.status] ?? "neutral"}

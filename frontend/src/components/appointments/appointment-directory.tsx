@@ -7,6 +7,8 @@ import { useRouter } from "next/navigation";
 import { AppIcon, type IconName } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -684,23 +686,41 @@ export function AppointmentDirectory({
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <Link
-                          href={`/patients/${appointment.patient.id}`}
-                          className="block truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-800 focus-visible:rounded-sm"
-                        >
-                          {appointment.patient.fullName}
-                        </Link>
-                        <p className="mt-0.5 truncate text-[10.5px] text-subtle">
-                          {appointment.patient.age} yrs · {appointment.patient.gender}
-                        </p>
+                        <div className="flex items-center gap-2.5">
+                          <PatientAvatar
+                            name={appointment.patient.fullName}
+                            src={appointment.patient.photoUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <Link
+                              href={`/patients/${appointment.patient.id}`}
+                              className="block truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-800 focus-visible:rounded-sm"
+                            >
+                              {appointment.patient.fullName}
+                            </Link>
+                            <p className="mt-0.5 truncate text-[10.5px] text-subtle">
+                              {appointment.patient.age} yrs · {appointment.patient.gender}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="text-[12.5px] font-medium text-ink">
-                          {appointment.doctor.fullName}
-                        </p>
-                        <p className="mt-0.5 truncate text-[10.5px] text-muted">
-                          {appointment.doctor.specialization}
-                        </p>
+                        <div className="flex items-center gap-2.5">
+                          <DoctorAvatar
+                            name={appointment.doctor.fullName}
+                            src={appointment.doctor.avatarUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] font-medium text-ink">
+                              {appointment.doctor.fullName}
+                            </p>
+                            <p className="mt-0.5 truncate text-[10.5px] text-muted">
+                              {appointment.doctor.specialization}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">
@@ -747,16 +767,29 @@ export function AppointmentDirectory({
                     className="block px-4 py-4 transition-colors hover:bg-brand-50/40"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center rounded-lg bg-brand-50 px-2.5 py-1.5 text-[11px] font-medium text-brand-700">
-                        {formatTime(appointment.dateTime)}
-                      </div>
+                      <PatientAvatar
+                        name={appointment.patient.fullName}
+                        src={appointment.patient.photoUrl}
+                        size="sm"
+                      />
                       <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-semibold tabular-nums text-brand-700">
+                          {formatTime(appointment.dateTime)}
+                        </p>
                         <p className="truncate text-[13.5px] font-semibold text-ink">
                           {appointment.patient.fullName}
                         </p>
-                        <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                          {appointment.doctor.fullName} · {appointment.doctor.department.name}
-                        </p>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <DoctorAvatar
+                            name={appointment.doctor.fullName}
+                            src={appointment.doctor.avatarUrl}
+                            size="xs"
+                            className="h-4 w-4 text-[7px]"
+                          />
+                          <p className="truncate text-[11.5px] text-muted">
+                            {appointment.doctor.fullName} · {appointment.doctor.department.name}
+                          </p>
+                        </div>
                       </div>
                       <Badge
                         tone={statusTone(appointment.status)}
@@ -766,7 +799,7 @@ export function AppointmentDirectory({
                       </Badge>
                     </div>
 
-                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 pl-[64px] text-[11.5px]">
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 pl-[48px] text-[11.5px]">
                       <div className="min-w-0">
                         <dt className="text-subtle">Date</dt>
                         <dd className="mt-0.5 truncate text-muted">
@@ -1050,12 +1083,29 @@ function CalendarBoard({
                               {appointment.durationMinutes} min
                             </span>
                           </div>
-                          <p className="mt-0.5 truncate text-[11.5px] font-semibold text-ink">
-                            {appointment.patient.fullName}
-                          </p>
-                          <p className="truncate text-[10px] text-muted">
-                            {appointment.doctor.fullName}
-                          </p>
+                          <div className="flex items-center gap-2">
+                            <PatientAvatar
+                              name={appointment.patient.fullName}
+                              src={appointment.patient.photoUrl}
+                              size="xs"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-[11.5px] font-semibold text-ink">
+                                {appointment.patient.fullName}
+                              </p>
+                              <div className="flex items-center gap-1">
+                                <DoctorAvatar
+                                  name={appointment.doctor.fullName}
+                                  src={appointment.doctor.avatarUrl}
+                                  size="xs"
+                                  className="h-3.5 w-3.5 text-[6px]"
+                                />
+                                <p className="truncate text-[10px] text-muted">
+                                  {appointment.doctor.fullName}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
                           <Badge
                             tone={statusTone(appointment.status)}
                             className="mt-1 px-1.5 py-0 text-[8px]"

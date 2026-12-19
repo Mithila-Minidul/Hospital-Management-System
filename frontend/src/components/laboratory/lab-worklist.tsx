@@ -12,10 +12,11 @@ import {
   isLabOverdue,
   labPriorityTone,
   labTabs,
-  patientInitials,
 } from "@/components/laboratory/laboratory-utils";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -307,15 +308,30 @@ export function LabWorklistView() {
                     href={`/laboratory/${test.id}`}
                     className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
                   >
-                    <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
-                      <AppIcon name="check" className="h-4 w-4" />
-                    </span>
+                    <PatientAvatar
+                      name={test.patient.fullName}
+                      src={test.patient.photoUrl}
+                      size="sm"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold text-ink">
                         {test.testName}
                       </span>
-                      <span className="mt-0.5 block truncate text-[11px] text-muted">
-                        {test.patient.fullName} · {test.doctor.fullName}
+                      <span className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
+                        <PatientAvatar
+                          name={test.patient.fullName}
+                          src={test.patient.photoUrl}
+                          size="xs"
+                          className="h-3.5 w-3.5 text-[6px]"
+                        />
+                        <span className="truncate">{test.patient.fullName}</span>
+                        <DoctorAvatar
+                          name={test.doctor.fullName}
+                          src={test.doctor.avatarUrl}
+                          size="xs"
+                          className="h-3.5 w-3.5 text-[6px]"
+                        />
+                        <span className="truncate">{test.doctor.fullName}</span>
                       </span>
                     </span>
                     <span className="hidden text-[10.5px] text-subtle sm:block">
@@ -378,9 +394,12 @@ function WorklistCard({
     >
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600">
-            {patientInitials(test.patient)}
-          </span>
+          <PatientAvatar
+            name={test.patient.fullName}
+            src={test.patient.photoUrl}
+            size="sm"
+            className="h-7 w-7 text-[10px]"
+          />
           <span className="min-w-0">
             <span className="block truncate text-[12px] font-semibold text-ink group-hover:text-brand-800">
               {test.patient.fullName}
@@ -402,9 +421,16 @@ function WorklistCard({
       <p className="mt-2 truncate text-[12.5px] font-medium text-ink">
         {test.testName}
       </p>
-      <p className="mt-0.5 truncate text-[10.5px] text-muted">
-        {test.sampleTypeLabel} · {test.doctor.fullName}
-      </p>
+      <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-muted">
+        <span className="truncate">{test.sampleTypeLabel}</span>
+        <DoctorAvatar
+          name={test.doctor.fullName}
+          src={test.doctor.avatarUrl}
+          size="xs"
+          className="h-3.5 w-3.5 text-[6px]"
+        />
+        <span className="truncate">{test.doctor.fullName}</span>
+      </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-1.5">
         <span className="inline-flex items-center gap-1 text-[10px] text-subtle">

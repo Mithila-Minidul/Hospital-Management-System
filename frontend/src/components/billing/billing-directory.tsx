@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { CreateInvoiceDialog } from "@/components/billing/billing-dialogs";
 import {
   INVOICE_STATUS_OPTIONS,
@@ -246,12 +247,16 @@ export function BillingDirectoryView() {
                 href={`/billing/${invoice.id}`}
                 className="group flex items-center gap-4 rounded-lg border border-line bg-surface px-4 py-3 transition-all duration-150 hover:border-brand-300 hover:shadow-card"
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                  <AppIcon name="billing" className="h-5 w-5" />
-                </span>
+                <PatientAvatar
+                  name={invoice.patient.fullName}
+                  src={invoice.patient.photoUrl}
+                  size="md"
+                />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-semibold text-ink">
-                    {invoice.invoiceNumber} · {invoice.patient.fullName}
+                  <p className="flex items-center gap-1.5 truncate text-[13px] font-semibold text-ink">
+                    <span>{invoice.invoiceNumber}</span>
+                    <span aria-hidden="true" className="text-subtle">·</span>
+                    <span className="truncate">{invoice.patient.fullName}</span>
                   </p>
                   <p className="mt-0.5 flex flex-wrap items-center gap-2 text-[11px] text-muted">
                     <span>{formatDate(invoice.createdAt)}</span>

@@ -533,13 +533,20 @@ export function LeaveDirectory() {
                 </select>
               </Field>
             ) : (
-              <div className="rounded-lg border border-line bg-slate-50/70 px-3.5 py-2.5">
-                <p className="text-[12px] font-semibold text-ink">
-                  {editor.leave.employee.fullName}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted">
-                  {editor.leave.employee.designation} · {editor.leave.employee.department.name}
-                </p>
+              <div className="flex items-center gap-2.5 rounded-lg border border-line bg-slate-50/70 px-3.5 py-2.5">
+                <Avatar
+                  name={editor.leave.employee.fullName}
+                  src={editor.leave.employee.avatarUrl}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-ink">
+                    {editor.leave.employee.fullName}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    {editor.leave.employee.designation} · {editor.leave.employee.department.name}
+                  </p>
+                </div>
               </div>
             )}
             <div className="grid gap-4 sm:grid-cols-2">

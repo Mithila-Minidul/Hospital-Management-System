@@ -2,6 +2,9 @@
 
 import { useState } from "react";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
+import { Avatar } from "@/components/ui/avatar";
 import { Modal } from "@/components/staff/staff-dialog";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -1068,9 +1071,25 @@ export function DispensePrescriptionDialog({
           <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-subtle">
             Prescription #{prescription.id.slice(-8).toUpperCase()}
           </p>
-          <p className="mt-1 text-[13px] font-medium text-ink">
-            {prescription.patient.fullName} · {prescription.doctor.fullName}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] font-medium text-ink">
+            <span className="inline-flex items-center gap-1.5">
+              <PatientAvatar
+                name={prescription.patient.fullName}
+                src={prescription.patient.photoUrl}
+                size="xs"
+              />
+              {prescription.patient.fullName}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <DoctorAvatar
+                name={prescription.doctor.fullName}
+                src={prescription.doctor.avatarUrl}
+                size="xs"
+              />
+              {prescription.doctor.fullName}
+            </span>
+          </div>
           <p className="mt-0.5 text-[11.5px] text-muted">
             {prescription.itemCount} item(s) · Total:{" "}
             {formatCurrency(prescription.total)}
@@ -1210,6 +1229,21 @@ export function CancelPrescriptionDialog({
       }
     >
       <div className="space-y-4">
+        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-slate-50/70 px-3 py-2.5">
+          <PatientAvatar
+            name={prescription.patient.fullName}
+            src={prescription.patient.photoUrl}
+            size="sm"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-[12.5px] font-semibold text-ink">
+              {prescription.patient.fullName}
+            </p>
+            <p className="truncate text-[11px] text-muted">
+              {prescription.doctor.fullName} · {prescription.doctor.department}
+            </p>
+          </div>
+        </div>
         <Field
           id="pharmacy-cancel-reason"
           label="Cancellation reason"
@@ -1384,9 +1418,17 @@ export function MedicineDetailDialog({
                       <p className="text-[11px] text-muted truncate">
                         {movement.reason ?? "—"}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-subtle">
-                        {movement.createdBy} ·{" "}
-                        {formatShortDate(movement.createdAt)}
+                      <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-subtle">
+                        <Avatar
+                          name={movement.createdBy}
+                          src={movement.createdByAvatarUrl}
+                          size="xs"
+                          className="h-3.5 w-3.5 text-[6px]"
+                        />
+                        <span className="truncate">
+                          {movement.createdBy} ·{" "}
+                          {formatShortDate(movement.createdAt)}
+                        </span>
                       </p>
                     </div>
                     <p className="text-[11px] text-muted shrink-0">

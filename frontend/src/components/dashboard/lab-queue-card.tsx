@@ -2,6 +2,7 @@ import Link from "next/link";
 import type { DashboardData } from "@/lib/api";
 import { AppIcon } from "@/components/app-icon";
 import { Badge, type BadgeTone } from "@/components/ui/badge";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { formatShortDate, formatTime } from "@/lib/format";
 import { DashboardPanel } from "./dashboard-panel";
 
@@ -62,6 +63,11 @@ export function LabQueueCard({
                 <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
                   <AppIcon name="lab" className="h-4 w-4" />
                 </span>
+                <PatientAvatar
+                  name={test.patientName}
+                  src={test.patientPhotoUrl}
+                  size="sm"
+                />
                 <div className="min-w-0 flex-1">
                   <p
                     className="truncate text-[13px] font-semibold text-ink"

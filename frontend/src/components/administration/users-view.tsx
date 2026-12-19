@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/api";
 import { formatDate, formatNumber, formatPercent } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
-import { getInitialsFromName, getRoleLabel } from "@/lib/user";
+import { getRoleLabel } from "@/lib/user";
 import {
   adminTabs,
   USER_STATUS_OPTIONS,
@@ -455,9 +456,11 @@ export function UsersView() {
                   className="rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong"
                 >
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-700">
-                      {getInitialsFromName(account.fullName)}
-                    </span>
+                    <Avatar
+                      name={account.fullName}
+                      src={account.avatarUrl}
+                      size="sm"
+                    />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">

@@ -515,13 +515,20 @@ export function AttendanceDirectory() {
                 </select>
               </Field>
             ) : (
-              <div className="rounded-lg border border-line bg-slate-50/70 px-3.5 py-2.5">
-                <p className="text-[12px] font-semibold text-ink">
-                  {editor.record.employee.fullName}
-                </p>
-                <p className="mt-0.5 text-[11px] text-muted">
-                  {editor.record.employee.designation} · {editor.record.employee.department.name}
-                </p>
+              <div className="flex items-center gap-2.5 rounded-lg border border-line bg-slate-50/70 px-3.5 py-2.5">
+                <Avatar
+                  name={editor.record.employee.fullName}
+                  src={editor.record.employee.avatarUrl}
+                  size="sm"
+                />
+                <div className="min-w-0">
+                  <p className="text-[12px] font-semibold text-ink">
+                    {editor.record.employee.fullName}
+                  </p>
+                  <p className="mt-0.5 text-[11px] text-muted">
+                    {editor.record.employee.designation} · {editor.record.employee.department.name}
+                  </p>
+                </div>
               </div>
             )}
             <Field id="attendance-date" label="Date" required>

@@ -7,6 +7,8 @@ import { Modal } from "@/components/staff/staff-dialog";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Input, inputClassName } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -315,6 +317,18 @@ export function BookAppointmentModal({
                 </option>
               ))}
             </select>
+            {doctor ? (
+              <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+                <DoctorAvatar
+                  name={doctor.fullName}
+                  src={doctor.avatarUrl}
+                  size="xs"
+                />
+                <span className="truncate text-[12px] text-muted">
+                  {doctor.fullName} — {doctor.specialization}
+                </span>
+              </div>
+            ) : null}
           </Field>
 
           <Field
@@ -350,11 +364,37 @@ export function BookAppointmentModal({
             <dl className="grid gap-2 sm:grid-cols-2 text-[12.5px]">
               <div>
                 <dt className="text-subtle">Patient</dt>
-                <dd className="mt-0.5 font-medium text-ink">{patient ? `${patient.firstName} ${patient.lastName}` : "—"}</dd>
+                <dd className="mt-1 flex items-center gap-2 font-medium text-ink">
+                  {patient ? (
+                    <>
+                      <PatientAvatar
+                        name={`${patient.firstName} ${patient.lastName}`}
+                        src={patient.photoUrl}
+                        size="xs"
+                      />
+                      <span>{patient.firstName} {patient.lastName}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
               <div>
                 <dt className="text-subtle">Doctor</dt>
-                <dd className="mt-0.5 font-medium text-ink">{doctor?.fullName ?? "—"}</dd>
+                <dd className="mt-1 flex items-center gap-2 font-medium text-ink">
+                  {doctor ? (
+                    <>
+                      <DoctorAvatar
+                        name={doctor.fullName}
+                        src={doctor.avatarUrl}
+                        size="xs"
+                      />
+                      <span>{doctor.fullName}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
               <div>
                 <dt className="text-subtle">Date</dt>
@@ -463,11 +503,37 @@ export function BookAppointmentModal({
             <dl className="grid gap-3 sm:grid-cols-2 text-[12.5px]">
               <div>
                 <dt className="text-subtle">Patient</dt>
-                <dd className="mt-0.5 font-medium text-ink">{patient ? `${patient.firstName} ${patient.lastName}` : "—"}</dd>
+                <dd className="mt-1 flex items-center gap-2 font-medium text-ink">
+                  {patient ? (
+                    <>
+                      <PatientAvatar
+                        name={`${patient.firstName} ${patient.lastName}`}
+                        src={patient.photoUrl}
+                        size="xs"
+                      />
+                      <span>{patient.firstName} {patient.lastName}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
               <div>
                 <dt className="text-subtle">Doctor</dt>
-                <dd className="mt-0.5 font-medium text-ink">{doctor?.fullName ?? "—"}</dd>
+                <dd className="mt-1 flex items-center gap-2 font-medium text-ink">
+                  {doctor ? (
+                    <>
+                      <DoctorAvatar
+                        name={doctor.fullName}
+                        src={doctor.avatarUrl}
+                        size="xs"
+                      />
+                      <span>{doctor.fullName}</span>
+                    </>
+                  ) : (
+                    "—"
+                  )}
+                </dd>
               </div>
               <div>
                 <dt className="text-subtle">Department</dt>

@@ -16,6 +16,7 @@ import {
   isLabOverdue,
 } from "@/components/laboratory/laboratory-utils";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { PrintDocumentHeader } from "@/components/print/print-document-header";
 import { SectionPage } from "@/components/section-page";
@@ -390,10 +391,18 @@ export function LabDetailClient({ testId }: { testId: string }) {
                 ) : null}
 
                 {test.verifiedAt ? (
-                  <p className="text-[11px] text-success">
-                    Verified by {test.verifiedBy ?? "laboratory"} on{" "}
-                    {formatDate(test.verifiedAt)} at {formatTime(test.verifiedAt)}
-                    .
+                  <p className="flex items-center gap-1.5 text-[11px] text-success">
+                    <DoctorAvatar
+                      name={test.verifiedBy ?? "laboratory"}
+                      src={test.verifiedByAvatarUrl}
+                      size="xs"
+                      className="h-3.5 w-3.5 text-[6px]"
+                    />
+                    <span>
+                      Verified by {test.verifiedBy ?? "laboratory"} on{" "}
+                      {formatDate(test.verifiedAt)} at{" "}
+                      {formatTime(test.verifiedAt)}.
+                    </span>
                   </p>
                 ) : test.status === "COMPLETED" ? (
                   <p className="text-[11px] text-warning">
@@ -504,9 +513,11 @@ export function LabDetailClient({ testId }: { testId: string }) {
             </div>
             <div className="p-5">
               <div className="flex items-start gap-3">
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                  <AppIcon name="doctor" className="h-[18px] w-[18px]" />
-                </span>
+                <DoctorAvatar
+                  name={test.doctor.fullName}
+                  src={test.doctor.avatarUrl}
+                  size="md"
+                />
                 <div className="min-w-0">
                   <p className="text-[13px] font-semibold text-ink">
                     {test.doctor.fullName}

@@ -8,7 +8,7 @@ export function PatientAvatar({
 }: {
   name: string;
   src?: string | null;
-  size?: Extract<AvatarSize, "sm" | "md" | "lg" | "xl">;
+  size?: Extract<AvatarSize, "xs" | "sm" | "md" | "lg" | "xl">;
   className?: string;
 }) {
   return <Avatar name={name} src={src} size={size} className={className} />;

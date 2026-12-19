@@ -6,6 +6,8 @@ import Link from "next/link";
 import { AppIcon, type IconName } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -463,23 +465,41 @@ export function MedicalRecordDirectory() {
                       className="group transition-colors hover:bg-brand-50/40"
                     >
                       <td className="px-4 py-3.5 pl-6">
-                        <Link
-                          href={`/medical-records/${record.id}`}
-                          className="block truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-800"
-                        >
-                          {record.patient.fullName}
-                        </Link>
-                        <p className="mt-0.5 truncate text-[10.5px] text-subtle">
-                          {record.patient.age} yrs · {record.patient.gender}
-                        </p>
+                        <div className="flex items-center gap-2.5">
+                          <PatientAvatar
+                            name={record.patient.fullName}
+                            src={record.patient.photoUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <Link
+                              href={`/medical-records/${record.id}`}
+                              className="block truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-800"
+                            >
+                              {record.patient.fullName}
+                            </Link>
+                            <p className="mt-0.5 truncate text-[10.5px] text-subtle">
+                              {record.patient.age} yrs · {record.patient.gender}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="text-[12.5px] font-medium text-ink">
-                          {record.doctor.fullName}
-                        </p>
-                        <p className="mt-0.5 truncate text-[10.5px] text-muted">
-                          {record.doctor.department.name}
-                        </p>
+                        <div className="flex items-center gap-2.5">
+                          <DoctorAvatar
+                            name={record.doctor.fullName}
+                            src={record.doctor.avatarUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] font-medium text-ink">
+                              {record.doctor.fullName}
+                            </p>
+                            <p className="mt-0.5 truncate text-[10.5px] text-muted">
+                              {record.doctor.department.name}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="max-w-[260px] px-4 py-3.5">
                         <p className="truncate text-[12.5px] text-ink">
@@ -522,16 +542,29 @@ export function MedicalRecordDirectory() {
                     className="block px-4 py-4 transition-colors hover:bg-brand-50/40"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center rounded-lg bg-brand-50 px-2.5 py-1.5 text-[11px] font-medium text-brand-700">
-                        {formatShortDate(record.createdAt)}
-                      </div>
+                      <PatientAvatar
+                        name={record.patient.fullName}
+                        src={record.patient.photoUrl}
+                        size="sm"
+                      />
                       <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-medium text-brand-700">
+                          {formatShortDate(record.createdAt)}
+                        </p>
                         <p className="truncate text-[13.5px] font-semibold text-ink">
                           {record.patient.fullName}
                         </p>
-                        <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                          {record.doctor.fullName} · {record.doctor.department.name}
-                        </p>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <DoctorAvatar
+                            name={record.doctor.fullName}
+                            src={record.doctor.avatarUrl}
+                            size="xs"
+                            className="h-4 w-4 text-[7px]"
+                          />
+                          <p className="truncate text-[11.5px] text-muted">
+                            {record.doctor.fullName} · {record.doctor.department.name}
+                          </p>
+                        </div>
                       </div>
                       <Badge
                         tone={recordStatusTone(record.status)}
@@ -540,7 +573,7 @@ export function MedicalRecordDirectory() {
                         {record.statusLabel}
                       </Badge>
                     </div>
-                    <p className="mt-2 truncate pl-[64px] text-[12px] text-muted">
+                    <p className="mt-2 truncate pl-[48px] text-[12px] text-muted">
                       {record.diagnosis}
                     </p>
                   </Link>

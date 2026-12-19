@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input, inputClassName } from "@/components/ui/input";
@@ -383,6 +384,7 @@ export function EditAdmissionDialog({
   const [notes, setNotes] = useState(admission.notes ?? "");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const selectedDoctor = doctors.find((doctor) => doctor.id === doctorId) ?? null;
 
   async function submit() {
     setSaving(true);
@@ -445,6 +447,18 @@ export function EditAdmissionDialog({
               className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle"
             />
           </div>
+          {selectedDoctor ? (
+            <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+              <DoctorAvatar
+                name={selectedDoctor.fullName}
+                src={selectedDoctor.avatarUrl}
+                size="xs"
+              />
+              <span className="truncate text-[12px] text-muted">
+                {selectedDoctor.fullName}
+              </span>
+            </div>
+          ) : null}
         </Field>
 
         <Field id="edit-admission-expected" label="Expected discharge">

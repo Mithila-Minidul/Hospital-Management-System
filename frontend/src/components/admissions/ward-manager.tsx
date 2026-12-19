@@ -9,6 +9,7 @@ import {
   wardTypeLabel,
 } from "@/components/admissions/admission-utils";
 import { AppIcon } from "@/components/app-icon";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { ConfirmDialog, Modal } from "@/components/staff/staff-dialog";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
@@ -418,12 +419,24 @@ function WardSetupCard({
                         <span className="font-normal text-muted"> · {bed.notes}</span>
                       ) : null}
                     </p>
-                    <p className="mt-0.5 text-[10.5px] text-muted">
-                      {bed.occupant
-                        ? bed.occupant.patient.fullName
-                        : bed.status === "INACTIVE"
-                          ? "Closed for admissions"
-                          : "Available"}
+                    <p className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-muted">
+                      {bed.occupant ? (
+                        <>
+                          <PatientAvatar
+                            name={bed.occupant.patient.fullName}
+                            src={bed.occupant.patient.photoUrl}
+                            size="xs"
+                            className="h-3.5 w-3.5 text-[6px]"
+                          />
+                          <span className="truncate">
+                            {bed.occupant.patient.fullName}
+                          </span>
+                        </>
+                      ) : bed.status === "INACTIVE" ? (
+                        "Closed for admissions"
+                      ) : (
+                        "Available"
+                      )}
                     </p>
                   </div>
                 </div>

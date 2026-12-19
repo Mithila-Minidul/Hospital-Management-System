@@ -6,6 +6,8 @@ import { AppIcon } from "@/components/app-icon";
 import { PrintDocumentHeader } from "@/components/print/print-document-header";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Field } from "@/components/ui/field";
@@ -361,16 +363,26 @@ function RecordDetail({
           <Card className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                  <AppIcon name="records" className="h-6 w-6" />
-                </span>
+                <PatientAvatar
+                  name={record.patient.fullName}
+                  src={record.patient.photoUrl}
+                  size="lg"
+                />
                 <div>
                   <p className="text-[20px] font-semibold tracking-[-0.02em] text-ink">
                     {record.patient.fullName}
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-muted">
-                    {record.doctor.fullName} · {record.doctor.specialization}
-                  </p>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <DoctorAvatar
+                      name={record.doctor.fullName}
+                      src={record.doctor.avatarUrl}
+                      size="xs"
+                      className="h-4 w-4 text-[7px]"
+                    />
+                    <p className="text-[12.5px] text-muted">
+                      {record.doctor.fullName} · {record.doctor.specialization}
+                    </p>
+                  </div>
                 </div>
               </div>
               <Badge
@@ -531,7 +543,14 @@ function RecordDetail({
 
         <aside className="space-y-5">
           <Card className="p-5">
-            <h3 className="text-[13px] font-semibold text-ink">Patient</h3>
+            <div className="flex items-center gap-2.5">
+              <PatientAvatar
+                name={record.patient.fullName}
+                src={record.patient.photoUrl}
+                size="sm"
+              />
+              <h3 className="text-[13px] font-semibold text-ink">Patient</h3>
+            </div>
             <dl className="mt-3 space-y-2 text-[12.5px]">
               <div className="flex justify-between gap-3">
                 <dt className="text-subtle">Age / Gender</dt>
@@ -560,7 +579,14 @@ function RecordDetail({
           </Card>
 
           <Card className="p-5">
-            <h3 className="text-[13px] font-semibold text-ink">Doctor</h3>
+            <div className="flex items-center gap-2.5">
+              <DoctorAvatar
+                name={record.doctor.fullName}
+                src={record.doctor.avatarUrl}
+                size="sm"
+              />
+              <h3 className="text-[13px] font-semibold text-ink">Doctor</h3>
+            </div>
             <p className="mt-2 text-[13px] font-medium text-ink">
               {record.doctor.fullName}
             </p>

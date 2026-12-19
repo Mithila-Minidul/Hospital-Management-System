@@ -88,6 +88,7 @@ export type PatientHistoryRecord = {
   treatment: string | null;
   createdAt: string;
   doctorName: string;
+  doctorAvatarUrl: string | null;
   department: string;
   specialization: string;
   prescriptions: {
@@ -118,6 +119,7 @@ export type PatientHistoryAppointment = {
   statusLabel: string;
   reason: string | null;
   doctorName: string;
+  doctorAvatarUrl: string | null;
   department: string;
   specialization: string;
 };
@@ -147,6 +149,7 @@ export type PatientHistoryLabTest = {
   verifiedAt: string | null;
   createdAt: string;
   doctorName: string;
+  doctorAvatarUrl: string | null;
   department: string | null;
   specialization: string | null;
 };
@@ -203,6 +206,7 @@ export type DepartmentDoctor = {
   id: string;
   name: string;
   email: string;
+  avatarUrl: string | null;
   status: string;
   specialization: string;
 };
@@ -332,6 +336,7 @@ export type AppointmentPatient = {
   age: number;
   gender: string;
   phone: string;
+  photoUrl: string | null;
 };
 
 export type AppointmentDoctor = {
@@ -339,6 +344,7 @@ export type AppointmentDoctor = {
   fullName: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   specialization: string;
   department: {
     id: string;
@@ -393,6 +399,7 @@ export type AppointmentAvailability = {
   doctor: {
     id: string;
     fullName: string;
+    avatarUrl: string | null;
     specialization: string;
     department: {
       id: string;
@@ -479,6 +486,7 @@ export type MedicalRecordPatient = {
   age: number;
   gender: string;
   phone: string;
+  photoUrl: string | null;
 };
 
 export type MedicalRecordDoctor = {
@@ -486,6 +494,7 @@ export type MedicalRecordDoctor = {
   fullName: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   specialization: string;
   department: {
     id: string;
@@ -517,6 +526,7 @@ export type MedicalRecordPrescription = {
   notes: string | null;
   dispensedAt: string | null;
   dispensedBy: string | null;
+  dispensedByAvatarUrl: string | null;
   dispenseNotes: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
@@ -638,6 +648,7 @@ export type AdmissionBedRef = {
 export type AdmissionDoctorRef = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   specialization: string;
   department: string;
 };
@@ -676,6 +687,7 @@ export type AdmissionObservation = {
   note: string;
   recordedAt: string;
   recordedByName: string;
+  recordedByAvatarUrl: string | null;
 };
 
 export type AdmissionDetail = Admission & {
@@ -863,6 +875,7 @@ export type LabPatient = {
 export type LabDoctorRef = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   specialization: string;
   department: string;
 };
@@ -899,6 +912,7 @@ export type LabTest = {
   doctor: LabDoctorRef;
   catalog: LabCatalogRef | null;
   verifiedBy: string | null;
+  verifiedByAvatarUrl: string | null;
 };
 
 export type LabSummary = {
@@ -1042,6 +1056,7 @@ export type DashboardData = {
       patientName: string;
       patientPhotoUrl: string | null;
       doctorName: string;
+      doctorAvatarUrl: string | null;
       department: string;
       status: string;
       statusLabel: string;
@@ -1062,6 +1077,7 @@ export type DashboardData = {
       id: string;
       testName: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       status: string;
       statusLabel: string;
       requestedAt: string;
@@ -2007,6 +2023,7 @@ export type MedicineDetail = Medicine & {
     reference: string | null;
     createdAt: string;
     createdBy: string;
+    createdByAvatarUrl: string | null;
   }[];
 };
 
@@ -2096,6 +2113,7 @@ export type PrescriptionPatient = {
 export type PrescriptionDoctor = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   specialization: string;
   department: string;
 };
@@ -2121,6 +2139,7 @@ export type Prescription = {
   cancelledAt: string | null;
   cancelReason: string | null;
   dispensedBy: string | null;
+  dispensedByAvatarUrl: string | null;
   record: PrescriptionRecord;
   patient: PrescriptionPatient;
   doctor: PrescriptionDoctor;
@@ -2313,7 +2332,7 @@ export type BillingSummary = {
 export type InvoiceSummary = {
   id: string;
   invoiceNumber: string;
-  patient: { id: string; fullName: string };
+  patient: { id: string; fullName: string; photoUrl: string | null };
   status: InvoiceStatus;
   statusLabel: string;
   totalAmount: number;
@@ -2347,7 +2366,12 @@ export type InvoicePayment = {
 
 export type InvoiceDetail = InvoiceSummary & {
   cancelledAt: string | null;
-  createdBy: { id: string; fullName: string; email: string } | null;
+  createdBy: {
+    id: string;
+    fullName: string;
+    email: string;
+    avatarUrl: string | null;
+  } | null;
   items: InvoiceItem[];
   payments: InvoicePayment[];
 };
@@ -2669,6 +2693,7 @@ export type AuditLogEntry = {
     id: string;
     email: string;
     fullName: string;
+    avatarUrl: string | null;
     role: string;
   };
 };

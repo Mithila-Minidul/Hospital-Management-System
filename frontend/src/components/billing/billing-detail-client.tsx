@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/app-icon";
+import { Avatar } from "@/components/ui/avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { RecordPaymentDialog } from "@/components/billing/billing-dialogs";
 import { invoiceStatusTone } from "@/components/billing/billing-utils";
 import { PrintDocumentHeader } from "@/components/print/print-document-header";
@@ -145,13 +147,31 @@ export function BillingDetailView({ id }: { id: string }) {
         <div className="grid gap-4 lg:grid-cols-[1fr_320px]">
           <Card className="report-card p-5 sm:p-6">
             <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-subtle">Patient</p>
-                <p className="mt-1 text-[16px] font-semibold text-ink">{invoice.patient.fullName}</p>
-                <p className="mt-0.5 text-[12px] text-muted">
-                  Issued {formatDate(invoice.createdAt)}
-                  {invoice.createdBy ? ` · by ${invoice.createdBy.fullName}` : ""}
-                </p>
+              <div className="flex items-start gap-3">
+                <PatientAvatar
+                  name={invoice.patient.fullName}
+                  src={invoice.patient.photoUrl}
+                  size="md"
+                />
+                <div>
+                  <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-subtle">Patient</p>
+                  <p className="mt-1 text-[16px] font-semibold text-ink">{invoice.patient.fullName}</p>
+                  <p className="mt-0.5 flex flex-wrap items-center gap-1 text-[12px] text-muted">
+                    <span>Issued {formatDate(invoice.createdAt)}</span>
+                    {invoice.createdBy ? (
+                      <span className="inline-flex items-center gap-1">
+                        <span aria-hidden="true">· by</span>
+                        <Avatar
+                          name={invoice.createdBy.fullName}
+                          src={invoice.createdBy.avatarUrl}
+                          size="xs"
+                          className="h-3.5 w-3.5 text-[6px]"
+                        />
+                        <span>{invoice.createdBy.fullName}</span>
+                      </span>
+                    ) : null}
+                  </p>
+                </div>
               </div>
               <div className="text-right">
                 <p className="text-[11px] font-medium uppercase tracking-[0.08em] text-subtle">Total</p>

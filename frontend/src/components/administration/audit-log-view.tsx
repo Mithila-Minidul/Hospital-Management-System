@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -494,13 +495,20 @@ export function AuditLogView() {
                   </p>
                 </div>
 
-                <div className="min-w-0 sm:w-[220px]">
-                  <p className="truncate text-[12.5px] font-medium text-ink">
-                    {entry.user.fullName}
-                  </p>
-                  <p className="truncate text-[11.5px] text-subtle">
-                    {getRoleLabel(entry.user.role)} · {entry.user.email}
-                  </p>
+                <div className="flex min-w-0 items-center gap-2.5 sm:w-[240px]">
+                  <Avatar
+                    name={entry.user.fullName}
+                    src={entry.user.avatarUrl}
+                    size="xs"
+                  />
+                  <div className="min-w-0">
+                    <p className="truncate text-[12.5px] font-medium text-ink">
+                      {entry.user.fullName}
+                    </p>
+                    <p className="truncate text-[11.5px] text-subtle">
+                      {getRoleLabel(entry.user.role)} · {entry.user.email}
+                    </p>
+                  </div>
                 </div>
               </li>
             ))}
