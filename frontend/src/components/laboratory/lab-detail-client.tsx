@@ -17,6 +17,7 @@ import {
 } from "@/components/laboratory/laboratory-utils";
 import { AppIcon } from "@/components/app-icon";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
+import { PrintDocumentHeader } from "@/components/print/print-document-header";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClassName } from "@/components/ui/button";
@@ -160,6 +161,14 @@ export function LabDetailClient({ testId }: { testId: string }) {
       backLabel="Test orders"
       actions={
         <>
+          <Button
+            variant="secondary"
+            onClick={() => window.print()}
+            className="h-9 px-3.5"
+          >
+            <AppIcon name="file" className="h-3.5 w-3.5" />
+            Print report
+          </Button>
           <Badge
             tone={labStatusTone(test.status)}
             className="h-9 px-3 text-[10px]"
@@ -233,6 +242,23 @@ export function LabDetailClient({ testId }: { testId: string }) {
             </Badge>
           )}
         </>
+      }
+      printHeader={
+        <PrintDocumentHeader
+          documentLabel="Laboratory report"
+          title={test.testName}
+          description={`Patient: ${test.patient.fullName} · ${test.patient.age} yrs · ${test.patient.gender} · Ordered by ${test.doctor.fullName} (${test.doctor.specialization})`}
+          meta={[
+            `Requested: ${formatDate(test.createdAt)} at ${formatTime(test.createdAt)}`,
+            `Status: ${test.statusLabel}`,
+            ...(test.verifiedAt
+              ? [`Verified: ${formatDate(test.verifiedAt)}`]
+              : []),
+          ]}
+          badge={
+            <Badge tone={labStatusTone(test.status)}>{test.statusLabel}</Badge>
+          }
+        />
       }
     >
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">

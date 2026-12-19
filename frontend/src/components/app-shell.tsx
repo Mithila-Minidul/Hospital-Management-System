@@ -320,10 +320,23 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const currentModule = getModuleByPath(pathname);
+  const requiredPermissions = currentModule
+    ? currentModule.key === "staff" &&
+      (pathname.startsWith("/staff/employees") ||
+        pathname.startsWith("/staff/attendance") ||
+        pathname.startsWith("/staff/leaves"))
+      ? ["staff:read"]
+      : currentModule.key === "staff" &&
+          (pathname.startsWith("/staff/doctors") ||
+            pathname.startsWith("/staff/departments") ||
+            pathname.startsWith("/staff/schedules"))
+        ? ["doctors:read"]
+        : currentModule.permissions
+    : [];
   const restrictedModule =
     currentModule &&
     currentModule.key !== "administration" &&
-    !hasAnyPermission(user.permissions, currentModule.permissions)
+    !hasAnyPermission(user.permissions, requiredPermissions)
       ? currentModule
       : null;
   const sectionLabel =

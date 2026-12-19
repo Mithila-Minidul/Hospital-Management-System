@@ -1,10 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
-import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { DispensePrescriptionDialog } from "@/components/pharmacy/pharmacy-dialogs";
 import {
   formatElapsed,
@@ -21,10 +19,8 @@ import { useAppSession } from "@/lib/app-session";
 import {
   type Prescription,
   type PrescriptionItem,
-  dispensePrescriptionRequest,
   prescriptionRequest,
 } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
 
@@ -38,30 +34,42 @@ export function PharmacyPrescriptionDetailView({ id }: { id: string }) {
   const [status, setStatus] = useState<Status>("loading");
   const [refreshError, setRefreshError] = useState(false);
   const [dispenseOpen, setDispenseOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = async () => {
-    try {
-      const data = await prescriptionRequest(id);
-      setPrescription(data);
-      setStatus("ready");
-      setRefreshError(false);
-    } catch {
-      if (prescription) {
-        setRefreshError(true);
-      } else {
-        setStatus("error");
-      }
-    }
-  };
+  const [reloadKey, setReloadKey] = useState(0);
+  const hasPrescription = useRef(false);
 
   useEffect(() => {
-    void load();
-  }, [id]);
+    let active = true;
+
+    prescriptionRequest(id)
+      .then((data) => {
+        if (!active) return;
+        hasPrescription.current = true;
+        setPrescription(data);
+        setStatus("ready");
+        setRefreshError(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        if (hasPrescription.current) {
+          setRefreshError(true);
+        } else {
+          setStatus("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, reloadKey]);
+
+  function reload(showLoading: boolean) {
+    if (showLoading) setStatus("loading");
+    setReloadKey((key) => key + 1);
+  }
 
   function handleDispensed() {
     setDispenseOpen(false);
-    void load();
+    reload(false);
   }
 
   function handleDispense() {
@@ -108,7 +116,7 @@ export function PharmacyPrescriptionDetailView({ id }: { id: string }) {
           title="We couldn't load this prescription"
           description="The prescription could not be found or the pharmacy service did not respond."
           action={
-            <Button variant="secondary" onClick={() => void load()}>
+            <Button variant="secondary" onClick={() => reload(true)}>
               Try again
             </Button>
           }

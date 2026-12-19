@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
+import { PrintDocumentHeader } from "@/components/print/print-document-header";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
 import { Button, buttonClassName } from "@/components/ui/button";
@@ -309,6 +310,14 @@ function RecordDetail({
 
   const actions = (
     <>
+      <Button
+        variant="secondary"
+        onClick={() => window.print()}
+        className="h-9"
+      >
+        <AppIcon name="file" className="h-4 w-4" />
+        Print report
+      </Button>
       {canWrite ? (
         <Button variant="secondary" onClick={openEdit} className="h-9">
           <AppIcon name="edit" className="h-4 w-4" />
@@ -331,6 +340,21 @@ function RecordDetail({
       actions={actions}
       backHref="/medical-records"
       backLabel="Medical records"
+      printHeader={
+        <PrintDocumentHeader
+          documentLabel="Medical record"
+          title={record.diagnosis}
+          description={`Patient: ${record.patient.fullName} · ${record.patient.age} yrs · ${record.patient.gender} · ${record.doctor.fullName} (${record.doctor.specialization}, ${record.doctor.department.name})`}
+          meta={[
+            `Recorded: ${formatDate(record.createdAt)} at ${formatTime(record.createdAt)}`,
+            `Follow-up: ${record.followUpDate ? formatDateOnly(record.followUpDate) : "Not scheduled"}`,
+            `Status: ${record.statusLabel}`,
+          ]}
+          badge={
+            <Badge tone={statusTone(record.status)}>{record.statusLabel}</Badge>
+          }
+        />
+      }
     >
       <div className="grid gap-5 lg:grid-cols-[1fr_340px]">
         <div className="space-y-5">

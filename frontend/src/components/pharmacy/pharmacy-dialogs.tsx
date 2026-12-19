@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppIcon } from "@/components/app-icon";
 import { Modal } from "@/components/staff/staff-dialog";
 import { Button } from "@/components/ui/button";
@@ -421,20 +421,28 @@ export function EditMedicineDialog({
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(medicine?.name ?? "");
   const [category, setCategory] = useState<UpdateMedicineInput["category"]>(
-    "ANALGESIC",
+    medicine?.category ?? "ANALGESIC",
   );
-  const [form, setForm] = useState<UpdateMedicineInput["form"]>("TABLET");
-  const [strength, setStrength] = useState("");
-  const [unit, setUnit] = useState<UpdateMedicineInput["unit"]>("tablet");
-  const [batchNumber, setBatchNumber] = useState("");
-  const [supplier, setSupplier] = useState("");
-  const [location, setLocation] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
-  const [isActive, setIsActive] = useState(true);
+  const [form, setForm] = useState<UpdateMedicineInput["form"]>(
+    medicine?.form ?? "TABLET",
+  );
+  const [strength, setStrength] = useState(medicine?.strength ?? "");
+  const [unit, setUnit] = useState<UpdateMedicineInput["unit"]>(
+    medicine?.unit ?? "tablet",
+  );
+  const [batchNumber, setBatchNumber] = useState(medicine?.batchNumber ?? "");
+  const [supplier, setSupplier] = useState(medicine?.supplier ?? "");
+  const [location, setLocation] = useState(medicine?.location ?? "");
+  const [description, setDescription] = useState(medicine?.description ?? "");
+  const [price, setPrice] = useState(
+    medicine ? String(medicine.price) : "",
+  );
+  const [expiryDate, setExpiryDate] = useState(
+    medicine?.expiryDate.split("T")[0] ?? "",
+  );
+  const [isActive, setIsActive] = useState(medicine?.isActive ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -442,23 +450,6 @@ export function EditMedicineDialog({
     price?: string;
     expiryDate?: string;
   }>({});
-
-  useEffect(() => {
-    if (medicine) {
-      setName(medicine.name);
-      setCategory(medicine.category);
-      setForm(medicine.form);
-      setStrength(medicine.strength ?? "");
-      setUnit(medicine.unit);
-      setBatchNumber(medicine.batchNumber ?? "");
-      setSupplier(medicine.supplier ?? "");
-      setLocation(medicine.location ?? "");
-      setDescription(medicine.description ?? "");
-      setPrice(String(medicine.price));
-      setExpiryDate(medicine.expiryDate.split("T")[0]);
-      setIsActive(medicine.isActive);
-    }
-  }, [medicine]);
 
   async function submit() {
     if (!medicine) return;
@@ -892,13 +883,6 @@ export function AdjustStockDialog({
     reason?: string;
   }>({});
 
-  useEffect(() => {
-    if (medicine) {
-      setQuantity("");
-      setReason("");
-    }
-  }, [medicine, open]);
-
   async function submit() {
     if (!medicine) return;
 
@@ -1031,12 +1015,6 @@ export function DispensePrescriptionDialog({
   const [notes, setNotes] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (prescription) {
-      setNotes("");
-    }
-  }, [prescription, open]);
 
   async function submit() {
     if (!prescription) return;
@@ -1173,12 +1151,6 @@ export function CancelPrescriptionDialog({
   const [reason, setReason] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
-
-  useEffect(() => {
-    if (prescription) {
-      setReason("");
-    }
-  }, [prescription, open]);
 
   async function submit() {
     if (!prescription) return;
