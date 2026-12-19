@@ -326,6 +326,7 @@ describe('PatientsService', () => {
         verifiedAt: null,
         createdAt: '2026-02-11T07:30:00.000Z',
         doctorName: 'Anushka Perera',
+        doctorAvatarUrl: null,
         department: 'Cardiology',
         specialization: 'Cardiology',
       });

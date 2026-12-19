@@ -429,7 +429,7 @@ export class PatientsService {
             firstName: true,
             lastName: true,
             specialization: true,
-            user: { select: { email: true } },
+            user: { select: { email: true, avatarUrl: true } },
             department: { select: { name: true } },
           },
         },
@@ -465,7 +465,7 @@ export class PatientsService {
             firstName: true,
             lastName: true,
             specialization: true,
-            user: { select: { email: true } },
+            user: { select: { email: true, avatarUrl: true } },
             department: { select: { name: true } },
           },
         },
@@ -522,7 +522,7 @@ export class PatientsService {
         firstName: true,
         lastName: true,
         specialization: true,
-        user: { select: { email: true } },
+        user: { select: { email: true, avatarUrl: true } },
         department: { select: { name: true } },
       },
     });
@@ -563,6 +563,7 @@ export class PatientsService {
         record.doctor.lastName,
         record.doctor.user.email,
       ),
+      doctorAvatarUrl: record.doctor.user.avatarUrl,
       department: record.doctor.department.name,
       specialization: record.doctor.specialization,
       prescriptions: record.prescriptions.map((prescription) => ({
@@ -596,6 +597,7 @@ export class PatientsService {
         appointment.doctor.lastName,
         appointment.doctor.user.email,
       ),
+      doctorAvatarUrl: appointment.doctor.user.avatarUrl,
       department: appointment.doctor.department.name,
       specialization: appointment.doctor.specialization,
     };
@@ -642,6 +644,7 @@ export class PatientsService {
             test.doctor.user.email,
           )
         : 'Unassigned',
+      doctorAvatarUrl: test.doctor?.user.avatarUrl ?? null,
       department: test.doctor?.department.name ?? null,
       specialization: test.doctor?.specialization ?? null,
     };

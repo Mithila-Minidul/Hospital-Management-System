@@ -24,6 +24,7 @@ const patientSelect = {
   id: true,
   firstName: true,
   lastName: true,
+  photoUrl: true,
 } satisfies Prisma.PatientSelect;
 
 const invoiceListSelect = {
@@ -50,7 +51,13 @@ const invoiceDetailSelect = {
   updatedAt: true,
   cancelledAt: true,
   createdBy: {
-    select: { id: true, firstName: true, lastName: true, email: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      avatarUrl: true,
+    },
   },
   items: {
     orderBy: { createdAt: 'asc' },
@@ -606,6 +613,7 @@ export class BillingService {
       patient: {
         id: invoice.patient.id,
         fullName: patientFullName(invoice.patient),
+        photoUrl: invoice.patient.photoUrl,
       },
       status: invoice.status,
       statusLabel: INVOICE_STATUS_LABELS[invoice.status] ?? invoice.status,
@@ -640,6 +648,7 @@ export class BillingService {
               patientFullName(invoice.createdBy) ||
               invoice.createdBy.email,
             email: invoice.createdBy.email,
+            avatarUrl: invoice.createdBy.avatarUrl,
           }
         : null,
       items: invoice.items.map((item) => ({

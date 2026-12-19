@@ -45,7 +45,7 @@ const doctorSelect = {
   firstName: true,
   lastName: true,
   specialization: true,
-  user: { select: { email: true } },
+  user: { select: { email: true, avatarUrl: true } },
   department: { select: { name: true } },
 } satisfies Prisma.DoctorSelect;
 
@@ -86,7 +86,9 @@ const medicineDetailSelect = {
       reason: true,
       reference: true,
       createdAt: true,
-      createdBy: { select: { firstName: true, lastName: true, email: true } },
+      createdBy: {
+        select: { firstName: true, lastName: true, email: true, avatarUrl: true },
+      },
     },
   },
 } satisfies Prisma.MedicineSelect;
@@ -101,7 +103,7 @@ const prescriptionSelect = {
   cancelledAt: true,
   cancelReason: true,
   dispensedBy: {
-    select: { firstName: true, lastName: true, email: true },
+    select: { firstName: true, lastName: true, email: true, avatarUrl: true },
   },
   medicalRecord: {
     select: {
@@ -903,6 +905,7 @@ export class PharmacyService {
         createdBy: movement.createdBy
           ? formatUserName(movement.createdBy)
           : 'System',
+        createdByAvatarUrl: movement.createdBy?.avatarUrl ?? null,
       })),
     };
   }
@@ -957,6 +960,7 @@ export class PharmacyService {
       dispensedBy: prescription.dispensedBy
         ? formatUserName(prescription.dispensedBy)
         : null,
+      dispensedByAvatarUrl: prescription.dispensedBy?.avatarUrl ?? null,
       record: {
         id: prescription.medicalRecord.id,
         diagnosis: prescription.medicalRecord.diagnosis,
@@ -980,6 +984,7 @@ export class PharmacyService {
           doctor.lastName,
           doctor.user.email,
         ),
+        avatarUrl: doctor.user.avatarUrl,
         specialization: doctor.specialization,
         department: doctor.department.name,
       },

@@ -66,6 +66,7 @@ export type DashboardData = {
       patientName: string;
       patientPhotoUrl: string | null;
       doctorName: string;
+      doctorAvatarUrl: string | null;
       department: string;
       status: string;
       statusLabel: string;
@@ -86,6 +87,7 @@ export type DashboardData = {
       id: string;
       testName: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       status: string;
       statusLabel: string;
       requestedAt: string;
@@ -221,7 +223,7 @@ export class DashboardService {
               firstName: true,
               lastName: true,
               specialization: true,
-              user: { select: { email: true } },
+              user: { select: { email: true, avatarUrl: true } },
               department: { select: { name: true } },
             },
           },
@@ -287,6 +289,7 @@ export class DashboardService {
           appointment.doctor.lastName,
           appointment.doctor.user.email,
         ),
+        doctorAvatarUrl: appointment.doctor.user.avatarUrl,
         department: appointment.doctor.department.name,
         status: appointment.status,
         statusLabel:
@@ -406,7 +409,12 @@ export class DashboardService {
       patientIds.length > 0
         ? await this.prisma.patient.findMany({
             where: { id: { in: patientIds } },
-            select: { id: true, firstName: true, lastName: true },
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              photoUrl: true,
+            },
           })
         : [];
     const patientNames = new Map(
@@ -414,6 +422,9 @@ export class DashboardService {
         patient.id,
         `${patient.firstName} ${patient.lastName}`,
       ]),
+    );
+    const patientPhotos = new Map(
+      patients.map((patient) => [patient.id, patient.photoUrl]),
     );
 
     const counts = new Map(
@@ -431,6 +442,7 @@ export class DashboardService {
         id: test.id,
         testName: test.testName,
         patientName: patientNames.get(test.patientId) ?? 'Patient',
+        patientPhotoUrl: patientPhotos.get(test.patientId) ?? null,
         status: test.status,
         statusLabel: LAB_STATUS_LABELS[test.status] ?? test.status,
         requestedAt: test.createdAt.toISOString(),

@@ -20,6 +20,7 @@ const auditSelect = {
       email: true,
       firstName: true,
       lastName: true,
+      avatarUrl: true,
       role: { select: { name: true } },
     },
   },
@@ -125,6 +126,7 @@ export class AuditLogsService {
         id: log.user.id,
         email: log.user.email,
         fullName,
+        avatarUrl: log.user.avatarUrl,
         role: log.user.role.name,
       },
     };

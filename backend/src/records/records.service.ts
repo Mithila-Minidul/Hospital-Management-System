@@ -42,6 +42,7 @@ const recordSelect = {
       dateOfBirth: true,
       gender: true,
       phone: true,
+      photoUrl: true,
     },
   },
   doctor: {
@@ -51,7 +52,7 @@ const recordSelect = {
       lastName: true,
       specialization: true,
       phone: true,
-      user: { select: { email: true, status: true } },
+      user: { select: { email: true, status: true, avatarUrl: true } },
       department: { select: { id: true, name: true } },
     },
   },
@@ -70,7 +71,7 @@ const recordSelect = {
       cancelledAt: true,
       cancelReason: true,
       dispensedBy: {
-        select: { firstName: true, lastName: true, email: true },
+        select: { firstName: true, lastName: true, email: true, avatarUrl: true },
       },
       items: {
         select: {
@@ -95,7 +96,7 @@ const prescriptionSelect = {
   cancelledAt: true,
   cancelReason: true,
   dispensedBy: {
-    select: { firstName: true, lastName: true, email: true },
+    select: { firstName: true, lastName: true, email: true, avatarUrl: true },
   },
   items: {
     select: {
@@ -443,6 +444,7 @@ export class RecordsService {
         age: calculateAge(record.patient.dateOfBirth),
         gender: record.patient.gender,
         phone: record.patient.phone,
+        photoUrl: record.patient.photoUrl,
       },
       doctor: {
         id: record.doctor.id,
@@ -453,6 +455,7 @@ export class RecordsService {
         ),
         email: record.doctor.user.email,
         phone: record.doctor.phone,
+        avatarUrl: record.doctor.user.avatarUrl,
         specialization: record.doctor.specialization,
         department: record.doctor.department,
       },
@@ -495,6 +498,7 @@ export class RecordsService {
       dispensedBy: prescription.dispensedBy
         ? formatUserName(prescription.dispensedBy)
         : null,
+      dispensedByAvatarUrl: prescription.dispensedBy?.avatarUrl ?? null,
       dispenseNotes: prescription.dispenseNotes ?? null,
       cancelledAt: prescription.cancelledAt?.toISOString() ?? null,
       cancelReason: prescription.cancelReason ?? null,
