@@ -20,6 +20,7 @@ import { PharmacyModule } from './pharmacy/pharmacy.module';
 import { PrismaModule } from './prisma/prisma.module';
 import { RecordsModule } from './records/records.module';
 import { ReportsModule } from './reports/reports.module';
+import { StaffModule } from './staff/staff.module';
 import { UsersModule } from './users/users.module';
 
 @Module({
@@ -43,6 +44,7 @@ import { UsersModule } from './users/users.module';
     PharmacyModule,
     BillingModule,
     ReportsModule,
+    StaffModule,
     UsersModule,
     AuditLogsModule,
   ],
