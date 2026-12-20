@@ -1080,6 +1080,7 @@ export type DashboardData = {
       category: string;
       label: string;
       total: number;
+      count: number;
     }[];
     recentPayments: {
       id: string;

@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { formatDoctorName } from '../common/format/person-name';
+import { resolveInvoiceCategory } from '../billing/billing.constants';
 import { PrismaService } from '../prisma/prisma.service';
 
 const CHART_DAYS = 14;
@@ -127,6 +128,7 @@ export type DashboardData = {
       category: string;
       label: string;
       total: number;
+      count: number;
     }[];
     recentPayments: {
       id: string;
@@ -508,7 +510,7 @@ export class DashboardService {
             status: { not: 'CANCELLED' },
           },
         },
-        select: { category: true, amount: true },
+        select: { category: true, amount: true, description: true },
       }),
       this.prisma.payment.findMany({
         orderBy: { paidAt: 'desc' },
@@ -556,19 +558,21 @@ export class DashboardService {
     const outstanding = openBalances.reduce((sum, balance) => sum + balance, 0);
     const openInvoiceCount = openBalances.filter((balance) => balance > 0).length;
 
-    const categoryTotals = new Map<string, number>();
+    const categoryTotals = new Map<string, { total: number; count: number }>();
     for (const item of monthInvoiceItems) {
-      categoryTotals.set(
-        item.category,
-        (categoryTotals.get(item.category) ?? 0) + Number(item.amount),
-      );
+      const category = resolveInvoiceCategory(item.category, item.description);
+      const entry = categoryTotals.get(category) ?? { total: 0, count: 0 };
+      entry.total += Number(item.amount);
+      entry.count += 1;
+      categoryTotals.set(category, entry);
     }
 
     const categories = [...categoryTotals.entries()]
-      .map(([category, total]) => ({
+      .map(([category, entry]) => ({
         category,
         label: INVOICE_CATEGORY_LABELS[category] ?? category,
-        total,
+        total: entry.total,
+        count: entry.count,
       }))
       .filter((entry) => entry.total > 0)
       .sort((a, b) => b.total - a.total);

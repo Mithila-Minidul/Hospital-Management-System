@@ -2,9 +2,10 @@
 
 import Link from "next/link";
 import type { DashboardData } from "@/lib/api";
-import { AppIcon } from "@/components/app-icon";
+import { AppIcon, type IconName } from "@/components/app-icon";
 import { Badge } from "@/components/ui/badge";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
+import { cn } from "@/lib/cn";
 import {
   formatCompactCurrency,
   formatCurrency,
@@ -24,7 +25,6 @@ import { RecentPatientsCard } from "./recent-patients-card";
 import { TodayScheduleCard } from "./today-schedule-card";
 import {
   BreakdownDonutCard,
-  HorizontalBarsCard,
   QuickLinksCard,
   SeriesBarCard,
 } from "./insight-cards";
@@ -69,6 +69,21 @@ const PAYMENT_METHOD_COLORS: Record<string, string> = {
   BANK_TRANSFER: "#0f766e",
   INSURANCE: "#d97706",
 };
+
+const SERVICE_CATEGORY_META: Record<
+  string,
+  { icon: IconName; color: string }
+> = {
+  CONSULTATION: { icon: "doctor", color: "#17669f" },
+  LABORATORY: { icon: "lab", color: "#7c3aed" },
+  PHARMACY: { icon: "pharmacy", color: "#157347" },
+  ADMISSION: { icon: "admissions", color: "#d97706" },
+  OTHER: { icon: "billing", color: "#64748b" },
+};
+
+function serviceCategoryMeta(category: string) {
+  return SERVICE_CATEGORY_META[category] ?? SERVICE_CATEGORY_META.OTHER;
+}
 
 function timeLabel(iso: string) {
   const date = new Date(iso);
@@ -516,32 +531,166 @@ export function FinanceOverview({ revenue }: { revenue: Revenue }) {
       </div>
 
       <div className="mt-5 grid gap-5 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)]">
-        <HorizontalBarsCard
-          title="Revenue by service"
-          description="Invoiced value this month by category"
-          action={
-            <Link
-              href="/billing"
-              className="inline-flex items-center gap-1 text-[12px] font-medium text-brand-700 transition-colors hover:text-brand-800"
-            >
-              Open billing
-              <AppIcon name="arrowRight" className="h-3.5 w-3.5" />
-            </Link>
-          }
-          items={revenue.categories.map((entry) => ({
-            key: entry.category,
-            label: entry.label,
-            value: entry.total,
-          }))}
-          formatValue={formatCompactCurrency}
-          emptyIcon="billing"
-          emptyTitle="No invoices this month"
-          emptyDescription="Invoiced services will be grouped by category here."
-          className="enter-4"
-        />
+        <ServiceRevenueCard categories={revenue.categories} className="enter-4" />
         <RecentPaymentsCard revenue={revenue} className="enter-5" />
       </div>
     </>
+  );
+}
+
+function ServiceRevenueCard({
+  categories,
+  className,
+}: {
+  categories: Revenue["categories"];
+  className?: string;
+}) {
+  const sorted = [...categories]
+    .filter((entry) => entry.total > 0)
+    .sort((a, b) => b.total - a.total);
+  const total = sorted.reduce((sum, entry) => sum + entry.total, 0);
+  const itemCount = sorted.reduce((sum, entry) => sum + entry.count, 0);
+  const leadCategory = sorted[0];
+  const leadMeta = leadCategory ? serviceCategoryMeta(leadCategory.category) : null;
+
+  return (
+    <DashboardPanel
+      title="Revenue by service"
+      description="Invoiced value this month by category"
+      className={className}
+      action={
+        <Link
+          href="/billing"
+          className="inline-flex items-center gap-1 text-[12px] font-medium text-brand-700 transition-colors hover:text-brand-800"
+        >
+          Open billing
+          <AppIcon name="arrowRight" className="h-3.5 w-3.5" />
+        </Link>
+      }
+      contentClassName="border-t border-line px-5 pb-5 pt-5 sm:px-6 sm:pb-6"
+    >
+      {sorted.length > 0 ? (
+        <div className="flex h-full flex-col gap-4">
+          <div className="rounded-xl border border-brand-100/80 bg-brand-50/35 px-4 py-4">
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-subtle">
+                  Total invoiced this month
+                </p>
+                <p className="mt-1.5 text-[24px] font-semibold leading-none tracking-[-0.04em] text-ink tabular-nums">
+                  {formatCompactCurrency(total)}
+                </p>
+                <p className="mt-2 text-[11.5px] text-muted">
+                  Across {formatNumber(itemCount)} invoice{" "}
+                  {itemCount === 1 ? "line" : "lines"}
+                </p>
+              </div>
+              <span className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-line bg-surface px-2.5 py-1 text-[10px] font-semibold text-muted">
+                <span
+                  className="h-1.5 w-1.5 rounded-full"
+                  style={{ backgroundColor: leadMeta?.color }}
+                />
+                {sorted.length} {sorted.length === 1 ? "category" : "categories"}
+              </span>
+            </div>
+
+            {sorted.length > 1 ? (
+              <div
+                className="mt-4 flex h-2.5 w-full overflow-hidden rounded-full bg-surface"
+                role="img"
+                aria-label={`Service revenue mix: ${sorted
+                  .map(
+                    (entry) =>
+                      `${entry.label} ${formatCompactCurrency(entry.total)} (${formatPercent(entry.total, total)})`,
+                  )
+                  .join(", ")}`}
+              >
+                {sorted.map((entry) => {
+                  const meta = serviceCategoryMeta(entry.category);
+
+                  return (
+                    <span
+                      key={entry.category}
+                      className="h-full first:rounded-l-full last:rounded-r-full"
+                      style={{
+                        width: `${(entry.total / total) * 100}%`,
+                        backgroundColor: meta.color,
+                      }}
+                      title={`${entry.label}: ${formatCurrency(entry.total)} (${formatPercent(entry.total, total)})`}
+                    />
+                  );
+                })}
+              </div>
+            ) : (
+              <p className="mt-4 text-[11.5px] leading-5 text-muted">
+                All invoiced value this month is under{" "}
+                <span className="font-medium text-ink">{leadCategory.label}</span>.
+              </p>
+            )}
+          </div>
+
+          <div
+            className={cn(
+              "grid gap-2.5",
+              sorted.length > 1 && "sm:grid-cols-2",
+            )}
+          >
+            {sorted.map((entry) => {
+              const meta = serviceCategoryMeta(entry.category);
+
+              return (
+                <div
+                  key={entry.category}
+                  className="rounded-xl border border-line/80 bg-surface p-3.5 transition-colors hover:border-brand-200 hover:bg-brand-50/20"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span
+                      className="flex h-8 w-8 items-center justify-center rounded-lg"
+                      style={{
+                        backgroundColor: `${meta.color}14`,
+                        color: meta.color,
+                      }}
+                    >
+                      <AppIcon name={meta.icon} className="h-4 w-4" />
+                    </span>
+                    <span className="text-[11px] font-semibold tabular-nums text-muted">
+                      {formatPercent(entry.total, total)}
+                    </span>
+                  </div>
+                  <p
+                    className="mt-2.5 truncate text-[12px] font-semibold text-ink"
+                    title={entry.label}
+                  >
+                    {entry.label}
+                  </p>
+                  <div className="mt-0.5 flex items-baseline justify-between gap-2">
+                    <span className="text-[12px] font-semibold tabular-nums text-ink">
+                      {formatCompactCurrency(entry.total)}
+                    </span>
+                    <span className="text-[10.5px] text-subtle">
+                      {formatNumber(entry.count)}{" "}
+                      {entry.count === 1 ? "item" : "items"}
+                    </span>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="flex min-h-[220px] flex-col items-center justify-center px-6 text-center">
+          <span className="flex h-10 w-10 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <AppIcon name="billing" className="h-[18px] w-[18px]" />
+          </span>
+          <p className="mt-3 text-[13px] font-semibold text-ink">
+            No invoices this month
+          </p>
+          <p className="mt-1 max-w-[250px] text-[12px] leading-5 text-muted">
+            Invoiced services will be grouped by category here.
+          </p>
+        </div>
+      )}
+    </DashboardPanel>
   );
 }
 
