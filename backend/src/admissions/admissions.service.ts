@@ -64,7 +64,7 @@ const admissionBaseSelect = {
       firstName: true,
       lastName: true,
       specialization: true,
-      user: { select: { email: true } },
+      user: { select: { email: true, avatarUrl: true } },
       department: { select: { name: true } },
     },
   },
@@ -91,7 +91,7 @@ const admissionDetailSelect = {
       note: true,
       recordedAt: true,
       recordedBy: {
-        select: { id: true, firstName: true, lastName: true, email: true },
+        select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true },
       },
     },
   },
@@ -615,7 +615,7 @@ export class AdmissionsService {
         note: true,
         recordedAt: true,
         recordedBy: {
-          select: { id: true, firstName: true, lastName: true, email: true },
+          select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true },
         },
       },
     });
@@ -627,6 +627,7 @@ export class AdmissionsService {
       recordedByName: note.recordedBy
         ? formatUserName(note.recordedBy)
         : 'System',
+      recordedByAvatarUrl: note.recordedBy?.avatarUrl ?? null,
     };
   }
 
@@ -923,6 +924,7 @@ export class AdmissionsService {
         recordedByName: observation.recordedBy
           ? formatUserName(observation.recordedBy)
           : 'System',
+        recordedByAvatarUrl: observation.recordedBy?.avatarUrl ?? null,
       })),
     };
   }
@@ -974,6 +976,7 @@ export class AdmissionsService {
               admission.doctor.lastName,
               admission.doctor.user.email,
             ),
+            avatarUrl: admission.doctor.user.avatarUrl,
             specialization: admission.doctor.specialization,
             department: admission.doctor.department.name,
           }

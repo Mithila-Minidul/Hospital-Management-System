@@ -15,6 +15,7 @@ import {
   INVOICE_CATEGORY_LABELS,
   INVOICE_STATUS_LABELS,
   PAYMENT_METHOD_LABELS,
+  resolveInvoiceCategory,
 } from './billing.constants';
 import type { CreateInvoiceDto } from './dto/create-invoice.dto';
 import type { InvoiceQueryDto } from './dto/invoice-query.dto';
@@ -24,6 +25,7 @@ const patientSelect = {
   id: true,
   firstName: true,
   lastName: true,
+  photoUrl: true,
 } satisfies Prisma.PatientSelect;
 
 const invoiceListSelect = {
@@ -50,7 +52,13 @@ const invoiceDetailSelect = {
   updatedAt: true,
   cancelledAt: true,
   createdBy: {
-    select: { id: true, firstName: true, lastName: true, email: true },
+    select: {
+      id: true,
+      firstName: true,
+      lastName: true,
+      email: true,
+      avatarUrl: true,
+    },
   },
   items: {
     orderBy: { createdAt: 'asc' },
@@ -606,6 +614,7 @@ export class BillingService {
       patient: {
         id: invoice.patient.id,
         fullName: patientFullName(invoice.patient),
+        photoUrl: invoice.patient.photoUrl,
       },
       status: invoice.status,
       statusLabel: INVOICE_STATUS_LABELS[invoice.status] ?? invoice.status,
@@ -640,20 +649,24 @@ export class BillingService {
               patientFullName(invoice.createdBy) ||
               invoice.createdBy.email,
             email: invoice.createdBy.email,
+            avatarUrl: invoice.createdBy.avatarUrl,
           }
         : null,
-      items: invoice.items.map((item) => ({
-        id: item.id,
-        description: item.description,
-        category: item.category,
-        categoryLabel:
-          INVOICE_CATEGORY_LABELS[item.category] ?? item.category,
-        quantity: item.quantity,
-        unitPrice: roundMoney(Number(item.unitPrice)),
-        amount: roundMoney(Number(item.amount)),
-        sourceType: item.sourceType,
-        sourceId: item.sourceId,
-      })),
+      items: invoice.items.map((item) => {
+        const category = resolveInvoiceCategory(item.category, item.description);
+
+        return {
+          id: item.id,
+          description: item.description,
+          category,
+          categoryLabel: INVOICE_CATEGORY_LABELS[category] ?? category,
+          quantity: item.quantity,
+          unitPrice: roundMoney(Number(item.unitPrice)),
+          amount: roundMoney(Number(item.amount)),
+          sourceType: item.sourceType,
+          sourceId: item.sourceId,
+        };
+      }),
       payments: invoice.payments.map((payment) => ({
         id: payment.id,
         amount: roundMoney(Number(payment.amount)),

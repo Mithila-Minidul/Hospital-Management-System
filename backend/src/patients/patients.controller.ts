@@ -67,7 +67,7 @@ export class PatientsController {
   }
 
   @Post(':id/documents')
-  @RequirePermissions('patients:write')
+  @RequirePermissions('patients:documents')
   @Audit('PATIENT_DOCUMENT_UPLOADED', 'PatientDocument')
   @UseInterceptors(
     FileInterceptor('file', {
@@ -102,7 +102,7 @@ export class PatientsController {
   }
 
   @Get(':id/documents/:documentId')
-  @RequirePermissions('patients:read')
+  @RequirePermissions('patients:documents')
   async downloadDocument(
     @Param('id') id: string,
     @Param('documentId') documentId: string,
@@ -125,7 +125,7 @@ export class PatientsController {
   }
 
   @Delete(':id/documents/:documentId')
-  @RequirePermissions('patients:write')
+  @RequirePermissions('patients:documents')
   @Audit('PATIENT_DOCUMENT_DELETED', 'PatientDocument')
   removeDocument(
     @Param('id') id: string,

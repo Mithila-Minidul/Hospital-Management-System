@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
 import {
   PERIOD_PRESETS,
+  REPORT_TABS,
   detectPreset,
   downloadReportCsv,
   formatReportValue,
@@ -13,6 +14,7 @@ import {
   reportTabs,
   type PeriodPreset,
 } from "@/components/reports/reports-utils";
+import { hasAnyPermission } from "@/lib/permissions";
 import { PrintDocumentHeader } from "@/components/print/print-document-header";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
@@ -297,6 +299,11 @@ function SeriesChart({ report }: { report: ReportPayload }) {
 
 export function ReportKindView({ kind }: { kind: ReportKind }) {
   const user = useAppSession();
+  const tab = REPORT_TABS.find((t) => t.kind === kind);
+  const canViewReport = tab
+    ? hasAnyPermission(user.permissions ?? [], tab.permissions)
+    : false;
+
   const basePath = `/reports/${kind}`;
   const { query, preset, applyPreset, pushRange } = usePeriodParams(basePath);
   const [report, setReport] = useState<ReportPayload | null>(null);
@@ -313,6 +320,7 @@ export function ReportKindView({ kind }: { kind: ReportKind }) {
   const isStale = loadedKey !== requestedKey;
 
   const load = useCallback(() => {
+    if (!canViewReport) return;
     const id = ++requestId.current;
     const key = `${query.from ?? presetRange("30d").from}|${query.to ?? presetRange("30d").to}`;
     return reportRequest(kind, query).then(
@@ -333,11 +341,25 @@ export function ReportKindView({ kind }: { kind: ReportKind }) {
         setStatus("error");
       },
     );
-  }, [kind, query]);
+  }, [canViewReport, kind, query]);
 
   useEffect(() => {
     void load();
   }, [load]);
+
+  if (!canViewReport) {
+    return (
+      <SectionPage title="Reports" description="Access restricted">
+        <Card className="p-5 sm:p-6">
+          <EmptyState
+            icon={<AppIcon name="lock" className="h-5 w-5" />}
+            title="This report is not part of your role"
+            description="Hospital administration manages report access."
+          />
+        </Card>
+      </SectionPage>
+    );
+  }
 
   const actions = (
     <>

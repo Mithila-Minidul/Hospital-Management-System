@@ -43,7 +43,7 @@ const doctorSelect = {
   firstName: true,
   lastName: true,
   specialization: true,
-  user: { select: { email: true } },
+  user: { select: { email: true, avatarUrl: true } },
   department: { select: { name: true } },
 } satisfies Prisma.DoctorSelect;
 
@@ -73,7 +73,7 @@ const testSelect = {
   doctor: { select: doctorSelect },
   catalog: { select: { id: true, name: true } },
   verifiedBy: {
-    select: { id: true, firstName: true, lastName: true, email: true },
+    select: { id: true, firstName: true, lastName: true, email: true, avatarUrl: true },
   },
 } satisfies Prisma.LabTestSelect;
 
@@ -711,6 +711,7 @@ export class LaboratoryService {
           test.doctor.lastName,
           test.doctor.user.email,
         ),
+        avatarUrl: test.doctor.user.avatarUrl,
         specialization: test.doctor.specialization,
         department: test.doctor.department.name,
       },
@@ -720,6 +721,7 @@ export class LaboratoryService {
       verifiedBy: test.verifiedBy
         ? formatUserName(test.verifiedBy)
         : null,
+      verifiedByAvatarUrl: test.verifiedBy?.avatarUrl ?? null,
     };
   }
 

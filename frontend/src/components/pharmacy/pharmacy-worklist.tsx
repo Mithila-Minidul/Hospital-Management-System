@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import {
   AddMedicineDialog,
   AdjustStockDialog,
@@ -423,10 +425,12 @@ function PrescriptionCard({
     >
       <div className="flex items-start justify-between gap-2">
         <span className="flex min-w-0 items-center gap-2">
-          <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10px] font-semibold text-slate-600">
-            {prescription.patient.firstName.charAt(0)}
-            {prescription.patient.lastName.charAt(0)}
-          </span>
+          <PatientAvatar
+            name={prescription.patient.fullName}
+            src={prescription.patient.photoUrl}
+            size="sm"
+            className="h-7 w-7 text-[9px]"
+          />
           <span className="min-w-0">
             <span className="block truncate text-[12px] font-semibold text-ink group-hover:text-brand-800">
               {prescription.patient.fullName}
@@ -446,9 +450,17 @@ function PrescriptionCard({
       <p className="mt-2 truncate text-[12.5px] font-medium text-ink">
         {prescription.itemCount} item(s) · {formatCurrency(prescription.total)}
       </p>
-      <p className="mt-0.5 truncate text-[10.5px] text-muted">
-        Dr {prescription.doctor.fullName} · {prescription.doctor.department}
-      </p>
+      <div className="mt-0.5 flex items-center gap-1.5 text-[10.5px] text-muted">
+        <DoctorAvatar
+          name={prescription.doctor.fullName}
+          src={prescription.doctor.avatarUrl}
+          size="xs"
+          className="h-3.5 w-3.5 text-[6px]"
+        />
+        <span className="truncate">
+          Dr {prescription.doctor.fullName} · {prescription.doctor.department}
+        </span>
+      </div>
 
       <div className="mt-2 flex items-center justify-between gap-2 border-t border-line pt-1.5">
         <span className="inline-flex items-center gap-1 text-[10px] text-subtle">

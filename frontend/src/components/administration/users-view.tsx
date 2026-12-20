@@ -5,6 +5,7 @@ import type { ReactNode } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
+import { Avatar } from "@/components/ui/avatar";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -24,7 +25,7 @@ import {
 } from "@/lib/api";
 import { formatDate, formatNumber, formatPercent } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
-import { getInitialsFromName, getRoleLabel } from "@/lib/user";
+import { getRoleLabel } from "@/lib/user";
 import {
   adminTabs,
   USER_STATUS_OPTIONS,
@@ -40,6 +41,7 @@ import {
 import {
   ChangeUserStatusDialog,
   CreateUserDialog,
+  DeleteUserDialog,
   EditUserDialog,
   ResetPasswordDialog,
 } from "./user-dialogs";
@@ -72,6 +74,7 @@ export function UsersView() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
+  const [deleteUser, setDeleteUser] = useState<AdminUser | null>(null);
   const [statusChange, setStatusChange] = useState<{
     user: AdminUser;
     nextStatus: "ACTIVE" | "SUSPENDED";
@@ -455,9 +458,11 @@ export function UsersView() {
                   className="rounded-lg border border-line bg-surface px-4 py-3 transition-colors hover:border-line-strong"
                 >
                   <div className="flex flex-col gap-3 lg:flex-row lg:items-center">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-[11px] font-semibold text-brand-700">
-                      {getInitialsFromName(account.fullName)}
-                    </span>
+                    <Avatar
+                      name={account.fullName}
+                      src={account.avatarUrl}
+                      size="sm"
+                    />
 
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-center gap-1.5">
@@ -524,6 +529,18 @@ export function UsersView() {
                         </Button>
                       ) : null}
 
+                      {!isSelf && account.status === "PENDING" ? (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          className="h-8"
+                          onClick={() => setDeleteUser(account)}
+                        >
+                          <AppIcon name="trash" className="h-3.5 w-3.5" />
+                          Delete
+                        </Button>
+                      ) : null}
+
                       {!isSelf && account.status === "ACTIVE" ? (
                         <Button
                           variant="secondary"
@@ -542,20 +559,31 @@ export function UsersView() {
                       ) : null}
 
                       {!isSelf && account.status === "SUSPENDED" ? (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="h-8"
-                          onClick={() =>
-                            setStatusChange({
-                              user: account,
-                              nextStatus: "ACTIVE",
-                            })
-                          }
-                        >
-                          <AppIcon name="refresh" className="h-3.5 w-3.5" />
-                          Reactivate
-                        </Button>
+                        <>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="h-8"
+                            onClick={() =>
+                              setStatusChange({
+                                user: account,
+                                nextStatus: "ACTIVE",
+                              })
+                            }
+                          >
+                            <AppIcon name="refresh" className="h-3.5 w-3.5" />
+                            Reactivate
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => setDeleteUser(account)}
+                          >
+                            <AppIcon name="trash" className="h-3.5 w-3.5" />
+                            Delete
+                          </Button>
+                        </>
                       ) : null}
 
                       <Button
@@ -642,6 +670,20 @@ export function UsersView() {
           onSuccess={(message) => {
             setResetUser(null);
             setNotice(message);
+          }}
+        />
+      ) : null}
+
+      {deleteUser ? (
+        <DeleteUserDialog
+          key={deleteUser.id}
+          open
+          user={deleteUser}
+          onClose={() => setDeleteUser(null)}
+          onDeleted={(deleted, message) => {
+            setDeleteUser(null);
+            setNotice(`${deleted.fullName}'s account was deleted. ${message}`);
+            void load();
           }}
         />
       ) : null}

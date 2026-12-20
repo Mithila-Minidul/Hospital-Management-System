@@ -10,6 +10,7 @@ import { PasswordInput } from "@/components/ui/password-input";
 import {
   ApiError,
   createAdminUserRequest,
+  deleteAdminUserRequest,
   resetAdminUserPasswordRequest,
   updateAdminUserRequest,
   updateAdminUserStatusRequest,
@@ -619,6 +620,108 @@ export function ChangeUserStatusDialog({
             </>
           )}
         </div>
+      </div>
+
+      <ErrorBanner message={error} />
+    </Modal>
+  );
+}
+
+export function DeleteUserDialog({
+  open,
+  onClose,
+  user,
+  onDeleted,
+}: {
+  open: boolean;
+  onClose: () => void;
+  user: AdminUser;
+  onDeleted: (user: AdminUser, message: string) => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [confirmation, setConfirmation] = useState("");
+
+  const matches =
+    confirmation.trim().toLowerCase() === user.email.toLowerCase();
+
+  async function confirm() {
+    if (!matches) return;
+    setPending(true);
+    setError(null);
+
+    try {
+      const result = await deleteAdminUserRequest(user.id);
+      onDeleted(user, result.message);
+    } catch (caught) {
+      setError(
+        caught instanceof ApiError
+          ? caught.message
+          : "The account could not be deleted. Please try again.",
+      );
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <Modal
+      open={open}
+      onClose={onClose}
+      title="Delete user account"
+      description="Permanently remove this account and everything linked to it."
+      footer={
+        <>
+          <Button variant="secondary" onClick={onClose} disabled={pending}>
+            Cancel
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => void confirm()}
+            disabled={pending || !matches}
+          >
+            <AppIcon name="trash" className="h-4 w-4" />
+            {pending ? "Deleting…" : "Delete account"}
+          </Button>
+        </>
+      }
+    >
+      <div className="flex items-start gap-3">
+        <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-danger-soft text-danger">
+          <AppIcon name="alert" className="h-[18px] w-[18px]" />
+        </span>
+        <div className="min-w-0 text-[12.5px] leading-6 text-muted">
+          Delete{" "}
+          <span className="font-semibold text-ink">{user.fullName}</span>? The
+          account, staff or doctor profile, linked appointments, medical
+          records, laboratory tests, attendance and leave records, audit
+          entries, and the Cloudinary profile photo will be permanently
+          removed. This cannot be undone.
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-lg border border-danger/20 bg-danger-soft px-3.5 py-3 text-[12px] leading-5 text-danger">
+        {user.status === "PENDING"
+          ? "Pending accounts can be deleted directly. Assigning a role is not required."
+          : "Only pending or suspended accounts can be deleted. This account is suspended."}
+      </div>
+
+      <div className="mt-4">
+        <Field
+          id="delete-user-confirmation"
+          label={`Type ${user.email} to confirm`}
+          required
+        >
+          <Input
+            id="delete-user-confirmation"
+            value={confirmation}
+            onChange={(event) => setConfirmation(event.target.value)}
+            autoComplete="off"
+            spellCheck={false}
+            placeholder={user.email}
+            disabled={pending}
+          />
+        </Field>
       </div>
 
       <ErrorBanner message={error} />

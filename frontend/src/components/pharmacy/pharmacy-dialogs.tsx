@@ -1,7 +1,10 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
+import { Avatar } from "@/components/ui/avatar";
 import { Modal } from "@/components/staff/staff-dialog";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -421,20 +424,28 @@ export function EditMedicineDialog({
   onClose: () => void;
   onSuccess: () => void;
 }) {
-  const [name, setName] = useState("");
+  const [name, setName] = useState(medicine?.name ?? "");
   const [category, setCategory] = useState<UpdateMedicineInput["category"]>(
-    "ANALGESIC",
+    medicine?.category ?? "ANALGESIC",
   );
-  const [form, setForm] = useState<UpdateMedicineInput["form"]>("TABLET");
-  const [strength, setStrength] = useState("");
-  const [unit, setUnit] = useState<UpdateMedicineInput["unit"]>("tablet");
-  const [batchNumber, setBatchNumber] = useState("");
-  const [supplier, setSupplier] = useState("");
-  const [location, setLocation] = useState("");
-  const [description, setDescription] = useState("");
-  const [price, setPrice] = useState("");
-  const [expiryDate, setExpiryDate] = useState("");
-  const [isActive, setIsActive] = useState(true);
+  const [form, setForm] = useState<UpdateMedicineInput["form"]>(
+    medicine?.form ?? "TABLET",
+  );
+  const [strength, setStrength] = useState(medicine?.strength ?? "");
+  const [unit, setUnit] = useState<UpdateMedicineInput["unit"]>(
+    medicine?.unit ?? "tablet",
+  );
+  const [batchNumber, setBatchNumber] = useState(medicine?.batchNumber ?? "");
+  const [supplier, setSupplier] = useState(medicine?.supplier ?? "");
+  const [location, setLocation] = useState(medicine?.location ?? "");
+  const [description, setDescription] = useState(medicine?.description ?? "");
+  const [price, setPrice] = useState(
+    medicine ? String(medicine.price) : "",
+  );
+  const [expiryDate, setExpiryDate] = useState(
+    medicine?.expiryDate.split("T")[0] ?? "",
+  );
+  const [isActive, setIsActive] = useState(medicine?.isActive ?? true);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{
@@ -442,23 +453,6 @@ export function EditMedicineDialog({
     price?: string;
     expiryDate?: string;
   }>({});
-
-  useEffect(() => {
-    if (medicine) {
-      setName(medicine.name);
-      setCategory(medicine.category);
-      setForm(medicine.form);
-      setStrength(medicine.strength ?? "");
-      setUnit(medicine.unit);
-      setBatchNumber(medicine.batchNumber ?? "");
-      setSupplier(medicine.supplier ?? "");
-      setLocation(medicine.location ?? "");
-      setDescription(medicine.description ?? "");
-      setPrice(String(medicine.price));
-      setExpiryDate(medicine.expiryDate.split("T")[0]);
-      setIsActive(medicine.isActive);
-    }
-  }, [medicine]);
 
   async function submit() {
     if (!medicine) return;
@@ -892,13 +886,6 @@ export function AdjustStockDialog({
     reason?: string;
   }>({});
 
-  useEffect(() => {
-    if (medicine) {
-      setQuantity("");
-      setReason("");
-    }
-  }, [medicine, open]);
-
   async function submit() {
     if (!medicine) return;
 
@@ -1032,12 +1019,6 @@ export function DispensePrescriptionDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (prescription) {
-      setNotes("");
-    }
-  }, [prescription, open]);
-
   async function submit() {
     if (!prescription) return;
     setSaving(true);
@@ -1090,9 +1071,25 @@ export function DispensePrescriptionDialog({
           <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-subtle">
             Prescription #{prescription.id.slice(-8).toUpperCase()}
           </p>
-          <p className="mt-1 text-[13px] font-medium text-ink">
-            {prescription.patient.fullName} · {prescription.doctor.fullName}
-          </p>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-[13px] font-medium text-ink">
+            <span className="inline-flex items-center gap-1.5">
+              <PatientAvatar
+                name={prescription.patient.fullName}
+                src={prescription.patient.photoUrl}
+                size="xs"
+              />
+              {prescription.patient.fullName}
+            </span>
+            <span aria-hidden="true">·</span>
+            <span className="inline-flex items-center gap-1.5">
+              <DoctorAvatar
+                name={prescription.doctor.fullName}
+                src={prescription.doctor.avatarUrl}
+                size="xs"
+              />
+              {prescription.doctor.fullName}
+            </span>
+          </div>
           <p className="mt-0.5 text-[11.5px] text-muted">
             {prescription.itemCount} item(s) · Total:{" "}
             {formatCurrency(prescription.total)}
@@ -1174,12 +1171,6 @@ export function CancelPrescriptionDialog({
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  useEffect(() => {
-    if (prescription) {
-      setReason("");
-    }
-  }, [prescription, open]);
-
   async function submit() {
     if (!prescription) return;
 
@@ -1238,6 +1229,21 @@ export function CancelPrescriptionDialog({
       }
     >
       <div className="space-y-4">
+        <div className="flex items-center gap-2.5 rounded-lg border border-line bg-slate-50/70 px-3 py-2.5">
+          <PatientAvatar
+            name={prescription.patient.fullName}
+            src={prescription.patient.photoUrl}
+            size="sm"
+          />
+          <div className="min-w-0">
+            <p className="truncate text-[12.5px] font-semibold text-ink">
+              {prescription.patient.fullName}
+            </p>
+            <p className="truncate text-[11px] text-muted">
+              {prescription.doctor.fullName} · {prescription.doctor.department}
+            </p>
+          </div>
+        </div>
         <Field
           id="pharmacy-cancel-reason"
           label="Cancellation reason"
@@ -1412,9 +1418,17 @@ export function MedicineDetailDialog({
                       <p className="text-[11px] text-muted truncate">
                         {movement.reason ?? "—"}
                       </p>
-                      <p className="mt-0.5 text-[10px] text-subtle">
-                        {movement.createdBy} ·{" "}
-                        {formatShortDate(movement.createdAt)}
+                      <p className="mt-0.5 flex items-center justify-end gap-1 text-[10px] text-subtle">
+                        <Avatar
+                          name={movement.createdBy}
+                          src={movement.createdByAvatarUrl}
+                          size="xs"
+                          className="h-3.5 w-3.5 text-[6px]"
+                        />
+                        <span className="truncate">
+                          {movement.createdBy} ·{" "}
+                          {formatShortDate(movement.createdAt)}
+                        </span>
                       </p>
                     </div>
                     <p className="text-[11px] text-muted shrink-0">

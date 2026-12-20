@@ -42,6 +42,8 @@ const PERMISSIONS = {
   'admissions:read': 'View admissions and beds',
   'admissions:manage': 'Admit, transfer and discharge patients',
   'admissions:configure': 'Configure wards, beds and daily rates',
+  'admissions:clinical': 'Record clinical observations and admission notes',
+  'patients:documents': 'Upload, download and manage patient documents',
   'staff:read': 'View staff records',
   'staff:manage': 'Manage staff, attendance and leave',
   'staff:self': 'View and manage own attendance and leave',
@@ -55,29 +57,29 @@ const PERMISSIONS = {
 type PermissionAction = keyof typeof PERMISSIONS;
 
 const ROLE_PERMISSIONS: Record<string, PermissionAction[]> = {
-  ADMIN: Object.keys(PERMISSIONS) as PermissionAction[],
+  ADMIN: Object.keys(PERMISSIONS).filter((p) => p !== 'staff:self') as PermissionAction[],
   DOCTOR: [
-    'dashboard:read', 'patients:read', 'doctors:read',
+    'dashboard:read', 'patients:read', 'patients:write', 'patients:documents', 'doctors:read',
     'appointments:read', 'appointments:write', 'records:read',
     'records:write', 'lab:read', 'lab:request', 'pharmacy:read',
-    'admissions:read', 'staff:self', 'reports:clinical',
+    'admissions:read', 'admissions:clinical', 'staff:self', 'reports:clinical',
   ],
   NURSE: [
-    'dashboard:read', 'patients:read', 'patients:write', 'doctors:read',
+    'dashboard:read', 'patients:read', 'patients:write', 'patients:documents', 'doctors:read',
     'appointments:read', 'records:read', 'lab:read', 'pharmacy:read',
-    'admissions:read', 'admissions:manage', 'staff:self',
+    'admissions:read', 'admissions:manage', 'admissions:clinical', 'staff:self',
   ],
   RECEPTIONIST: [
-    'dashboard:read', 'patients:read', 'patients:write', 'doctors:read',
+    'dashboard:read', 'patients:read', 'patients:write', 'patients:documents', 'doctors:read',
     'appointments:read', 'appointments:write', 'billing:read',
     'billing:manage', 'admissions:read', 'admissions:manage', 'staff:self',
   ],
   LAB: [
-    'dashboard:read', 'patients:read', 'doctors:read', 'records:read',
+    'dashboard:read', 'patients:read', 'doctors:read',
     'lab:read', 'lab:manage', 'lab:configure', 'staff:self', 'reports:lab',
   ],
   PHARMACIST: [
-    'dashboard:read', 'patients:read', 'doctors:read', 'records:read',
+    'dashboard:read', 'patients:read', 'doctors:read',
     'pharmacy:read', 'pharmacy:manage', 'pharmacy:dispense', 'staff:self',
     'reports:pharmacy',
   ],

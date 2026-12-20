@@ -37,6 +37,18 @@ export class AppointmentQueryDto extends PaginationQueryDto {
   date?: string;
 
   @IsOptional()
+  @Matches(APPOINTMENT_DATE_PATTERN, {
+    message: 'from must use the YYYY-MM-DD format',
+  })
+  from?: string;
+
+  @IsOptional()
+  @Matches(APPOINTMENT_DATE_PATTERN, {
+    message: 'to must use the YYYY-MM-DD format',
+  })
+  to?: string;
+
+  @IsOptional()
   @IsIn(APPOINTMENT_SORT_FIELDS)
   sortBy: AppointmentSortField = 'dateTime';
 

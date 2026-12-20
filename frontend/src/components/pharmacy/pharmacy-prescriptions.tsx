@@ -5,6 +5,8 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import {
   DispensePrescriptionDialog,
   CancelPrescriptionDialog,
@@ -321,17 +323,27 @@ function PrescriptionRow({
     >
       <div className="flex items-start justify-between gap-3">
         <div className="flex min-w-0 items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-            <AppIcon name="records" className="h-4 w-4" />
-          </span>
+          <PatientAvatar
+            name={prescription.patient.fullName}
+            src={prescription.patient.photoUrl}
+            size="sm"
+          />
           <div className="min-w-0">
             <p className="truncate text-[13px] font-semibold text-ink">
               {prescription.patient.fullName}
             </p>
-            <p className="mt-0.5 truncate text-[11px] text-muted">
-              {prescription.patient.age} yrs · {prescription.patient.gender} · Dr{" "}
-              {prescription.doctor.fullName}
-            </p>
+            <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-muted">
+              <span className="truncate">
+                {prescription.patient.age} yrs · {prescription.patient.gender}
+              </span>
+              <DoctorAvatar
+                name={prescription.doctor.fullName}
+                src={prescription.doctor.avatarUrl}
+                size="xs"
+                className="h-3.5 w-3.5 text-[6px]"
+              />
+              <span className="truncate">Dr {prescription.doctor.fullName}</span>
+            </div>
           </div>
         </div>
 

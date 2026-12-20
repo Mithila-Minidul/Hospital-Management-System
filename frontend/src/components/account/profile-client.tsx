@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState } from "react";
+import { StaffSelfService } from "@/components/account/staff-self-service";
 import { AppIcon } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
 import { Avatar } from "@/components/ui/avatar";
@@ -306,6 +307,8 @@ export function ProfileClient() {
           </p>
         </Card>
       </div>
+
+      <StaffSelfService />
     </SectionPage>
   );
 }

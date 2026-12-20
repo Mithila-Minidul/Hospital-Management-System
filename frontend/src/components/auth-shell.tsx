@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AuthQuoteCarousel } from "@/components/auth-quote-carousel";
 import { Logo } from "@/components/brand/logo";
 
 type AuthPanel = "signin" | "register" | "password";
@@ -29,11 +30,14 @@ const panels: Record<
 export function AuthShell({
   children,
   panel = "signin",
+  back,
 }: {
   children: ReactNode;
   panel?: AuthPanel;
+  back?: { href: string; label: string };
 }) {
   const content = panels[panel];
+  const backLink = back ?? { href: "/", label: "Back to home" };
 
   return (
     <div className="min-h-screen bg-surface lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
@@ -41,7 +45,7 @@ export function AuthShell({
         <header className="flex h-16 shrink-0 items-center justify-between gap-4 border-b border-line px-6 sm:h-20 sm:px-10">
           <Logo />
           <Link
-            href="/"
+            href={backLink.href}
             className="group inline-flex shrink-0 items-center gap-1.5 text-[12px] font-medium text-muted transition-colors hover:text-ink max-[359px]:hidden"
           >
             <svg
@@ -58,7 +62,7 @@ export function AuthShell({
                 strokeLinejoin="round"
               />
             </svg>
-            Back to home
+            {backLink.label}
           </Link>
         </header>
 
@@ -99,18 +103,21 @@ export function AuthShell({
             MediCore Hospital
           </p>
 
-          <div className="enter-fade max-w-[440px]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300">
-              {content.eyebrow}
-            </p>
-            <h2 className="mt-4 text-[34px] font-semibold leading-[1.14] tracking-[-0.03em] text-white xl:text-[38px]">
-              {content.title}
-            </h2>
-            <p className="mt-4 text-[14px] leading-7 text-white/70">
-              {content.body}
-            </p>
-
-          </div>
+          {panel === "signin" ? (
+            <AuthQuoteCarousel />
+          ) : (
+            <div className="enter-fade max-w-[440px]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300">
+                {content.eyebrow}
+              </p>
+              <h2 className="mt-4 text-[34px] font-semibold leading-[1.14] tracking-[-0.03em] text-white xl:text-[38px]">
+                {content.title}
+              </h2>
+              <p className="mt-4 text-[14px] leading-7 text-white/70">
+                {content.body}
+              </p>
+            </div>
+          )}
 
           <p className="text-[10px] uppercase tracking-[0.12em] text-white/50">
             Open 24 hours · 7 days a week

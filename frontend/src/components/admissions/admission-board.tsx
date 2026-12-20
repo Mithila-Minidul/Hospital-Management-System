@@ -8,10 +8,10 @@ import { AdmitPatientModal } from "@/components/admissions/admit-patient-modal";
 import {
   admissionTabs,
   occupancyPercent,
-  patientInitials,
   wardTypeLabel,
 } from "@/components/admissions/admission-utils";
 import { AppIcon } from "@/components/app-icon";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -254,9 +254,11 @@ export function AdmissionBoardView() {
                     href={`/admissions/${entry.admissionId}`}
                     className="flex items-center gap-3 px-5 py-3 transition-colors hover:bg-brand-50/40"
                   >
-                    <span className="flex h-8 w-8 items-center justify-center rounded-full bg-warning-soft text-[11px] font-semibold text-warning">
-                      {patientInitials(entry.patient)}
-                    </span>
+                    <PatientAvatar
+                      name={entry.patient.fullName}
+                      src={entry.patient.photoUrl}
+                      size="sm"
+                    />
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-[13px] font-semibold text-ink">
                         {entry.patient.fullName}
@@ -426,9 +428,17 @@ function BedTile({
           </span>
           <span className="h-1.5 w-1.5 shrink-0 rounded-full bg-brand-500" />
         </span>
-        <span className="mt-1 truncate text-[12px] font-medium text-ink">
-          {bed.occupant.patient.firstName}{" "}
-          {bed.occupant.patient.lastName.charAt(0)}.
+        <span className="mt-1 flex items-center gap-1.5">
+          <PatientAvatar
+            name={bed.occupant.patient.fullName}
+            src={bed.occupant.patient.photoUrl}
+            size="xs"
+            className="h-4 w-4 text-[7px]"
+          />
+          <span className="truncate text-[12px] font-medium text-ink">
+            {bed.occupant.patient.firstName}{" "}
+            {bed.occupant.patient.lastName.charAt(0)}.
+          </span>
         </span>
       </Link>
     );

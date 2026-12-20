@@ -33,6 +33,7 @@ function createPrismaMock() {
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
     },
     role: {
       count: jest.fn(),
@@ -41,6 +42,13 @@ function createPrismaMock() {
     },
     doctor: { update: jest.fn() },
     refreshToken: { updateMany: jest.fn() },
+    medicalRecord: { deleteMany: jest.fn() },
+    labTest: { deleteMany: jest.fn() },
+    appointment: { deleteMany: jest.fn() },
+    doctorSchedule: { deleteMany: jest.fn() },
+    attendance: { deleteMany: jest.fn() },
+    leaveRecord: { deleteMany: jest.fn() },
+    auditLog: { deleteMany: jest.fn() },
     $transaction: jest.fn(),
   };
 
@@ -58,10 +66,19 @@ function createPrismaMock() {
   return mock;
 }
 
+function createCloudinaryMock() {
+  return { deleteImage: jest.fn().mockResolvedValue(undefined) };
+}
+
 function createService(mock = createPrismaMock()) {
+  const cloudinary = createCloudinaryMock();
   return {
     mock,
-    service: new UsersService(mock as unknown as PrismaService),
+    cloudinary,
+    service: new UsersService(
+      mock as unknown as PrismaService,
+      cloudinary as never,
+    ),
   };
 }
 
@@ -289,6 +306,104 @@ describe('UsersService', () => {
         service.updateStatus('pending-user', 'ACTIVE', 'admin-user'),
       ).rejects.toThrow(BadRequestException);
       expect(mock.user.update).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('remove', () => {
+    it('requires the account to be suspended first', async () => {
+      const { mock, service } = createService();
+      mock.user.findUnique.mockResolvedValue({
+        id: 'user-2',
+        status: 'ACTIVE',
+        avatarPublicId: null,
+        doctorProfile: null,
+        employeeProfile: null,
+      });
+
+      await expect(service.remove('user-2', 'admin-user')).rejects.toThrow(
+        BadRequestException,
+      );
+      expect(mock.user.delete).not.toHaveBeenCalled();
+    });
+
+    it('allows pending accounts to be deleted without a role assignment', async () => {
+      const { mock, service } = createService();
+      mock.user.findUnique.mockResolvedValue({
+        id: 'user-3',
+        status: 'PENDING',
+        avatarPublicId: null,
+        doctorProfile: null,
+        employeeProfile: null,
+      });
+      mock.user.delete.mockResolvedValue({ id: 'user-3' });
+
+      await service.remove('user-3', 'admin-user');
+
+      expect(mock.user.delete).toHaveBeenCalledWith({
+        where: { id: 'user-3' },
+      });
+    });
+
+    it('prevents an administrator from deleting their own account', async () => {
+      const { mock, service } = createService();
+
+      await expect(
+        service.remove('admin-user', 'admin-user'),
+      ).rejects.toThrow(BadRequestException);
+      expect(mock.user.findUnique).not.toHaveBeenCalled();
+    });
+
+    it('deletes linked staff records, audit logs and the Cloudinary photo', async () => {
+      const { mock, cloudinary, service } = createService();
+      mock.user.findUnique.mockResolvedValue({
+        id: 'user-2',
+        status: 'SUSPENDED',
+        avatarPublicId: 'Hospital MS/avatars/photo-1',
+        doctorProfile: { id: 'doctor-1' },
+        employeeProfile: { id: 'employee-1' },
+      });
+      mock.user.delete.mockResolvedValue({ id: 'user-2' });
+
+      const result = await service.remove('user-2', 'admin-user');
+
+      expect(mock.medicalRecord.deleteMany).toHaveBeenCalledWith({
+        where: { doctorId: 'doctor-1' },
+      });
+      expect(mock.labTest.deleteMany).toHaveBeenCalledWith({
+        where: { doctorId: 'doctor-1' },
+      });
+      expect(mock.appointment.deleteMany).toHaveBeenCalledWith({
+        where: { doctorId: 'doctor-1' },
+      });
+      expect(mock.doctorSchedule.deleteMany).toHaveBeenCalledWith({
+        where: { doctorId: 'doctor-1' },
+      });
+      expect(mock.attendance.deleteMany).toHaveBeenCalledWith({
+        where: { employeeId: 'employee-1' },
+      });
+      expect(mock.leaveRecord.deleteMany).toHaveBeenCalledWith({
+        where: { employeeId: 'employee-1' },
+      });
+      expect(mock.auditLog.deleteMany).toHaveBeenCalledWith({
+        where: { userId: 'user-2' },
+      });
+      expect(mock.user.delete).toHaveBeenCalledWith({
+        where: { id: 'user-2' },
+      });
+      expect(cloudinary.deleteImage).toHaveBeenCalledWith(
+        'Hospital MS/avatars/photo-1',
+      );
+      expect(result.id).toBe('user-2');
+    });
+
+    it('throws when the account does not exist', async () => {
+      const { mock, service } = createService();
+      mock.user.findUnique.mockResolvedValue(null);
+
+      await expect(service.remove('missing', 'admin-user')).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mock.user.delete).not.toHaveBeenCalled();
     });
   });
 

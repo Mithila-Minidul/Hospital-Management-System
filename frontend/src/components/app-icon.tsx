@@ -42,7 +42,9 @@ export type IconName =
   | "doctor"
   | "building"
   | "calendar"
-  | "eye";
+  | "eye"
+  | "maximize"
+  | "minimize";
 
 const icons: Record<IconName, ReactNode> = {
   overview: (
@@ -260,6 +262,12 @@ const icons: Record<IconName, ReactNode> = {
       <path d="M2.8 12S6 6.5 12 6.5 21.2 12 21.2 12 18 17.5 12 17.5 2.8 12 2.8 12Z" />
       <circle cx="12" cy="12" r="2.6" />
     </>
+  ),
+  maximize: (
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  ),
+  minimize: (
+    <path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5" />
   ),
 };
 

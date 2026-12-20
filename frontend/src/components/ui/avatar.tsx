@@ -1,3 +1,6 @@
+"use client";
+
+import { useState } from "react";
 import Image from "next/image";
 import { cn } from "@/lib/cn";
 import { getInitialsFromName } from "@/lib/user";
@@ -35,6 +38,9 @@ export function Avatar({
   tone?: AvatarTone;
   className?: string;
 }) {
+  const [failedSrc, setFailedSrc] = useState<string | null>(null);
+  const imageSrc = src && src !== failedSrc ? src : null;
+
   return (
     <span
       className={cn(
@@ -45,13 +51,15 @@ export function Avatar({
       )}
       aria-hidden="true"
     >
-      {src ? (
+      {imageSrc ? (
         <Image
-          src={src}
+          key={imageSrc}
+          src={imageSrc}
           alt=""
           fill
           sizes="80px"
           unoptimized
+          onError={() => setFailedSrc(imageSrc)}
           className="object-cover"
         />
       ) : (

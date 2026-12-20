@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { AppIcon, type IconName } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import {
   humanizeValue,
   labPriorityTone,
@@ -204,7 +205,15 @@ function RecordRow({ record }: { record: PatientHistoryRecord }) {
       </div>
 
       <MetaLine>
-        <span className="font-medium text-brand-800">{record.doctorName}</span>
+        <span className="inline-flex items-center gap-1.5 font-medium text-brand-800">
+          <DoctorAvatar
+            name={record.doctorName}
+            src={record.doctorAvatarUrl}
+            size="xs"
+            className="h-3.5 w-3.5 text-[6px]"
+          />
+          {record.doctorName}
+        </span>
         <Divider />
         <span>{record.department}</span>
         <Divider />
@@ -278,7 +287,15 @@ function AppointmentRow({
           </span>
         </p>
         <MetaLine>
-          <span>{appointment.doctorName}</span>
+          <span className="inline-flex items-center gap-1.5">
+            <DoctorAvatar
+              name={appointment.doctorName}
+              src={appointment.doctorAvatarUrl}
+              size="xs"
+              className="h-3.5 w-3.5 text-[6px]"
+            />
+            {appointment.doctorName}
+          </span>
           <Divider />
           <span>
             {formatDate(appointment.dateTime)} at{" "}
@@ -348,7 +365,15 @@ function LabRow({ test }: { test: PatientHistoryLabTest }) {
               ) : null}
             </div>
             <MetaLine>
-              <span>{test.doctorName}</span>
+              <span className="inline-flex items-center gap-1.5">
+                <DoctorAvatar
+                  name={test.doctorName}
+                  src={test.doctorAvatarUrl}
+                  size="xs"
+                  className="h-3.5 w-3.5 text-[6px]"
+                />
+                {test.doctorName}
+              </span>
               {test.department ? (
                 <>
                   <Divider />

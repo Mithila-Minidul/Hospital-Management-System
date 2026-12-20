@@ -8,6 +8,8 @@ import { AppIcon } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Field } from "@/components/ui/field";
 import { Input, inputClassName } from "@/components/ui/input";
 import { useAppSession } from "@/lib/app-session";
@@ -259,6 +261,9 @@ export function MedicalRecordForm() {
     );
   }
 
+  const selectedPatient = patients.find((patient) => patient.id === patientId);
+  const selectedDoctor = doctors.find((doctor) => doctor.id === doctorId);
+
   return (
     <SectionPage
       title="New medical record"
@@ -311,6 +316,18 @@ export function MedicalRecordForm() {
                     </option>
                   ))}
                 </select>
+                {selectedPatient ? (
+                  <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+                    <PatientAvatar
+                      name={`${selectedPatient.firstName} ${selectedPatient.lastName}`}
+                      src={selectedPatient.photoUrl}
+                      size="xs"
+                    />
+                    <span className="truncate text-[12px] text-muted">
+                      {selectedPatient.firstName} {selectedPatient.lastName}
+                    </span>
+                  </div>
+                ) : null}
               </Field>
 
               <Field
@@ -350,6 +367,18 @@ export function MedicalRecordForm() {
                     </option>
                   ))}
                 </select>
+                {selectedDoctor ? (
+                  <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+                    <DoctorAvatar
+                      name={selectedDoctor.fullName}
+                      src={selectedDoctor.avatarUrl}
+                      size="xs"
+                    />
+                    <span className="truncate text-[12px] text-muted">
+                      {selectedDoctor.fullName}
+                    </span>
+                  </div>
+                ) : null}
               </Field>
 
               <Field id="record-status" label="Status">

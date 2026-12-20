@@ -1,10 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
-import { PatientAvatar } from "@/components/patients/patient-avatar";
+import { Avatar } from "@/components/ui/avatar";
 import { DispensePrescriptionDialog } from "@/components/pharmacy/pharmacy-dialogs";
 import {
   formatElapsed,
@@ -21,10 +20,8 @@ import { useAppSession } from "@/lib/app-session";
 import {
   type Prescription,
   type PrescriptionItem,
-  dispensePrescriptionRequest,
   prescriptionRequest,
 } from "@/lib/api";
-import { cn } from "@/lib/cn";
 import { formatCurrency } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
 
@@ -38,30 +35,42 @@ export function PharmacyPrescriptionDetailView({ id }: { id: string }) {
   const [status, setStatus] = useState<Status>("loading");
   const [refreshError, setRefreshError] = useState(false);
   const [dispenseOpen, setDispenseOpen] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const load = async () => {
-    try {
-      const data = await prescriptionRequest(id);
-      setPrescription(data);
-      setStatus("ready");
-      setRefreshError(false);
-    } catch {
-      if (prescription) {
-        setRefreshError(true);
-      } else {
-        setStatus("error");
-      }
-    }
-  };
+  const [reloadKey, setReloadKey] = useState(0);
+  const hasPrescription = useRef(false);
 
   useEffect(() => {
-    void load();
-  }, [id]);
+    let active = true;
+
+    prescriptionRequest(id)
+      .then((data) => {
+        if (!active) return;
+        hasPrescription.current = true;
+        setPrescription(data);
+        setStatus("ready");
+        setRefreshError(false);
+      })
+      .catch(() => {
+        if (!active) return;
+        if (hasPrescription.current) {
+          setRefreshError(true);
+        } else {
+          setStatus("error");
+        }
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [id, reloadKey]);
+
+  function reload(showLoading: boolean) {
+    if (showLoading) setStatus("loading");
+    setReloadKey((key) => key + 1);
+  }
 
   function handleDispensed() {
     setDispenseOpen(false);
-    void load();
+    reload(false);
   }
 
   function handleDispense() {
@@ -108,7 +117,7 @@ export function PharmacyPrescriptionDetailView({ id }: { id: string }) {
           title="We couldn't load this prescription"
           description="The prescription could not be found or the pharmacy service did not respond."
           action={
-            <Button variant="secondary" onClick={() => void load()}>
+            <Button variant="secondary" onClick={() => reload(true)}>
               Try again
             </Button>
           }
@@ -133,12 +142,16 @@ export function PharmacyPrescriptionDetailView({ id }: { id: string }) {
             label="Patient"
             value={prescription.patient.fullName}
             detail={`${prescription.patient.age} yrs · ${prescription.patient.gender}`}
+            avatarName={prescription.patient.fullName}
+            avatarSrc={prescription.patient.photoUrl}
           />
           <DetailStat
             icon="user"
             label="Prescriber"
             value={prescription.doctor.fullName}
             detail={`${prescription.doctor.specialization} · ${prescription.doctor.department}`}
+            avatarName={prescription.doctor.fullName}
+            avatarSrc={prescription.doctor.avatarUrl}
           />
           <DetailStat
             icon="calendar"
@@ -152,6 +165,8 @@ export function PharmacyPrescriptionDetailView({ id }: { id: string }) {
               label="Dispensed"
               value={formatShortDate(prescription.dispensedAt)}
               detail={`By ${prescription.dispensedBy ?? "—"}`}
+              avatarName={prescription.dispensedBy ?? "Pharmacist"}
+              avatarSrc={prescription.dispensedByAvatarUrl}
             />
           ) : prescription.cancelledAt ? (
             <DetailStat
@@ -314,17 +329,25 @@ function DetailStat({
   label,
   value,
   detail,
+  avatarName,
+  avatarSrc,
 }: {
   icon: "user" | "calendar" | "check" | "alert" | "clock";
   label: string;
   value: string;
   detail: string;
+  avatarName?: string;
+  avatarSrc?: string | null;
 }) {
   return (
     <Card className="flex items-center gap-3.5 p-4">
-      <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-        <AppIcon name={icon} className="h-[18px] w-[18px]" />
-      </span>
+      {avatarName ? (
+        <Avatar name={avatarName} src={avatarSrc} size="md" />
+      ) : (
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
+          <AppIcon name={icon} className="h-[18px] w-[18px]" />
+        </span>
+      )}
       <div className="min-w-0">
         <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-subtle">
           {label}

@@ -860,24 +860,35 @@ export class ReportsService {
   }
 
   private async buildStaff(period: ReportPeriod): Promise<ReportPayload> {
-    const [doctors, employees, users, departments] = await Promise.all([
-      this.prisma.doctor.findMany({
-        select: {
-          specialization: true,
-          department: { select: { name: true } },
-        },
-      }),
-      this.prisma.employee.findMany({
-        select: { department: { select: { name: true } } },
-      }),
-      this.prisma.user.findMany({
-        select: { status: true, role: { select: { name: true } } },
-      }),
-      this.prisma.department.findMany({
-        select: { name: true },
-        orderBy: { name: 'asc' },
-      }),
-    ]);
+    const [doctors, employees, users, departments, attendanceGroups, leaveGroups] =
+      await Promise.all([
+        this.prisma.doctor.findMany({
+          select: {
+            specialization: true,
+            department: { select: { name: true } },
+          },
+        }),
+        this.prisma.employee.findMany({
+          select: { department: { select: { name: true } } },
+        }),
+        this.prisma.user.findMany({
+          select: { status: true, role: { select: { name: true } } },
+        }),
+        this.prisma.department.findMany({
+          select: { name: true },
+          orderBy: { name: 'asc' },
+        }),
+        this.prisma.attendance.groupBy({
+          by: ['status'],
+          where: { date: { gte: period.from, lt: period.toExclusive } },
+          _count: { _all: true },
+        }),
+        this.prisma.leaveRecord.groupBy({
+          by: ['status'],
+          where: { startDate: { gte: period.from, lt: period.toExclusive } },
+          _count: { _all: true },
+        }),
+      ]);
 
     const byDepartment = new Map<string, { doctors: number; staff: number }>();
     for (const d of departments) {
@@ -907,6 +918,28 @@ export class ReportsService {
       );
     }
 
+    const attendanceTotal = attendanceGroups.reduce(
+      (total, group) => total + group._count._all,
+      0,
+    );
+    const leaveTotal = leaveGroups.reduce(
+      (total, group) => total + group._count._all,
+      0,
+    );
+    const attendanceLabel = (status: string) =>
+      ({
+        PRESENT: 'Present',
+        LATE: 'Late',
+        ABSENT: 'Absent',
+        ON_LEAVE: 'On leave',
+      })[status] ?? titleCase(status.replace(/_/g, ' '));
+    const leaveLabel = (status: string) =>
+      ({
+        PENDING: 'Pending',
+        APPROVED: 'Approved',
+        REJECTED: 'Rejected',
+      })[status] ?? titleCase(status.replace(/_/g, ' '));
+
     const report = this.base('staff', period);
     report.summary = [
       { key: 'doctors', label: 'Doctors', value: doctors.length, format: 'number' },
@@ -919,12 +952,13 @@ export class ReportsService {
       },
       { key: 'departments', label: 'Departments', value: departments.length, format: 'number' },
       { key: 'employees', label: 'Employee records', value: employees.length, format: 'number' },
+      { key: 'attendance', label: 'Attendance entries', value: attendanceTotal, format: 'number' },
     ];
     report.breakdowns = [
       {
         title: 'Headcount by department',
         subtitle:
-          'Current snapshot. Employee roster, attendance and leave reporting arrive with the staff rota phase.',
+          'Current doctors and registered employees assigned to each department.',
         columns: [
           { key: 'label', label: 'Department', format: 'text' },
           { key: 'doctors', label: 'Doctors', format: 'number', align: 'right' },
@@ -954,6 +988,44 @@ export class ReportsService {
             share: percent(count, users.length),
           }))
           .sort((a, b) => b.count - a.count),
+      },
+      {
+        title: 'Attendance in period',
+        subtitle: 'Daily attendance outcomes recorded for employees.',
+        columns: [
+          { key: 'label', label: 'Status', format: 'text' },
+          { key: 'count', label: 'Entries', format: 'number', align: 'right' },
+          { key: 'share', label: 'Share', format: 'percent', align: 'right' },
+        ],
+        rows:
+          attendanceTotal > 0
+            ? attendanceGroups
+                .map((group) => ({
+                  label: attendanceLabel(group.status),
+                  count: group._count._all,
+                  share: percent(group._count._all, attendanceTotal),
+                }))
+                .sort((a, b) => b.count - a.count)
+            : [{ label: 'No attendance recorded', count: 0, share: 0 }],
+      },
+      {
+        title: 'Leave records in period',
+        subtitle: 'Leave requests starting within the selected period.',
+        columns: [
+          { key: 'label', label: 'Status', format: 'text' },
+          { key: 'count', label: 'Requests', format: 'number', align: 'right' },
+          { key: 'share', label: 'Share', format: 'percent', align: 'right' },
+        ],
+        rows:
+          leaveTotal > 0
+            ? leaveGroups
+                .map((group) => ({
+                  label: leaveLabel(group.status),
+                  count: group._count._all,
+                  share: percent(group._count._all, leaveTotal),
+                }))
+                .sort((a, b) => b.count - a.count)
+            : [{ label: 'No leave recorded', count: 0, share: 0 }],
       },
       {
         title: 'Doctors by specialisation',

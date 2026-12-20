@@ -3,9 +3,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AppIcon, type IconName } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -13,11 +16,16 @@ import { Input, inputClassName } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useAppSession } from "@/lib/app-session";
 import {
+  ApiError,
   appointmentsRequest,
   appointmentSummaryRequest,
+  doctorsRequest,
+  type Appointment,
   type AppointmentListResult,
   type AppointmentStatus,
+  type DoctorSummary,
 } from "@/lib/api";
+import { clearToken } from "@/lib/auth";
 import { cn } from "@/lib/cn";
 import { formatTime, formatShortDate, formatNumber } from "@/lib/format";
 import { hasAnyPermission } from "@/lib/permissions";
@@ -34,6 +42,54 @@ const SORT_OPTIONS = [
 
 type SortValue = (typeof SORT_OPTIONS)[number]["value"];
 type Status = "loading" | "ready" | "error";
+type ViewMode = "list" | "calendar";
+
+const WEEKDAY_LABELS = [
+  "Monday",
+  "Tuesday",
+  "Wednesday",
+  "Thursday",
+  "Friday",
+  "Saturday",
+  "Sunday",
+] as const;
+
+function localDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+function parseDateKey(key: string): Date {
+  return new Date(`${key}T00:00:00`);
+}
+
+function addDaysToKey(key: string, amount: number): string {
+  const date = parseDateKey(key);
+  date.setDate(date.getDate() + amount);
+  return localDateKey(date);
+}
+
+function startOfWeekKey(key: string): string {
+  const date = parseDateKey(key || localDateKey());
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  return localDateKey(date);
+}
+
+function formatWeekdayDate(key: string): string {
+  return new Intl.DateTimeFormat("en-GB", {
+    weekday: "short",
+    day: "numeric",
+    month: "short",
+  }).format(parseDateKey(key));
+}
+
+function appointmentDayKey(iso: string): string {
+  return localDateKey(new Date(iso));
+}
 
 type Query = {
   search: string;
@@ -77,6 +133,7 @@ export function AppointmentDirectory({
 }: {
   initialDate?: string;
 }) {
+  const router = useRouter();
   const user = useAppSession();
   const canWrite = hasAnyPermission(user.permissions, ["appointments:write"]);
 
@@ -92,10 +149,79 @@ export function AppointmentDirectory({
   const [query, setQuery] = useState<Query>(() => ({ ...DEFAULT_QUERY, date: initialDate }));
   const [searchInput, setSearchInput] = useState("");
   const [showBookModal, setShowBookModal] = useState(false);
+  const [view, setView] = useState<ViewMode>("list");
+  const [calendarWeekStart, setCalendarWeekStart] = useState(() =>
+    startOfWeekKey(initialDate || localDateKey()),
+  );
+  const [calendarItems, setCalendarItems] = useState<Appointment[]>([]);
+  const [calendarTotal, setCalendarTotal] = useState(0);
+  const [calendarStatus, setCalendarStatus] = useState<Status>("loading");
+  const [calendarReloadKey, setCalendarReloadKey] = useState(0);
+  const [doctors, setDoctors] = useState<DoctorSummary[]>([]);
 
   const resultRef = useRef<AppointmentListResult | null>(null);
   const queryRef = useRef<Query>(query);
   const requestId = useRef(0);
+
+  useEffect(() => {
+    let active = true;
+    doctorsRequest({ pageSize: 100 })
+      .then((data) => {
+        if (active) setDoctors(data.items);
+      })
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (view !== "calendar") return;
+    let active = true;
+
+    appointmentsRequest({
+      page: 1,
+      pageSize: 100,
+      from: calendarWeekStart,
+      to: addDaysToKey(calendarWeekStart, 6),
+      doctorId: query.doctorId || undefined,
+      departmentId: query.departmentId || undefined,
+      patientId: query.patientId || undefined,
+      status: query.status || undefined,
+      search: query.search || undefined,
+      sortBy: "dateTime",
+      sortOrder: "asc",
+    })
+      .then((data) => {
+        if (!active) return;
+        setCalendarItems(data.items);
+        setCalendarTotal(data.meta.total);
+        setCalendarStatus("ready");
+      })
+      .catch((error: unknown) => {
+        if (!active) return;
+        if (error instanceof ApiError && error.status === 401) {
+          clearToken();
+          router.replace("/login");
+          return;
+        }
+        setCalendarStatus("error");
+      });
+
+    return () => {
+      active = false;
+    };
+  }, [
+    view,
+    calendarWeekStart,
+    query.doctorId,
+    query.departmentId,
+    query.patientId,
+    query.status,
+    query.search,
+    calendarReloadKey,
+    router,
+  ]);
 
   const fetchAppointments = useCallback(async (next: Query) => {
     const id = ++requestId.current;
@@ -149,11 +275,12 @@ export function AppointmentDirectory({
       setQuery(next);
 
       if (resultRef.current) setUpdating(true);
+      if (view === "calendar") setCalendarStatus("loading");
       setUpdateError(false);
       void fetchAppointments(next);
       void fetchSummary(next.date);
     },
-    [fetchAppointments, fetchSummary],
+    [fetchAppointments, fetchSummary, view],
   );
 
   useEffect(() => {
@@ -200,6 +327,46 @@ export function AppointmentDirectory({
 
   const actions = (
     <>
+      <div
+        role="group"
+        aria-label="Appointment view"
+        className="inline-flex rounded-lg border border-line bg-surface p-0.5"
+      >
+        <button
+          type="button"
+          aria-pressed={view === "list"}
+          onClick={() => setView("list")}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12px] font-medium transition-colors",
+            view === "list"
+              ? "bg-brand-50 text-brand-800"
+              : "text-muted hover:text-ink",
+          )}
+        >
+          <AppIcon name="records" className="h-3.5 w-3.5" />
+          List
+        </button>
+        <button
+          type="button"
+          aria-pressed={view === "calendar"}
+          onClick={() => {
+            if (queryRef.current.date) {
+              setCalendarWeekStart(startOfWeekKey(queryRef.current.date));
+            }
+            setCalendarStatus("loading");
+            setView("calendar");
+          }}
+          className={cn(
+            "inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[12px] font-medium transition-colors",
+            view === "calendar"
+              ? "bg-brand-50 text-brand-800"
+              : "text-muted hover:text-ink",
+          )}
+        >
+          <AppIcon name="calendar" className="h-3.5 w-3.5" />
+          Calendar
+        </button>
+      </div>
       {meta ? (
         <Badge tone="neutral" className="h-9 px-3 text-[10px]">
           {formatNumber(meta.total)} {meta.total === 1 ? "appointment" : "appointments"}
@@ -237,7 +404,7 @@ export function AppointmentDirectory({
         />
       </Card>
     );
-  } else if (result.items.length === 0) {
+  } else if (result.items.length === 0 && view === "list") {
     content = (
       <Card className="p-5 sm:p-6">
         <EmptyState
@@ -321,7 +488,39 @@ export function AppointmentDirectory({
               />
             </div>
 
-            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:items-center">
+            <div className="grid grid-cols-2 gap-2.5 sm:flex sm:flex-wrap sm:items-center">
+              <div className="relative sm:min-w-[170px]">
+                <label htmlFor="appointment-doctor" className="sr-only">
+                  Filter by doctor
+                </label>
+                <select
+                  id="appointment-doctor"
+                  value={query.doctorId}
+                  onChange={(event) =>
+                    applyQuery({
+                      ...queryRef.current,
+                      doctorId: event.target.value,
+                      page: 1,
+                    })
+                  }
+                  className={cn(
+                    inputClassName,
+                    "h-9 appearance-none pr-8 text-[12.5px]",
+                  )}
+                >
+                  <option value="">All doctors</option>
+                  {doctors.map((doctor) => (
+                    <option key={doctor.id} value={doctor.id}>
+                      {doctor.fullName}
+                    </option>
+                  ))}
+                </select>
+                <AppIcon
+                  name="chevronDown"
+                  className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle"
+                />
+              </div>
+
               <div className="relative">
                 <label htmlFor="appointment-date" className="sr-only">
                   Filter by date
@@ -443,8 +642,10 @@ export function AppointmentDirectory({
               updating && "opacity-55",
             )}
           >
-            <div className="hidden overflow-x-auto md:block">
-              <table className="w-full min-w-[960px] border-collapse text-left">
+            {view === "list" ? (
+              <>
+                <div className="hidden overflow-x-auto md:block">
+                  <table className="w-full min-w-[960px] border-collapse text-left">
                 <thead>
                   <tr className="border-b border-line bg-slate-50/70">
                     {[
@@ -485,23 +686,41 @@ export function AppointmentDirectory({
                         </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <Link
-                          href={`/patients/${appointment.patient.id}`}
-                          className="block truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-800 focus-visible:rounded-sm"
-                        >
-                          {appointment.patient.fullName}
-                        </Link>
-                        <p className="mt-0.5 truncate text-[10.5px] text-subtle">
-                          {appointment.patient.age} yrs · {appointment.patient.gender}
-                        </p>
+                        <div className="flex items-center gap-2.5">
+                          <PatientAvatar
+                            name={appointment.patient.fullName}
+                            src={appointment.patient.photoUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <Link
+                              href={`/patients/${appointment.patient.id}`}
+                              className="block truncate text-[13px] font-semibold text-ink transition-colors group-hover:text-brand-800 focus-visible:rounded-sm"
+                            >
+                              {appointment.patient.fullName}
+                            </Link>
+                            <p className="mt-0.5 truncate text-[10.5px] text-subtle">
+                              {appointment.patient.age} yrs · {appointment.patient.gender}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
-                        <p className="text-[12.5px] font-medium text-ink">
-                          {appointment.doctor.fullName}
-                        </p>
-                        <p className="mt-0.5 truncate text-[10.5px] text-muted">
-                          {appointment.doctor.specialization}
-                        </p>
+                        <div className="flex items-center gap-2.5">
+                          <DoctorAvatar
+                            name={appointment.doctor.fullName}
+                            src={appointment.doctor.avatarUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] font-medium text-ink">
+                              {appointment.doctor.fullName}
+                            </p>
+                            <p className="mt-0.5 truncate text-[10.5px] text-muted">
+                              {appointment.doctor.specialization}
+                            </p>
+                          </div>
+                        </div>
                       </td>
                       <td className="px-4 py-3.5">
                         <span className="inline-flex items-center gap-1.5 text-[12.5px] text-muted">
@@ -548,16 +767,29 @@ export function AppointmentDirectory({
                     className="block px-4 py-4 transition-colors hover:bg-brand-50/40"
                   >
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center rounded-lg bg-brand-50 px-2.5 py-1.5 text-[11px] font-medium text-brand-700">
-                        {formatTime(appointment.dateTime)}
-                      </div>
+                      <PatientAvatar
+                        name={appointment.patient.fullName}
+                        src={appointment.patient.photoUrl}
+                        size="sm"
+                      />
                       <div className="min-w-0 flex-1">
+                        <p className="text-[10px] font-semibold tabular-nums text-brand-700">
+                          {formatTime(appointment.dateTime)}
+                        </p>
                         <p className="truncate text-[13.5px] font-semibold text-ink">
                           {appointment.patient.fullName}
                         </p>
-                        <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                          {appointment.doctor.fullName} · {appointment.doctor.department.name}
-                        </p>
+                        <div className="mt-0.5 flex items-center gap-1.5">
+                          <DoctorAvatar
+                            name={appointment.doctor.fullName}
+                            src={appointment.doctor.avatarUrl}
+                            size="xs"
+                            className="h-4 w-4 text-[7px]"
+                          />
+                          <p className="truncate text-[11.5px] text-muted">
+                            {appointment.doctor.fullName} · {appointment.doctor.department.name}
+                          </p>
+                        </div>
                       </div>
                       <Badge
                         tone={statusTone(appointment.status)}
@@ -567,7 +799,7 @@ export function AppointmentDirectory({
                       </Badge>
                     </div>
 
-                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 pl-[64px] text-[11.5px]">
+                    <dl className="mt-3 grid grid-cols-2 gap-x-4 gap-y-1.5 pl-[48px] text-[11.5px]">
                       <div className="min-w-0">
                         <dt className="text-subtle">Date</dt>
                         <dd className="mt-0.5 truncate text-muted">
@@ -585,9 +817,34 @@ export function AppointmentDirectory({
                 </li>
               ))}
             </ul>
+              </>
+            ) : (
+              <CalendarBoard
+                weekStart={calendarWeekStart}
+                items={calendarItems}
+                total={calendarTotal}
+                status={calendarStatus}
+                onPrevious={() => {
+                  setCalendarStatus("loading");
+                  setCalendarWeekStart((current) => addDaysToKey(current, -7));
+                }}
+                onNext={() => {
+                  setCalendarStatus("loading");
+                  setCalendarWeekStart((current) => addDaysToKey(current, 7));
+                }}
+                onToday={() => {
+                  setCalendarStatus("loading");
+                  setCalendarWeekStart(startOfWeekKey(localDateKey()));
+                }}
+                onRetry={() => {
+                  setCalendarStatus("loading");
+                  setCalendarReloadKey((key) => key + 1);
+                }}
+              />
+            )}
           </div>
 
-          {meta && result.items.length > 0 ? (
+          {meta && result.items.length > 0 && view === "list" ? (
             <div className="flex flex-col gap-3 border-t border-line px-4 py-3.5 sm:flex-row sm:items-center sm:justify-between sm:px-5">
               <p className="text-[11.5px] text-subtle" aria-live="polite">
                 Showing{" "}
@@ -652,6 +909,7 @@ export function AppointmentDirectory({
             setShowBookModal(false);
             applyQuery(queryRef.current);
             fetchSummary(queryRef.current.date);
+            setCalendarReloadKey((key) => key + 1);
           }}
         />
       )}
@@ -661,6 +919,210 @@ export function AppointmentDirectory({
         visits remain in the schedule for reporting.
       </p>
     </SectionPage>
+  );
+}
+
+function CalendarBoard({
+  weekStart,
+  items,
+  total,
+  status,
+  onPrevious,
+  onNext,
+  onToday,
+  onRetry,
+}: {
+  weekStart: string;
+  items: Appointment[];
+  total: number;
+  status: Status;
+  onPrevious: () => void;
+  onNext: () => void;
+  onToday: () => void;
+  onRetry: () => void;
+}) {
+  const days = Array.from({ length: 7 }, (_, index) =>
+    addDaysToKey(weekStart, index),
+  );
+  const byDay = new Map<string, Appointment[]>();
+  for (const day of days) byDay.set(day, []);
+  for (const appointment of items) {
+    const key = appointmentDayKey(appointment.dateTime);
+    const bucket = byDay.get(key);
+    if (bucket) bucket.push(appointment);
+  }
+  const todayKey = localDateKey();
+
+  return (
+    <div className="p-4 sm:p-5">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex items-center gap-2">
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onPrevious}
+            aria-label="Previous week"
+            className="h-8 w-8 px-0"
+          >
+            <AppIcon name="chevronLeft" className="h-4 w-4" />
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onToday}
+            className="h-8"
+          >
+            Today
+          </Button>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onNext}
+            aria-label="Next week"
+            className="h-8 w-8 px-0"
+          >
+            <AppIcon name="chevronRight" className="h-4 w-4" />
+          </Button>
+        </div>
+        <div className="text-right">
+          <p className="text-[13px] font-semibold text-ink">
+            {formatWeekdayDate(weekStart)} –{" "}
+            {formatWeekdayDate(addDaysToKey(weekStart, 6))}
+          </p>
+          <p className="mt-0.5 text-[10.5px] text-subtle">
+            {total > items.length
+              ? `Showing first ${items.length} of ${total} appointments`
+              : `${total} ${total === 1 ? "appointment" : "appointments"} this week`}
+          </p>
+        </div>
+      </div>
+
+      {status === "loading" ? (
+        <div
+          className="mt-4 grid grid-cols-7 gap-2"
+          aria-busy="true"
+          aria-label="Loading calendar"
+        >
+          {days.map((day) => (
+            <div
+              key={day}
+              className="flex min-h-[220px] flex-col gap-2 rounded-lg border border-line bg-slate-50/40 p-2.5"
+            >
+              <Skeleton className="h-3 w-16" />
+              <Skeleton className="h-14 w-full" />
+              <Skeleton className="h-14 w-full" />
+            </div>
+          ))}
+        </div>
+      ) : status === "error" ? (
+        <div className="mt-4 rounded-lg border border-line bg-slate-50/40 px-5 py-8 text-center">
+          <p className="text-[12.5px] text-muted">
+            The calendar could not be loaded for this week.
+          </p>
+          <Button
+            variant="secondary"
+            size="sm"
+            onClick={onRetry}
+            className="mt-3 h-8"
+          >
+            Try again
+          </Button>
+        </div>
+      ) : (
+        <div className="mt-4 overflow-x-auto pb-1">
+          <div className="grid min-w-[980px] grid-cols-7 gap-2">
+            {days.map((day, index) => {
+              const dayItems = byDay.get(day) ?? [];
+              const isToday = day === todayKey;
+
+              return (
+                <div
+                  key={day}
+                  className={cn(
+                    "flex min-h-[260px] flex-col rounded-lg border",
+                    isToday
+                      ? "border-brand-300 bg-brand-50/30"
+                      : "border-line bg-slate-50/40",
+                  )}
+                >
+                  <div
+                    className={cn(
+                      "border-b px-2.5 py-2",
+                      isToday ? "border-brand-200" : "border-line",
+                    )}
+                  >
+                    <p className="text-[9.5px] font-semibold uppercase tracking-[0.08em] text-subtle">
+                      {WEEKDAY_LABELS[index]}
+                    </p>
+                    <p
+                      className={cn(
+                        "mt-0.5 text-[12px] font-semibold",
+                        isToday ? "text-brand-800" : "text-ink",
+                      )}
+                    >
+                      {formatWeekdayDate(day)}
+                    </p>
+                  </div>
+                  <div className="flex flex-1 flex-col gap-1.5 p-2">
+                    {dayItems.length === 0 ? (
+                      <p className="px-1 py-2 text-[10.5px] text-subtle">
+                        No appointments
+                      </p>
+                    ) : (
+                      dayItems.map((appointment) => (
+                        <Link
+                          key={appointment.id}
+                          href={`/appointments/${appointment.id}`}
+                          className="block rounded-md border border-line bg-surface px-2 py-1.5 shadow-sm transition-colors hover:border-brand-200 hover:bg-brand-50/40"
+                        >
+                          <div className="flex items-center justify-between gap-1">
+                            <span className="text-[10.5px] font-semibold tabular-nums text-brand-700">
+                              {formatTime(appointment.dateTime)}
+                            </span>
+                            <span className="text-[9px] text-subtle">
+                              {appointment.durationMinutes} min
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-2">
+                            <PatientAvatar
+                              name={appointment.patient.fullName}
+                              src={appointment.patient.photoUrl}
+                              size="xs"
+                            />
+                            <div className="min-w-0">
+                              <p className="truncate text-[11.5px] font-semibold text-ink">
+                                {appointment.patient.fullName}
+                              </p>
+                              <div className="flex items-center gap-1">
+                                <DoctorAvatar
+                                  name={appointment.doctor.fullName}
+                                  src={appointment.doctor.avatarUrl}
+                                  size="xs"
+                                  className="h-3.5 w-3.5 text-[6px]"
+                                />
+                                <p className="truncate text-[10px] text-muted">
+                                  {appointment.doctor.fullName}
+                                </p>
+                              </div>
+                            </div>
+                          </div>
+                          <Badge
+                            tone={statusTone(appointment.status)}
+                            className="mt-1 px-1.5 py-0 text-[8px]"
+                          >
+                            {appointment.statusLabel}
+                          </Badge>
+                        </Link>
+                      ))
+                    )}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 

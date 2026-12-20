@@ -3,6 +3,8 @@
 import { useEffect, useState } from "react";
 import type { ReactNode } from "react";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Modal } from "@/components/staff/staff-dialog";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -227,6 +229,10 @@ export function CreateInvoiceDialog({
     }
   }
 
+  const selectedAppointment =
+    appointments.find((appointment) => appointment.id === appointmentId) ??
+    null;
+
   return (
     <Modal
       open={open}
@@ -302,7 +308,14 @@ export function CreateInvoiceDialog({
                         resetSources();
                       }}
                     >
-                      {p.firstName} {p.lastName}
+                      <span className="flex items-center gap-2">
+                        <PatientAvatar
+                          name={`${p.firstName} ${p.lastName}`}
+                          src={p.photoUrl}
+                          size="xs"
+                        />
+                        {p.firstName} {p.lastName}
+                      </span>
                       <span className="ml-2 text-[11px] text-subtle">
                         Age {p.age}
                       </span>
@@ -312,6 +325,18 @@ export function CreateInvoiceDialog({
               </ul>
             ) : null}
           </div>
+          {selectedPatient ? (
+            <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+              <PatientAvatar
+                name={`${selectedPatient.firstName} ${selectedPatient.lastName}`}
+                src={selectedPatient.photoUrl}
+                size="xs"
+              />
+              <span className="truncate text-[12px] text-muted">
+                {selectedPatient.firstName} {selectedPatient.lastName}
+              </span>
+            </div>
+          ) : null}
         </Field>
 
         <fieldset disabled={!patientId} className="space-y-4 disabled:opacity-50">
@@ -333,6 +358,18 @@ export function CreateInvoiceDialog({
                   </option>
                 ))}
               </Select>
+              {selectedAppointment ? (
+                <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+                  <DoctorAvatar
+                    name={selectedAppointment.doctor.fullName}
+                    src={selectedAppointment.doctor.avatarUrl}
+                    size="xs"
+                  />
+                  <span className="truncate text-[12px] text-muted">
+                    Dr {selectedAppointment.doctor.fullName}
+                  </span>
+                </div>
+              ) : null}
             </Field>
             <Field id="invoice-lab" label="Verified lab test">
               <Select id="invoice-lab" value={labOrderId} onChange={setLabOrderId}>

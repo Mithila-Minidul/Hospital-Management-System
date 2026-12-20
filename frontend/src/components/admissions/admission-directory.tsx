@@ -8,9 +8,10 @@ import { AdmitPatientModal } from "@/components/admissions/admit-patient-modal";
 import {
   admissionStatusTone,
   admissionTabs,
-  patientInitials,
 } from "@/components/admissions/admission-utils";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -421,9 +422,11 @@ export function AdmissionDirectory() {
                   >
                     <td className="px-4 py-3.5 pl-6">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
-                          {patientInitials(admission.patient)}
-                        </span>
+                        <PatientAvatar
+                          name={admission.patient.fullName}
+                          src={admission.patient.photoUrl}
+                          size="sm"
+                        />
                         <div className="min-w-0">
                           <Link
                             href={`/patients/${admission.patient.id}`}
@@ -447,14 +450,21 @@ export function AdmissionDirectory() {
                     </td>
                     <td className="px-4 py-3.5">
                       {admission.doctor ? (
-                        <>
-                          <p className="text-[12.5px] font-medium text-ink">
-                            {admission.doctor.fullName}
-                          </p>
-                          <p className="mt-0.5 truncate text-[10.5px] text-muted">
-                            {admission.doctor.specialization}
-                          </p>
-                        </>
+                        <div className="flex items-center gap-2.5">
+                          <DoctorAvatar
+                            name={admission.doctor.fullName}
+                            src={admission.doctor.avatarUrl}
+                            size="sm"
+                          />
+                          <div className="min-w-0">
+                            <p className="text-[12.5px] font-medium text-ink">
+                              {admission.doctor.fullName}
+                            </p>
+                            <p className="mt-0.5 truncate text-[10.5px] text-muted">
+                              {admission.doctor.specialization}
+                            </p>
+                          </div>
+                        </div>
                       ) : (
                         <span className="text-[12px] text-subtle">Unassigned</span>
                       )}
@@ -503,16 +513,29 @@ export function AdmissionDirectory() {
                   className="block px-4 py-4 transition-colors hover:bg-brand-50/40"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
-                      {patientInitials(admission.patient)}
-                    </span>
+                    <PatientAvatar
+                      name={admission.patient.fullName}
+                      src={admission.patient.photoUrl}
+                      size="sm"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13.5px] font-semibold text-ink">
                         {admission.patient.fullName}
                       </p>
-                      <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                        {admission.roomNumber} · {admission.doctor?.fullName ?? "Unassigned"}
-                      </p>
+                      <div className="mt-0.5 flex items-center gap-1.5 text-[11.5px] text-muted">
+                        <span className="truncate">
+                          {admission.roomNumber} ·{" "}
+                          {admission.doctor?.fullName ?? "Unassigned"}
+                        </span>
+                        {admission.doctor ? (
+                          <DoctorAvatar
+                            name={admission.doctor.fullName}
+                            src={admission.doctor.avatarUrl}
+                            size="xs"
+                            className="h-3.5 w-3.5 text-[6px]"
+                          />
+                        ) : null}
+                      </div>
                     </div>
                     <Badge
                       tone={admissionStatusTone(admission.status)}

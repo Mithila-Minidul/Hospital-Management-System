@@ -48,6 +48,10 @@ type EditorState = {
   dayOfWeek?: number;
 };
 
+function notifySessionUpdated() {
+  window.dispatchEvent(new Event("hms:session-updated"));
+}
+
 export function DoctorProfile({ doctorId }: { doctorId: string }) {
   const router = useRouter();
   const user = useAppSession();
@@ -77,6 +81,9 @@ export function DoctorProfile({ doctorId }: { doctorId: string }) {
     try {
       const updated = await uploadDoctorAvatarRequest(doctorId, file);
       setDoctor(updated);
+      if (updated.email.toLowerCase() === user.email.toLowerCase()) {
+        notifySessionUpdated();
+      }
       setNotice("Doctor photo updated.");
     } catch (error) {
       setAvatarError(
@@ -96,6 +103,9 @@ export function DoctorProfile({ doctorId }: { doctorId: string }) {
     try {
       const updated = await removeDoctorAvatarRequest(doctorId);
       setDoctor(updated);
+      if (updated.email.toLowerCase() === user.email.toLowerCase()) {
+        notifySessionUpdated();
+      }
       setNotice("Doctor photo removed.");
     } catch (error) {
       setAvatarError(

@@ -46,6 +46,7 @@ const appointmentSelect = {
       dateOfBirth: true,
       gender: true,
       phone: true,
+      photoUrl: true,
     },
   },
   doctor: {
@@ -55,7 +56,7 @@ const appointmentSelect = {
       lastName: true,
       specialization: true,
       phone: true,
-      user: { select: { email: true, status: true } },
+      user: { select: { email: true, status: true, avatarUrl: true } },
       department: { select: { id: true, name: true } },
     },
   },
@@ -110,6 +111,18 @@ export class AppointmentsService {
     if (query.date) {
       const dayStart = parseDateKey(query.date);
       where.dateTime = { gte: dayStart, lt: addDays(dayStart, 1) };
+    } else if (query.from || query.to) {
+      const from = query.from ? parseDateKey(query.from) : null;
+      const to = query.to ? parseDateKey(query.to) : null;
+
+      if (from && to && from.getTime() > to.getTime()) {
+        throw new BadRequestException('from must be on or before to');
+      }
+
+      const range: Prisma.DateTimeFilter = {};
+      if (from) range.gte = from;
+      if (to) range.lt = addDays(to, 1);
+      where.dateTime = range;
     }
 
     if (searchTerms.length > 0) {
@@ -394,7 +407,7 @@ export class AppointmentsService {
         firstName: true,
         lastName: true,
         specialization: true,
-        user: { select: { email: true, status: true } },
+        user: { select: { email: true, status: true, avatarUrl: true } },
         department: { select: { id: true, name: true } },
       },
     });
@@ -452,6 +465,7 @@ export class AppointmentsService {
           doctor.lastName,
           doctor.user.email,
         ),
+        avatarUrl: doctor.user.avatarUrl,
         specialization: doctor.specialization,
         department: doctor.department,
       },
@@ -600,6 +614,7 @@ export class AppointmentsService {
         age: calculateAge(appointment.patient.dateOfBirth),
         gender: appointment.patient.gender,
         phone: appointment.patient.phone,
+        photoUrl: appointment.patient.photoUrl,
       },
       doctor: {
         id: appointment.doctor.id,
@@ -610,6 +625,7 @@ export class AppointmentsService {
         ),
         email: appointment.doctor.user.email,
         phone: appointment.doctor.phone,
+        avatarUrl: appointment.doctor.user.avatarUrl,
         specialization: appointment.doctor.specialization,
         department: appointment.doctor.department,
       },

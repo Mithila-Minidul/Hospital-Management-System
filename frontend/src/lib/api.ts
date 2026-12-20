@@ -88,6 +88,7 @@ export type PatientHistoryRecord = {
   treatment: string | null;
   createdAt: string;
   doctorName: string;
+  doctorAvatarUrl: string | null;
   department: string;
   specialization: string;
   prescriptions: {
@@ -118,6 +119,7 @@ export type PatientHistoryAppointment = {
   statusLabel: string;
   reason: string | null;
   doctorName: string;
+  doctorAvatarUrl: string | null;
   department: string;
   specialization: string;
 };
@@ -147,6 +149,7 @@ export type PatientHistoryLabTest = {
   verifiedAt: string | null;
   createdAt: string;
   doctorName: string;
+  doctorAvatarUrl: string | null;
   department: string | null;
   specialization: string | null;
 };
@@ -203,6 +206,7 @@ export type DepartmentDoctor = {
   id: string;
   name: string;
   email: string;
+  avatarUrl: string | null;
   status: string;
   specialization: string;
 };
@@ -332,6 +336,7 @@ export type AppointmentPatient = {
   age: number;
   gender: string;
   phone: string;
+  photoUrl: string | null;
 };
 
 export type AppointmentDoctor = {
@@ -339,6 +344,7 @@ export type AppointmentDoctor = {
   fullName: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   specialization: string;
   department: {
     id: string;
@@ -373,6 +379,8 @@ export type AppointmentListQuery = {
   patientId?: string;
   status?: AppointmentStatus;
   date?: string;
+  from?: string;
+  to?: string;
   sortBy?: "dateTime" | "createdAt";
   sortOrder?: "asc" | "desc";
 };
@@ -391,6 +399,7 @@ export type AppointmentAvailability = {
   doctor: {
     id: string;
     fullName: string;
+    avatarUrl: string | null;
     specialization: string;
     department: {
       id: string;
@@ -477,6 +486,7 @@ export type MedicalRecordPatient = {
   age: number;
   gender: string;
   phone: string;
+  photoUrl: string | null;
 };
 
 export type MedicalRecordDoctor = {
@@ -484,6 +494,7 @@ export type MedicalRecordDoctor = {
   fullName: string;
   email: string;
   phone: string | null;
+  avatarUrl: string | null;
   specialization: string;
   department: {
     id: string;
@@ -515,6 +526,7 @@ export type MedicalRecordPrescription = {
   notes: string | null;
   dispensedAt: string | null;
   dispensedBy: string | null;
+  dispensedByAvatarUrl: string | null;
   dispenseNotes: string | null;
   cancelledAt: string | null;
   cancelReason: string | null;
@@ -636,6 +648,7 @@ export type AdmissionBedRef = {
 export type AdmissionDoctorRef = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   specialization: string;
   department: string;
 };
@@ -674,6 +687,7 @@ export type AdmissionObservation = {
   note: string;
   recordedAt: string;
   recordedByName: string;
+  recordedByAvatarUrl: string | null;
 };
 
 export type AdmissionDetail = Admission & {
@@ -861,6 +875,7 @@ export type LabPatient = {
 export type LabDoctorRef = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   specialization: string;
   department: string;
 };
@@ -897,6 +912,7 @@ export type LabTest = {
   doctor: LabDoctorRef;
   catalog: LabCatalogRef | null;
   verifiedBy: string | null;
+  verifiedByAvatarUrl: string | null;
 };
 
 export type LabSummary = {
@@ -1040,6 +1056,7 @@ export type DashboardData = {
       patientName: string;
       patientPhotoUrl: string | null;
       doctorName: string;
+      doctorAvatarUrl: string | null;
       department: string;
       status: string;
       statusLabel: string;
@@ -1051,15 +1068,54 @@ export type DashboardData = {
     month: number;
     outstanding: number;
     trend: DashboardRevenuePoint[];
+    invoicesThisMonth: number;
+    openInvoices: number;
+    paymentMethods: {
+      method: string;
+      label: string;
+      total: number;
+      count: number;
+    }[];
+    categories: {
+      category: string;
+      label: string;
+      total: number;
+      count: number;
+    }[];
+    recentPayments: {
+      id: string;
+      invoiceId: string;
+      invoiceNumber: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      amount: number;
+      method: string;
+      methodLabel: string;
+      paidAt: string;
+    }[];
   } | null;
   laboratory: {
     pending: number;
     inProgress: number;
     completedToday: number;
+    awaitingVerification: number;
+    urgentPending: number;
+    statusBreakdown: {
+      status: string;
+      label: string;
+      count: number;
+    }[];
+    trend: {
+      date: string;
+      label: string;
+      requested: number;
+      released: number;
+    }[];
     queue: {
       id: string;
       testName: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       status: string;
       statusLabel: string;
       requestedAt: string;
@@ -1069,6 +1125,30 @@ export type DashboardData = {
     alertCount: number;
     lowStock: number;
     expiringSoon: number;
+    totalMedicines: number;
+    healthyStock: number;
+    prescriptionsPending: number;
+    dispensedToday: number;
+    stockHealth: {
+      key: string;
+      label: string;
+      count: number;
+    }[];
+    dispensingTrend: {
+      date: string;
+      label: string;
+      dispensed: number;
+    }[];
+    pendingPrescriptions: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      doctorName: string;
+      itemCount: number;
+      itemsSummary: string;
+      notes: string | null;
+      createdAt: string;
+    }[];
     items: {
       id: string;
       name: string;
@@ -1076,6 +1156,45 @@ export type DashboardData = {
       expiryDate: string;
       severity: "expired" | "out-of-stock" | "critical" | "expiring" | "low";
       severityLabel: string;
+    }[];
+  } | null;
+  records: {
+    thisMonth: number;
+    recent: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      diagnosis: string;
+      createdAt: string;
+    }[];
+  } | null;
+  admissions: {
+    active: number;
+    admittedToday: number;
+    dischargesToday: number;
+    beds: number;
+    occupiedBeds: number;
+    availableBeds: number;
+    occupancyRate: number;
+    wards: {
+      id: string;
+      name: string;
+      totalBeds: number;
+      occupiedBeds: number;
+      availableBeds: number;
+      occupancyRate: number;
+    }[];
+    inpatients: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      wardName: string | null;
+      bedLabel: string | null;
+      roomNumber: string;
+      doctorName: string | null;
+      admissionDate: string;
+      expectedDischargeDate: string | null;
+      status: string;
     }[];
   } | null;
 };
@@ -1511,6 +1630,8 @@ export function appointmentsRequest(query: AppointmentListQuery = {}) {
   if (query.patientId) params.set("patientId", query.patientId);
   if (query.status) params.set("status", query.status);
   if (query.date) params.set("date", query.date);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
   if (query.sortBy) params.set("sortBy", query.sortBy);
   if (query.sortOrder) params.set("sortOrder", query.sortOrder);
 
@@ -2003,6 +2124,7 @@ export type MedicineDetail = Medicine & {
     reference: string | null;
     createdAt: string;
     createdBy: string;
+    createdByAvatarUrl: string | null;
   }[];
 };
 
@@ -2092,6 +2214,7 @@ export type PrescriptionPatient = {
 export type PrescriptionDoctor = {
   id: string;
   fullName: string;
+  avatarUrl: string | null;
   specialization: string;
   department: string;
 };
@@ -2117,6 +2240,7 @@ export type Prescription = {
   cancelledAt: string | null;
   cancelReason: string | null;
   dispensedBy: string | null;
+  dispensedByAvatarUrl: string | null;
   record: PrescriptionRecord;
   patient: PrescriptionPatient;
   doctor: PrescriptionDoctor;
@@ -2309,7 +2433,7 @@ export type BillingSummary = {
 export type InvoiceSummary = {
   id: string;
   invoiceNumber: string;
-  patient: { id: string; fullName: string };
+  patient: { id: string; fullName: string; photoUrl: string | null };
   status: InvoiceStatus;
   statusLabel: string;
   totalAmount: number;
@@ -2343,7 +2467,12 @@ export type InvoicePayment = {
 
 export type InvoiceDetail = InvoiceSummary & {
   cancelledAt: string | null;
-  createdBy: { id: string; fullName: string; email: string } | null;
+  createdBy: {
+    id: string;
+    fullName: string;
+    email: string;
+    avatarUrl: string | null;
+  } | null;
   items: InvoiceItem[];
   payments: InvoicePayment[];
 };
@@ -2655,6 +2784,15 @@ export function resetAdminUserPasswordRequest(
   );
 }
 
+export function deleteAdminUserRequest(id: string) {
+  return authorizedFetch<{ id: string; message: string }>(
+    `/users/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+    },
+  );
+}
+
 export type AuditLogEntry = {
   id: string;
   action: string;
@@ -2665,6 +2803,7 @@ export type AuditLogEntry = {
     id: string;
     email: string;
     fullName: string;
+    avatarUrl: string | null;
     role: string;
   };
 };
@@ -2718,3 +2857,345 @@ export function auditLogOverviewRequest() {
 }
 
 
+
+// Staff management types
+export type StaffEmployeeRole =
+  | "NURSE"
+  | "RECEPTIONIST"
+  | "LAB"
+  | "PHARMACIST"
+  | "ACCOUNTANT";
+
+export type StaffEmployeeStatus = "ACTIVE" | "PENDING" | "SUSPENDED";
+
+export type StaffEmployee = {
+  id: string;
+  userId: string;
+  firstName: string | null;
+  lastName: string | null;
+  fullName: string;
+  email: string;
+  gender: string | null;
+  avatarUrl: string | null;
+  status: string;
+  role: string;
+  designation: string;
+  department: { id: string; name: string };
+  attendanceCount: number;
+  leaveCount: number;
+};
+
+export type StaffEmployeeBrief = {
+  id: string;
+  fullName: string;
+  email: string;
+  avatarUrl: string | null;
+  role: string;
+  designation: string;
+  department: { id: string; name: string };
+};
+
+export type StaffEmployeeQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  departmentId?: string;
+  role?: string;
+  status?: StaffEmployeeStatus;
+  sortBy?: "name" | "role" | "department";
+  sortOrder?: "asc" | "desc";
+};
+
+export type StaffEmployeeListResult = {
+  items: StaffEmployee[];
+  meta: PaginationMeta;
+};
+
+export type CreateStaffEmployeeInput = {
+  email: string;
+  password: string;
+  firstName: string;
+  lastName: string;
+  gender: "MALE" | "FEMALE" | "OTHER";
+  role: StaffEmployeeRole;
+  departmentId: string;
+  designation: string;
+};
+
+export type UpdateStaffEmployeeInput = {
+  email?: string;
+  firstName?: string;
+  lastName?: string;
+  gender?: "MALE" | "FEMALE" | "OTHER";
+  role?: StaffEmployeeRole;
+  departmentId?: string;
+  designation?: string;
+  status?: StaffEmployeeStatus;
+};
+
+export type AttendanceStatus = "PRESENT" | "LATE" | "ABSENT" | "ON_LEAVE";
+
+export type StaffAttendance = {
+  id: string;
+  employeeId: string;
+  employee: StaffEmployeeBrief;
+  date: string;
+  clockIn: string;
+  clockOut: string | null;
+  status: AttendanceStatus;
+  statusLabel: string;
+};
+
+export type StaffAttendanceQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  employeeId?: string;
+  status?: AttendanceStatus;
+  from?: string;
+  to?: string;
+};
+
+export type StaffAttendanceListResult = {
+  items: StaffAttendance[];
+  meta: PaginationMeta;
+};
+
+export type StaffAttendanceSummary = {
+  date: string;
+  total: number;
+  present: number;
+  late: number;
+  absent: number;
+  onLeave: number;
+  open: number;
+};
+
+export type CreateStaffAttendanceInput = {
+  employeeId: string;
+  date: string;
+  clockIn: string;
+  clockOut?: string;
+  status?: AttendanceStatus;
+};
+
+export type UpdateStaffAttendanceInput = {
+  date?: string;
+  clockIn?: string;
+  clockOut?: string;
+  status?: AttendanceStatus;
+};
+
+export type LeaveStatus = "PENDING" | "APPROVED" | "REJECTED";
+
+export type StaffLeave = {
+  id: string;
+  employeeId: string;
+  employee: StaffEmployeeBrief;
+  startDate: string;
+  endDate: string;
+  days: number;
+  reason: string;
+  status: LeaveStatus;
+  statusLabel: string;
+};
+
+export type StaffLeaveQuery = {
+  page?: number;
+  pageSize?: number;
+  search?: string;
+  employeeId?: string;
+  status?: LeaveStatus;
+  from?: string;
+  to?: string;
+};
+
+export type StaffLeaveListResult = {
+  items: StaffLeave[];
+  meta: PaginationMeta;
+};
+
+export type CreateStaffLeaveInput = {
+  employeeId: string;
+  startDate: string;
+  endDate: string;
+  reason: string;
+  status?: LeaveStatus;
+};
+
+export type UpdateStaffLeaveInput = {
+  startDate?: string;
+  endDate?: string;
+  reason?: string;
+  status?: LeaveStatus;
+};
+
+export type CreateMyLeaveInput = {
+  startDate: string;
+  endDate: string;
+  reason: string;
+};
+
+export type StaffMeResult = {
+  employee: StaffEmployee | null;
+};
+
+export function staffEmployeesRequest(query: StaffEmployeeQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.departmentId) params.set("departmentId", query.departmentId);
+  if (query.role) params.set("role", query.role);
+  if (query.status) params.set("status", query.status);
+  if (query.sortBy) params.set("sortBy", query.sortBy);
+  if (query.sortOrder) params.set("sortOrder", query.sortOrder);
+  const search = params.toString();
+  return authorizedFetch<StaffEmployeeListResult>(
+    `/staff/employees${search ? `?${search}` : ""}`,
+  );
+}
+
+export function staffEmployeeRequest(id: string) {
+  return authorizedFetch<StaffEmployee>(
+    `/staff/employees/${encodeURIComponent(id)}`,
+  );
+}
+
+export function createStaffEmployeeRequest(input: CreateStaffEmployeeInput) {
+  return authorizedFetch<StaffEmployee>("/staff/employees", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateStaffEmployeeRequest(
+  id: string,
+  input: UpdateStaffEmployeeInput,
+) {
+  return authorizedFetch<StaffEmployee>(
+    `/staff/employees/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function staffAttendanceRequest(query: StaffAttendanceQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.employeeId) params.set("employeeId", query.employeeId);
+  if (query.status) params.set("status", query.status);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  const search = params.toString();
+  return authorizedFetch<StaffAttendanceListResult>(
+    `/staff/attendance${search ? `?${search}` : ""}`,
+  );
+}
+
+export function staffAttendanceSummaryRequest(date?: string) {
+  const search = date ? `?date=${encodeURIComponent(date)}` : "";
+  return authorizedFetch<StaffAttendanceSummary>(
+    `/staff/attendance/summary${search}`,
+  );
+}
+
+export function createStaffAttendanceRequest(
+  input: CreateStaffAttendanceInput,
+) {
+  return authorizedFetch<StaffAttendance>("/staff/attendance", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateStaffAttendanceRequest(
+  id: string,
+  input: UpdateStaffAttendanceInput,
+) {
+  return authorizedFetch<StaffAttendance>(
+    `/staff/attendance/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function staffLeavesRequest(query: StaffLeaveQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.search?.trim()) params.set("search", query.search.trim());
+  if (query.employeeId) params.set("employeeId", query.employeeId);
+  if (query.status) params.set("status", query.status);
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  const search = params.toString();
+  return authorizedFetch<StaffLeaveListResult>(
+    `/staff/leaves${search ? `?${search}` : ""}`,
+  );
+}
+
+export function createStaffLeaveRequest(input: CreateStaffLeaveInput) {
+  return authorizedFetch<StaffLeave>("/staff/leaves", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateStaffLeaveRequest(
+  id: string,
+  input: UpdateStaffLeaveInput,
+) {
+  return authorizedFetch<StaffLeave>(
+    `/staff/leaves/${encodeURIComponent(id)}`,
+    {
+      method: "PATCH",
+      body: JSON.stringify(input),
+    },
+  );
+}
+
+export function staffMeRequest() {
+  return authorizedFetch<StaffMeResult>("/staff/me");
+}
+
+export function myAttendanceRequest(query: StaffAttendanceQuery = {}) {
+  const params = new URLSearchParams();
+  if (query.page) params.set("page", String(query.page));
+  if (query.pageSize) params.set("pageSize", String(query.pageSize));
+  if (query.from) params.set("from", query.from);
+  if (query.to) params.set("to", query.to);
+  const search = params.toString();
+  return authorizedFetch<StaffAttendanceListResult>(
+    `/staff/me/attendance${search ? `?${search}` : ""}`,
+  );
+}
+
+export function clockInRequest() {
+  return authorizedFetch<StaffAttendance>("/staff/me/attendance/clock-in", {
+    method: "POST",
+  });
+}
+
+export function clockOutRequest() {
+  return authorizedFetch<StaffAttendance>("/staff/me/attendance/clock-out", {
+    method: "POST",
+  });
+}
+
+export function myLeavesRequest() {
+  return authorizedFetch<StaffLeaveListResult>("/staff/me/leaves?pageSize=50");
+}
+
+export function createMyLeaveRequest(input: CreateMyLeaveInput) {
+  return authorizedFetch<StaffLeave>("/staff/me/leaves", {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}

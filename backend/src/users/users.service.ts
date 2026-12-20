@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import * as argon2 from 'argon2';
 import type { Prisma } from '../../generated/prisma/client';
+import { CloudinaryService } from '../cloudinary/cloudinary.service';
 import { formatPersonName } from '../common/format/person-name';
 import {
   buildPaginatedResult,
@@ -42,7 +43,10 @@ type UserRecord = Prisma.UserGetPayload<{ select: typeof userSelect }>;
 
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly cloudinary: CloudinaryService,
+  ) {}
 
   async findAll(query: UserQueryDto) {
     const pagination = getPagination(query);
@@ -358,6 +362,65 @@ export class UsersService {
     });
 
     return this.serializeUser(updated);
+  }
+
+  async remove(id: string, actorId: string) {
+    if (id === actorId) {
+      throw new BadRequestException('You cannot delete your own account');
+    }
+
+    const existing = await this.prisma.user.findUnique({
+      where: { id },
+      select: {
+        id: true,
+        status: true,
+        avatarPublicId: true,
+        doctorProfile: { select: { id: true } },
+        employeeProfile: { select: { id: true } },
+      },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('User not found');
+    }
+
+    if (existing.status !== 'SUSPENDED' && existing.status !== 'PENDING') {
+      throw new BadRequestException(
+        'Suspend the account before deleting it',
+      );
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      if (existing.doctorProfile) {
+        const doctorId = existing.doctorProfile.id;
+
+        // Required doctor relations must be cleared before the profile can go.
+        await tx.medicalRecord.deleteMany({ where: { doctorId } });
+        await tx.labTest.deleteMany({ where: { doctorId } });
+        await tx.appointment.deleteMany({ where: { doctorId } });
+        await tx.doctorSchedule.deleteMany({ where: { doctorId } });
+      }
+
+      if (existing.employeeProfile) {
+        const employeeId = existing.employeeProfile.id;
+
+        await tx.attendance.deleteMany({ where: { employeeId } });
+        await tx.leaveRecord.deleteMany({ where: { employeeId } });
+      }
+
+      // Audit logs reference the account directly, so they cannot outlive it.
+      await tx.auditLog.deleteMany({ where: { userId: id } });
+      await tx.user.delete({ where: { id } });
+    });
+
+    // The profile photo lives outside the database; remove it after the
+    // transaction so a Cloudinary failure cannot leave a half-deleted account.
+    await this.cloudinary.deleteImage(existing.avatarPublicId);
+
+    return {
+      id,
+      message: 'All linked records and the profile photo were removed.',
+    };
   }
 
   async resetPassword(id: string, dto: ResetUserPasswordDto) {

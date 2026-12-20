@@ -25,6 +25,38 @@ import { PharmacyAlertsCard } from "@/components/dashboard/pharmacy-alerts-card"
 import { RecentPatientsCard } from "@/components/dashboard/recent-patients-card";
 import { RevenueCard } from "@/components/dashboard/revenue-card";
 import { TodayScheduleCard } from "@/components/dashboard/today-schedule-card";
+import {
+  DoctorOverview,
+  FinanceOverview,
+  LaboratoryOverview,
+  NurseOverview,
+  PharmacyOverview,
+  ReceptionistOverview,
+} from "@/components/dashboard/role-overviews";
+
+const WORKSPACES: Record<string, { badge: string; tagline: string }> = {
+  DOCTOR: {
+    badge: "Doctor overview",
+    tagline: "Today's clinic, consultations and clinical notes",
+  },
+  NURSE: {
+    badge: "Nurse overview",
+    tagline: "Inpatients, ward capacity and clinical support",
+  },
+  RECEPTIONIST: {
+    badge: "Front desk overview",
+    tagline: "Appointments, registrations and patient flow",
+  },
+  LAB: { badge: "Laboratory overview", tagline: "Samples, results and turnaround" },
+  PHARMACIST: {
+    badge: "Pharmacy overview",
+    tagline: "Dispensing, inventory and stock health",
+  },
+  ACCOUNTANT: {
+    badge: "Finance overview",
+    tagline: "Revenue, invoices and collections",
+  },
+};
 
 type Status = "loading" | "ready" | "error";
 
@@ -47,12 +79,20 @@ const kpiDelays = [
 
 export function DashboardOverview() {
   const user = useAppSession();
+  const workspace = WORKSPACES[user.role];
   const [today] = useState(() => new Date());
   const [data, setData] = useState<DashboardData | null>(null);
   const [status, setStatus] = useState<Status>("loading");
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const dataRef = useRef<DashboardData | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const load = useCallback(async (background = false) => {
     if (background) {
@@ -66,6 +106,8 @@ export function DashboardOverview() {
       const result = await dashboardRequest();
       dataRef.current = result;
       setData(result);
+      setLastRefreshedAt(new Date().toISOString());
+      setNow(Date.now());
       setStatus("ready");
     } catch {
       if (dataRef.current) {
@@ -86,6 +128,8 @@ export function DashboardOverview() {
         if (!active) return;
         dataRef.current = result;
         setData(result);
+        setLastRefreshedAt(new Date().toISOString());
+        setNow(Date.now());
         setStatus("ready");
       })
       .catch(() => {
@@ -128,6 +172,60 @@ export function DashboardOverview() {
         </Button>
       </Card>
     );
+  } else if (
+    user.role === "DOCTOR" &&
+    data.appointments &&
+    data.laboratory &&
+    data.pharmacy &&
+    data.records
+  ) {
+    content = (
+      <DoctorOverview
+        appointments={data.appointments}
+        laboratory={data.laboratory}
+        pharmacy={data.pharmacy}
+        records={data.records}
+        dateLabel={formatLongDate(today)}
+      />
+    );
+  } else if (
+    user.role === "NURSE" &&
+    data.admissions &&
+    data.appointments &&
+    data.laboratory &&
+    data.pharmacy
+  ) {
+    content = (
+      <NurseOverview
+        admissions={data.admissions}
+        appointments={data.appointments}
+        laboratory={data.laboratory}
+        pharmacy={data.pharmacy}
+        dateLabel={formatLongDate(today)}
+      />
+    );
+  } else if (
+    user.role === "RECEPTIONIST" &&
+    data.patients &&
+    data.appointments &&
+    data.admissions &&
+    data.revenue
+  ) {
+    content = (
+      <ReceptionistOverview
+        patients={data.patients}
+        appointments={data.appointments}
+        admissions={data.admissions}
+        revenue={data.revenue}
+        dateLabel={formatLongDate(today)}
+      />
+    );
+  } else if (user.role === "LAB" && data.laboratory) {
+    content = <LaboratoryOverview laboratory={data.laboratory} />;
+  } else if (user.role === "PHARMACIST" && data.pharmacy) {
+    content = <PharmacyOverview pharmacy={data.pharmacy} />;
+  } else if (user.role === "ACCOUNTANT" && data.revenue) {
+    content = <FinanceOverview revenue={data.revenue} />;
   } else {
     const kpis: Kpi[] = [];
 
@@ -314,7 +412,7 @@ export function DashboardOverview() {
                   className="live-dot h-1.5 w-1.5 rounded-full bg-emerald-500"
                   aria-hidden="true"
                 />
-                Hospital overview
+                {workspace?.badge ?? "Hospital overview"}
               </span>
               <h1 className="mt-3.5 text-[30px] font-semibold leading-tight tracking-[-0.04em] text-ink sm:text-[34px]">
                 {getGreetingWithName(today, user)}
@@ -324,15 +422,17 @@ export function DashboardOverview() {
                 <span className="mx-2 text-line-strong" aria-hidden="true">
                   ·
                 </span>
-                {getRoleLabel(user.role)} workspace
+                {workspace?.tagline ?? `${getRoleLabel(user.role)} workspace`}
               </p>
             </div>
 
             <div className="flex items-center gap-3">
               <span className="hidden text-[12px] text-subtle sm:block">
-                {data
-                  ? formatUpdatedAt(data.generatedAt)
-                  : "Connecting to live data"}
+                {refreshing
+                  ? "Refreshing…"
+                  : lastRefreshedAt
+                    ? formatUpdatedAt(lastRefreshedAt, now)
+                    : "Connecting to live data"}
               </span>
               <Button
                 variant="secondary"

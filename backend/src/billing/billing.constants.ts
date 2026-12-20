@@ -16,6 +16,33 @@ export const INVOICE_CATEGORY_LABELS: Record<string, string> = {
   OTHER: 'Other',
 };
 
+// Legacy invoice lines were imported before categories existed and default to
+// OTHER. Recover their service category from the description so reports and
+// dashboards do not lump every charge under "Other".
+export function resolveInvoiceCategory(
+  category: string | null | undefined,
+  description?: string | null,
+): string {
+  if (category && category !== 'OTHER') return category;
+
+  const text = (description ?? '').toLowerCase();
+
+  if (text.includes('consult')) return 'CONSULTATION';
+  if (text.includes('lab') || text.includes('investigat')) return 'LABORATORY';
+  if (text.includes('pharm') || text.includes('medic') || text.includes('dispens')) {
+    return 'PHARMACY';
+  }
+  if (
+    text.includes('admission') ||
+    text.includes('inpatient') ||
+    text.includes('accommodation')
+  ) {
+    return 'ADMISSION';
+  }
+
+  return category || 'OTHER';
+}
+
 export const INVOICE_STATUSES = ['UNPAID', 'PAID', 'CANCELLED'] as const;
 
 export type InvoiceStatus = (typeof INVOICE_STATUSES)[number];

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { AppIcon } from "@/components/app-icon";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Button, buttonClassName } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
@@ -403,16 +405,26 @@ function AppointmentDetail({
           <Card className="p-5 sm:p-6">
             <div className="flex items-start justify-between gap-4">
               <div className="flex items-center gap-3.5">
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-xl bg-brand-50 text-brand-700">
-                  <AppIcon name="appointments" className="h-6 w-6" />
-                </span>
+                <PatientAvatar
+                  name={appointment.patient.fullName}
+                  src={appointment.patient.photoUrl}
+                  size="lg"
+                />
                 <div>
                   <p className="text-[20px] font-semibold tracking-[-0.02em] text-ink">
                     {appointment.patient.fullName}
                   </p>
-                  <p className="mt-0.5 text-[12.5px] text-muted">
-                    {appointment.doctor.fullName} · {appointment.doctor.department.name}
-                  </p>
+                  <div className="mt-0.5 flex items-center gap-1.5">
+                    <DoctorAvatar
+                      name={appointment.doctor.fullName}
+                      src={appointment.doctor.avatarUrl}
+                      size="xs"
+                      className="h-4 w-4 text-[7px]"
+                    />
+                    <p className="text-[12.5px] text-muted">
+                      {appointment.doctor.fullName} · {appointment.doctor.department.name}
+                    </p>
+                  </div>
                 </div>
               </div>
               <Badge tone={statusTone(appointment.status)} className="shrink-0 text-[11px] py-1.5">
@@ -490,7 +502,14 @@ function AppointmentDetail({
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <h3 className="text-[13px] font-semibold text-ink">Patient details</h3>
+            <div className="flex items-center gap-2.5">
+              <PatientAvatar
+                name={appointment.patient.fullName}
+                src={appointment.patient.photoUrl}
+                size="sm"
+              />
+              <h3 className="text-[13px] font-semibold text-ink">Patient details</h3>
+            </div>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
                 <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-subtle">
@@ -540,7 +559,14 @@ function AppointmentDetail({
           </Card>
 
           <Card className="p-5 sm:p-6">
-            <h3 className="text-[13px] font-semibold text-ink">Doctor details</h3>
+            <div className="flex items-center gap-2.5">
+              <DoctorAvatar
+                name={appointment.doctor.fullName}
+                src={appointment.doctor.avatarUrl}
+                size="sm"
+              />
+              <h3 className="text-[13px] font-semibold text-ink">Doctor details</h3>
+            </div>
             <dl className="mt-4 grid gap-3 sm:grid-cols-2">
               <div>
                 <dt className="text-[10px] font-semibold uppercase tracking-[0.1em] text-subtle">
@@ -698,9 +724,11 @@ function AppointmentDetail({
                 href={`/patients/${appointment.patient.id}`}
                 className="flex items-center gap-3 rounded-lg p-3 text-[12.5px] transition-colors hover:bg-brand-50/60"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                  <AppIcon name="patients" className="h-4.5 w-4.5" />
-                </span>
+                <PatientAvatar
+                  name={appointment.patient.fullName}
+                  src={appointment.patient.photoUrl}
+                  size="sm"
+                />
                 <div className="min-w-0">
                   <p className="font-medium text-ink">Patient record</p>
                   <p className="text-[11px] text-muted">{appointment.patient.fullName}</p>
@@ -710,9 +738,11 @@ function AppointmentDetail({
                 href={`/staff/doctors/${appointment.doctor.id}`}
                 className="flex items-center gap-3 rounded-lg p-3 text-[12.5px] transition-colors hover:bg-brand-50/60"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                  <AppIcon name="doctor" className="h-4.5 w-4.5" />
-                </span>
+                <DoctorAvatar
+                  name={appointment.doctor.fullName}
+                  src={appointment.doctor.avatarUrl}
+                  size="sm"
+                />
                 <div className="min-w-0">
                   <p className="font-medium text-ink">Doctor profile</p>
                   <p className="text-[11px] text-muted">
@@ -767,6 +797,7 @@ function AppointmentDetail({
             doctors={doctors}
             currentDoctorId={appointment.doctor.id}
             currentDoctorName={appointment.doctor.fullName}
+            currentDoctorAvatarUrl={appointment.doctor.avatarUrl}
             doctorId={rescheduleDoctorId}
             onDoctorChange={(value) => {
               setRescheduleDoctorId(value);
@@ -989,6 +1020,7 @@ function RescheduleFields({
   doctors,
   currentDoctorId,
   currentDoctorName,
+  currentDoctorAvatarUrl,
   doctorId,
   onDoctorChange,
   date,
@@ -1005,6 +1037,7 @@ function RescheduleFields({
   doctors: DoctorSummary[];
   currentDoctorId: string;
   currentDoctorName: string;
+  currentDoctorAvatarUrl: string | null;
   doctorId: string;
   onDoctorChange: (value: string) => void;
   date: string;
@@ -1024,6 +1057,13 @@ function RescheduleFields({
   const schedules = availability?.schedules ?? [];
   const slots =
     availability?.slots.filter((slot) => slot.scheduleId === scheduleId) ?? [];
+  const selectedDoctor = doctors.find((doctor) => doctor.id === doctorId);
+  const selectedDoctorName = selectedDoctor?.fullName ?? currentDoctorName;
+  const selectedDoctorAvatarUrl = selectedDoctor
+    ? selectedDoctor.avatarUrl
+    : doctorId === currentDoctorId
+      ? currentDoctorAvatarUrl
+      : null;
 
   return (
     <div className="space-y-4">
@@ -1044,6 +1084,16 @@ function RescheduleFields({
             </option>
           ))}
         </select>
+        <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+          <DoctorAvatar
+            name={selectedDoctorName}
+            src={selectedDoctorAvatarUrl}
+            size="xs"
+          />
+          <span className="truncate text-[12px] text-muted">
+            {selectedDoctorName}
+          </span>
+        </div>
       </Field>
 
       <Field id="reschedule-date" label="Date" required>

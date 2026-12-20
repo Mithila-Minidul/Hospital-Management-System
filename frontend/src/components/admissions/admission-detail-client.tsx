@@ -12,6 +12,8 @@ import {
   expectedDischargeLabel,
 } from "@/components/admissions/admission-utils";
 import { AppIcon } from "@/components/app-icon";
+import { Avatar } from "@/components/ui/avatar";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
@@ -36,6 +38,7 @@ type DialogKind = "transfer" | "discharge" | "edit" | null;
 export function AdmissionDetailClient({ admissionId }: { admissionId: string }) {
   const user = useAppSession();
   const canManage = hasAnyPermission(user.permissions, ["admissions:manage"]);
+  const canAddClinicalNotes = hasAnyPermission(user.permissions, ["admissions:clinical"]);
 
   const [admission, setAdmission] = useState<AdmissionDetail | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -296,7 +299,7 @@ export function AdmissionDetailClient({ admissionId }: { admissionId: string }) 
 
           <ObservationsCard
             observations={admission.observations}
-            canManage={canManage}
+            canAddNote={canAddClinicalNotes}
             note={note}
             onNoteChange={setNote}
             saving={noteSaving}
@@ -397,9 +400,11 @@ export function AdmissionDetailClient({ admissionId }: { admissionId: string }) 
             <div className="p-5">
               {admission.doctor ? (
                 <div className="flex items-start gap-3">
-                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
-                    <AppIcon name="doctor" className="h-[18px] w-[18px]" />
-                  </span>
+                  <DoctorAvatar
+                    name={admission.doctor.fullName}
+                    src={admission.doctor.avatarUrl}
+                    size="md"
+                  />
                   <div className="min-w-0">
                     <p className="text-[13px] font-semibold text-ink">
                       {admission.doctor.fullName}
@@ -518,7 +523,7 @@ function DetailItem({
 
 function ObservationsCard({
   observations,
-  canManage,
+  canAddNote,
   note,
   onNoteChange,
   onSubmit,
@@ -526,7 +531,7 @@ function ObservationsCard({
   error,
 }: {
   observations: AdmissionObservation[];
-  canManage: boolean;
+  canAddNote: boolean;
   note: string;
   onNoteChange: (value: string) => void;
   onSubmit: () => void;
@@ -550,7 +555,7 @@ function ObservationsCard({
       </div>
 
       <div className="p-5">
-        {canManage ? (
+        {canAddNote ? (
           <div className="mb-5 rounded-lg border border-line bg-slate-50/60 p-3">
             <label
               htmlFor="admission-note"
@@ -601,9 +606,18 @@ function ObservationsCard({
                 <p className="whitespace-pre-line text-[13px] leading-6 text-ink">
                   {observation.note}
                 </p>
-                <p className="mt-1 text-[10.5px] text-subtle">
-                  {observation.recordedByName} · {formatDate(observation.recordedAt)} at{" "}
-                  {formatTime(observation.recordedAt)}
+                <p className="mt-1 flex items-center gap-1.5 text-[10.5px] text-subtle">
+                  <Avatar
+                    name={observation.recordedByName}
+                    src={observation.recordedByAvatarUrl}
+                    size="xs"
+                    className="h-3.5 w-3.5 text-[6px]"
+                  />
+                  <span>
+                    {observation.recordedByName} ·{" "}
+                    {formatDate(observation.recordedAt)} at{" "}
+                    {formatTime(observation.recordedAt)}
+                  </span>
                 </p>
               </li>
             ))}

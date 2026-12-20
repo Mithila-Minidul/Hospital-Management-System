@@ -63,10 +63,10 @@ export function formatLongDate(date: Date): string {
   }).format(date);
 }
 
-export function formatUpdatedAt(iso: string): string {
+export function formatUpdatedAt(iso: string, now = Date.now()): string {
   const seconds = Math.max(
     0,
-    Math.round((Date.now() - new Date(iso).getTime()) / 1000),
+    Math.round((now - new Date(iso).getTime()) / 1000),
   );
 
   if (seconds < 30) return "Updated just now";

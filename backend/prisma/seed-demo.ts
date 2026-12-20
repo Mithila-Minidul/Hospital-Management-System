@@ -2,6 +2,7 @@ import 'dotenv/config';
 import * as argon2 from 'argon2';
 import { PrismaPg } from '@prisma/adapter-pg';
 import { PrismaClient } from '../generated/prisma/client';
+import { seedStaffDemo } from './seed-staff';
 
 const prisma = new PrismaClient({
   adapter: new PrismaPg({ connectionString: process.env.DATABASE_URL }),
@@ -1989,14 +1990,19 @@ async function main() {
     });
   }
 
+  const staffSummary = await seedStaffDemo(prisma);
+
   console.log(
     `Demo data refreshed: ${patients.length} patients, ${appointments.length} appointments, ${medicalRecords.length} records, ${labTests.length} lab tests, 22 invoices.`,
+  );
+  console.log(
+    `Demo staff refreshed: ${staffSummary.staff} staff accounts, ${staffSummary.attendance} attendance records, ${staffSummary.leaves} leave records.`,
   );
   console.log(
     `Database had ${patientCountBefore} patient record(s) before the demo seed replaced its own data.`,
   );
   console.log(
-    `Demo accounts: ${DEMO_ADMIN_EMAIL} (administrator) and ${DOCTORS.length} doctors, all using password ${DEMO_PASSWORD}`,
+    `Demo accounts: ${DEMO_ADMIN_EMAIL} (administrator), ${DOCTORS.length} doctors and ${staffSummary.staff} staff, all using password ${DEMO_PASSWORD}`,
   );
 }
 

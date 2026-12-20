@@ -13,10 +13,11 @@ import {
   labPriorityTone,
   labStatusTone,
   labTabs,
-  patientInitials,
 } from "@/components/laboratory/laboratory-utils";
 import { SectionPage } from "@/components/section-page";
 import { Badge } from "@/components/ui/badge";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
+import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { EmptyState } from "@/components/ui/empty-state";
@@ -455,9 +456,11 @@ export function LabDirectory() {
                   >
                     <td className="px-4 py-3.5 pl-6">
                       <div className="flex items-center gap-2.5">
-                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[10.5px] font-semibold text-slate-600">
-                          {patientInitials(test.patient)}
-                        </span>
+                        <PatientAvatar
+                          name={test.patient.fullName}
+                          src={test.patient.photoUrl}
+                          size="sm"
+                        />
                         <div className="min-w-0">
                           <Link
                             href={`/patients/${test.patient.id}`}
@@ -488,12 +491,21 @@ export function LabDirectory() {
                       </Badge>
                     </td>
                     <td className="px-4 py-3.5">
-                      <p className="text-[12.5px] font-medium text-ink">
-                        {test.doctor.fullName}
-                      </p>
-                      <p className="mt-0.5 truncate text-[10.5px] text-muted">
-                        {test.doctor.specialization}
-                      </p>
+                      <div className="flex items-center gap-2.5">
+                        <DoctorAvatar
+                          name={test.doctor.fullName}
+                          src={test.doctor.avatarUrl}
+                          size="sm"
+                        />
+                        <div className="min-w-0">
+                          <p className="text-[12.5px] font-medium text-ink">
+                            {test.doctor.fullName}
+                          </p>
+                          <p className="mt-0.5 truncate text-[10.5px] text-muted">
+                            {test.doctor.specialization}
+                          </p>
+                        </div>
+                      </div>
                     </td>
                     <td className="px-4 py-3.5">
                       <p className="text-[12px] text-muted">
@@ -534,16 +546,35 @@ export function LabDirectory() {
                   className="block px-4 py-4 transition-colors hover:bg-brand-50/40"
                 >
                   <div className="flex items-center gap-3">
-                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-slate-100 text-[11px] font-semibold text-slate-600">
-                      {patientInitials(test.patient)}
-                    </span>
+                    <PatientAvatar
+                      name={test.patient.fullName}
+                      src={test.patient.photoUrl}
+                      size="sm"
+                    />
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-[13.5px] font-semibold text-ink">
                         {test.testName}
                       </p>
-                      <p className="mt-0.5 truncate text-[11.5px] text-muted">
-                        {test.patient.fullName} · {test.doctor.fullName}
-                      </p>
+                      <div className="mt-0.5 flex items-center gap-1.5">
+                        <PatientAvatar
+                          name={test.patient.fullName}
+                          src={test.patient.photoUrl}
+                          size="xs"
+                          className="h-3.5 w-3.5 text-[6px]"
+                        />
+                        <p className="truncate text-[11.5px] text-muted">
+                          {test.patient.fullName}
+                        </p>
+                        <DoctorAvatar
+                          name={test.doctor.fullName}
+                          src={test.doctor.avatarUrl}
+                          size="xs"
+                          className="h-3.5 w-3.5 text-[6px]"
+                        />
+                        <p className="truncate text-[11.5px] text-muted">
+                          {test.doctor.fullName}
+                        </p>
+                      </div>
                     </div>
                     <Badge
                       tone={labStatusTone(test.status)}

@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { AppIcon } from "@/components/app-icon";
+import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { Modal } from "@/components/staff/staff-dialog";
 import { Button } from "@/components/ui/button";
@@ -118,6 +119,8 @@ export function LabOrderDialog({
 
   const selectedPatient =
     patients.find((patient) => patient.id === patientId) ?? null;
+  const selectedDoctor =
+    doctors.find((doctor) => doctor.id === doctorId) ?? null;
   const selectedTest =
     catalog.find((entry) => entry.id === catalogId) ?? null;
 
@@ -354,6 +357,18 @@ export function LabOrderDialog({
                 className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle"
               />
             </div>
+            {selectedDoctor ? (
+              <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+                <DoctorAvatar
+                  name={selectedDoctor.fullName}
+                  src={selectedDoctor.avatarUrl}
+                  size="xs"
+                />
+                <span className="truncate text-[12px] text-muted">
+                  {selectedDoctor.fullName}
+                </span>
+              </div>
+            ) : null}
           </Field>
 
           <Field
@@ -961,21 +976,27 @@ export function EditLabOrderDialog({
         ? doctors.map((doctor) => ({
             id: doctor.id,
             fullName: doctor.fullName,
+            avatarUrl: doctor.avatarUrl,
             specialization: doctor.specialization,
           }))
         : [
             {
               id: test.doctor.id,
               fullName: test.doctor.fullName,
+              avatarUrl: test.doctor.avatarUrl,
               specialization: test.doctor.specialization,
             },
             ...doctors.map((doctor) => ({
               id: doctor.id,
               fullName: doctor.fullName,
+              avatarUrl: doctor.avatarUrl,
               specialization: doctor.specialization,
             })),
           ],
     [doctors, test.doctor],
+  );
+  const selectedDoctor = doctorOptions.find(
+    (doctor) => doctor.id === doctorId,
   );
 
   async function submit() {
@@ -1044,6 +1065,18 @@ export function EditLabOrderDialog({
               className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-subtle"
             />
           </div>
+          {selectedDoctor ? (
+            <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
+              <DoctorAvatar
+                name={selectedDoctor.fullName}
+                src={selectedDoctor.avatarUrl}
+                size="xs"
+              />
+              <span className="truncate text-[12px] text-muted">
+                {selectedDoctor.fullName}
+              </span>
+            </div>
+          ) : null}
         </Field>
 
         <div className="grid gap-4 sm:grid-cols-2">

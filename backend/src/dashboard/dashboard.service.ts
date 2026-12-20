@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
 import type { AuthenticatedUser } from '../auth/auth.types';
 import { formatDoctorName } from '../common/format/person-name';
+import { resolveInvoiceCategory } from '../billing/billing.constants';
 import { PrismaService } from '../prisma/prisma.service';
 
 const CHART_DAYS = 14;
@@ -22,6 +23,30 @@ const LAB_STATUS_LABELS: Record<string, string> = {
   CANCELLED: 'Cancelled',
 };
 
+const LAB_STATUS_ORDER = [
+  'REQUESTED',
+  'COLLECTED',
+  'IN_PROGRESS',
+  'COMPLETED',
+  'VERIFIED',
+  'CANCELLED',
+];
+
+const PAYMENT_METHOD_LABELS: Record<string, string> = {
+  CASH: 'Cash',
+  CARD: 'Card',
+  BANK_TRANSFER: 'Bank transfer',
+  INSURANCE: 'Insurance',
+};
+
+const INVOICE_CATEGORY_LABELS: Record<string, string> = {
+  CONSULTATION: 'Consultation',
+  LABORATORY: 'Laboratory',
+  PHARMACY: 'Pharmacy',
+  ADMISSION: 'Admission',
+  OTHER: 'Other',
+};
+
 type ChartPoint = {
   date: string;
   label: string;
@@ -33,6 +58,19 @@ type RevenuePoint = {
   label: string;
   collected: number;
   billed: number;
+};
+
+type LabTrendPoint = {
+  date: string;
+  label: string;
+  requested: number;
+  released: number;
+};
+
+type PharmacyTrendPoint = {
+  date: string;
+  label: string;
+  dispensed: number;
 };
 
 export type DashboardData = {
@@ -66,6 +104,7 @@ export type DashboardData = {
       patientName: string;
       patientPhotoUrl: string | null;
       doctorName: string;
+      doctorAvatarUrl: string | null;
       department: string;
       status: string;
       statusLabel: string;
@@ -77,15 +116,49 @@ export type DashboardData = {
     month: number;
     outstanding: number;
     trend: RevenuePoint[];
+    invoicesThisMonth: number;
+    openInvoices: number;
+    paymentMethods: {
+      method: string;
+      label: string;
+      total: number;
+      count: number;
+    }[];
+    categories: {
+      category: string;
+      label: string;
+      total: number;
+      count: number;
+    }[];
+    recentPayments: {
+      id: string;
+      invoiceId: string;
+      invoiceNumber: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      amount: number;
+      method: string;
+      methodLabel: string;
+      paidAt: string;
+    }[];
   } | null;
   laboratory: {
     pending: number;
     inProgress: number;
     completedToday: number;
+    awaitingVerification: number;
+    urgentPending: number;
+    statusBreakdown: {
+      status: string;
+      label: string;
+      count: number;
+    }[];
+    trend: LabTrendPoint[];
     queue: {
       id: string;
       testName: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       status: string;
       statusLabel: string;
       requestedAt: string;
@@ -95,6 +168,26 @@ export type DashboardData = {
     alertCount: number;
     lowStock: number;
     expiringSoon: number;
+    totalMedicines: number;
+    healthyStock: number;
+    prescriptionsPending: number;
+    dispensedToday: number;
+    stockHealth: {
+      key: string;
+      label: string;
+      count: number;
+    }[];
+    dispensingTrend: PharmacyTrendPoint[];
+    pendingPrescriptions: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      doctorName: string;
+      itemCount: number;
+      itemsSummary: string;
+      notes: string | null;
+      createdAt: string;
+    }[];
     items: {
       id: string;
       name: string;
@@ -102,6 +195,45 @@ export type DashboardData = {
       expiryDate: string;
       severity: 'expired' | 'out-of-stock' | 'critical' | 'expiring' | 'low';
       severityLabel: string;
+    }[];
+  } | null;
+  records: {
+    thisMonth: number;
+    recent: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      diagnosis: string;
+      createdAt: string;
+    }[];
+  } | null;
+  admissions: {
+    active: number;
+    admittedToday: number;
+    dischargesToday: number;
+    beds: number;
+    occupiedBeds: number;
+    availableBeds: number;
+    occupancyRate: number;
+    wards: {
+      id: string;
+      name: string;
+      totalBeds: number;
+      occupiedBeds: number;
+      availableBeds: number;
+      occupancyRate: number;
+    }[];
+    inpatients: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      wardName: string | null;
+      bedLabel: string | null;
+      roomNumber: string;
+      doctorName: string | null;
+      admissionDate: string;
+      expectedDischargeDate: string | null;
+      status: string;
     }[];
   } | null;
 };
@@ -116,24 +248,46 @@ export class DashboardService {
     const can = (...keys: string[]) =>
       keys.some((permission) => permissions.has(permission));
 
-    const [patients, appointments, revenue, laboratory, pharmacy] =
-      await Promise.all([
-        can('patients:read', 'patients:write')
-          ? this.getPatients(now)
-          : Promise.resolve(null),
-        can('appointments:read')
-          ? this.getAppointments(now)
-          : Promise.resolve(null),
-        can('billing:read', 'billing:manage', 'reports:revenue', 'reports:all')
-          ? this.getRevenue(now)
-          : Promise.resolve(null),
-        can('lab:read', 'lab:manage')
-          ? this.getLaboratory(now)
-          : Promise.resolve(null),
-        can('pharmacy:read', 'pharmacy:manage', 'pharmacy:dispense')
-          ? this.getPharmacy(now)
-          : Promise.resolve(null),
-      ]);
+    const doctor =
+      user.role === 'DOCTOR'
+        ? await this.prisma.doctor.findUnique({
+            where: { userId: user.id },
+            select: { id: true },
+          })
+        : null;
+    const doctorId = doctor?.id;
+
+    const [
+      patients,
+      appointments,
+      revenue,
+      laboratory,
+      pharmacy,
+      records,
+      admissions,
+    ] = await Promise.all([
+      can('patients:read', 'patients:write')
+        ? this.getPatients(now)
+        : Promise.resolve(null),
+      can('appointments:read')
+        ? this.getAppointments(now, doctorId)
+        : Promise.resolve(null),
+      can('billing:read', 'billing:manage', 'reports:revenue', 'reports:all')
+        ? this.getRevenue(now)
+        : Promise.resolve(null),
+      can('lab:read', 'lab:manage')
+        ? this.getLaboratory(now, doctorId)
+        : Promise.resolve(null),
+      can('pharmacy:read', 'pharmacy:manage', 'pharmacy:dispense')
+        ? this.getPharmacy(now, doctorId)
+        : Promise.resolve(null),
+      doctorId && can('records:read', 'records:write')
+        ? this.getRecords(now, doctorId)
+        : Promise.resolve(null),
+      can('admissions:read', 'admissions:manage')
+        ? this.getAdmissions(now)
+        : Promise.resolve(null),
+    ]);
 
     return {
       generatedAt: now.toISOString(),
@@ -142,6 +296,8 @@ export class DashboardService {
       revenue,
       laboratory,
       pharmacy,
+      records,
+      admissions,
     };
   }
 
@@ -197,7 +353,8 @@ export class DashboardService {
     };
   }
 
-  private async getAppointments(now: Date) {
+  private async getAppointments(now: Date, doctorId?: string) {
+    const scope = doctorId ? { doctorId } : {};
     const window = buildChartWindow(now);
     const todayStart = startOfDay(now);
     const tomorrow = addDays(todayStart, 1);
@@ -206,7 +363,7 @@ export class DashboardService {
 
     const [todayAppointments, visits, breakdown] = await Promise.all([
       this.prisma.appointment.findMany({
-        where: { dateTime: { gte: todayStart, lt: tomorrow } },
+        where: { ...scope, dateTime: { gte: todayStart, lt: tomorrow } },
         orderBy: { dateTime: 'asc' },
         select: {
           id: true,
@@ -221,19 +378,19 @@ export class DashboardService {
               firstName: true,
               lastName: true,
               specialization: true,
-              user: { select: { email: true } },
+              user: { select: { email: true, avatarUrl: true } },
               department: { select: { name: true } },
             },
           },
         },
       }),
       this.prisma.appointment.findMany({
-        where: { dateTime: { gte: window[0].date, lt: tomorrow } },
+        where: { ...scope, dateTime: { gte: window[0].date, lt: tomorrow } },
         select: { dateTime: true, status: true },
       }),
       this.prisma.appointment.groupBy({
         by: ['status'],
-        where: { dateTime: { gte: monthAgo, lt: weekAhead } },
+        where: { ...scope, dateTime: { gte: monthAgo, lt: weekAhead } },
         _count: { _all: true },
       }),
     ]);
@@ -287,6 +444,7 @@ export class DashboardService {
           appointment.doctor.lastName,
           appointment.doctor.user.email,
         ),
+        doctorAvatarUrl: appointment.doctor.user.avatarUrl,
         department: appointment.doctor.department.name,
         status: appointment.status,
         statusLabel:
@@ -308,6 +466,10 @@ export class DashboardService {
       trendPayments,
       trendInvoices,
       openInvoices,
+      invoicesThisMonth,
+      methodGroups,
+      monthInvoiceItems,
+      recentPayments,
     ] = await Promise.all([
       this.prisma.payment.aggregate({
         _sum: { amount: true },
@@ -326,10 +488,47 @@ export class DashboardService {
         select: { createdAt: true, totalAmount: true },
       }),
       this.prisma.invoice.findMany({
-        where: { status: { not: 'PAID' } },
+        where: { status: 'UNPAID' },
         select: {
           totalAmount: true,
           payments: { select: { amount: true } },
+        },
+      }),
+      this.prisma.invoice.count({
+        where: { createdAt: { gte: monthStart }, status: { not: 'CANCELLED' } },
+      }),
+      this.prisma.payment.groupBy({
+        by: ['paymentMethod'],
+        where: { paidAt: { gte: monthStart } },
+        _sum: { amount: true },
+        _count: { _all: true },
+      }),
+      this.prisma.invoiceItem.findMany({
+        where: {
+          invoice: {
+            createdAt: { gte: monthStart },
+            status: { not: 'CANCELLED' },
+          },
+        },
+        select: { category: true, amount: true, description: true },
+      }),
+      this.prisma.payment.findMany({
+        orderBy: { paidAt: 'desc' },
+        take: 5,
+        select: {
+          id: true,
+          amount: true,
+          paymentMethod: true,
+          paidAt: true,
+          invoice: {
+            select: {
+              id: true,
+              invoiceNumber: true,
+              patient: {
+                select: { firstName: true, lastName: true, photoUrl: true },
+              },
+            },
+          },
         },
       }),
     ]);
@@ -349,13 +548,44 @@ export class DashboardService {
       window,
     );
 
-    const outstanding = openInvoices.reduce((total, invoice) => {
+    const openBalances = openInvoices.map((invoice) => {
       const paid = invoice.payments.reduce(
         (sum, payment) => sum + Number(payment.amount),
         0,
       );
-      return total + Math.max(0, Number(invoice.totalAmount) - paid);
-    }, 0);
+      return Math.max(0, Number(invoice.totalAmount) - paid);
+    });
+    const outstanding = openBalances.reduce((sum, balance) => sum + balance, 0);
+    const openInvoiceCount = openBalances.filter((balance) => balance > 0).length;
+
+    const categoryTotals = new Map<string, { total: number; count: number }>();
+    for (const item of monthInvoiceItems) {
+      const category = resolveInvoiceCategory(item.category, item.description);
+      const entry = categoryTotals.get(category) ?? { total: 0, count: 0 };
+      entry.total += Number(item.amount);
+      entry.count += 1;
+      categoryTotals.set(category, entry);
+    }
+
+    const categories = [...categoryTotals.entries()]
+      .map(([category, entry]) => ({
+        category,
+        label: INVOICE_CATEGORY_LABELS[category] ?? category,
+        total: entry.total,
+        count: entry.count,
+      }))
+      .filter((entry) => entry.total > 0)
+      .sort((a, b) => b.total - a.total);
+
+    const paymentMethods = methodGroups
+      .map((entry) => ({
+        method: entry.paymentMethod,
+        label: PAYMENT_METHOD_LABELS[entry.paymentMethod] ?? entry.paymentMethod,
+        total: Number(entry._sum.amount ?? 0),
+        count: entry._count._all,
+      }))
+      .filter((entry) => entry.total > 0 || entry.count > 0)
+      .sort((a, b) => b.total - a.total);
 
     return {
       today: Number(todayPayments._sum.amount ?? 0),
@@ -367,46 +597,89 @@ export class DashboardService {
         collected: collectedByDay[index] ?? 0,
         billed: billedByDay[index] ?? 0,
       })),
+      invoicesThisMonth,
+      openInvoices: openInvoiceCount,
+      paymentMethods,
+      categories,
+      recentPayments: recentPayments.map((payment) => ({
+        id: payment.id,
+        invoiceId: payment.invoice.id,
+        invoiceNumber: payment.invoice.invoiceNumber,
+        patientName: `${payment.invoice.patient.firstName} ${payment.invoice.patient.lastName}`,
+        patientPhotoUrl: payment.invoice.patient.photoUrl,
+        amount: Number(payment.amount),
+        method: payment.paymentMethod,
+        methodLabel:
+          PAYMENT_METHOD_LABELS[payment.paymentMethod] ?? payment.paymentMethod,
+        paidAt: payment.paidAt.toISOString(),
+      })),
     };
   }
 
-  private async getLaboratory(now: Date) {
+  private async getLaboratory(now: Date, doctorId?: string) {
+    const scope = doctorId ? { doctorId } : {};
     const todayStart = startOfDay(now);
     const tomorrow = addDays(todayStart, 1);
+    const window = buildChartWindow(now);
 
-    const [statusCounts, completedToday, queue] = await Promise.all([
-      this.prisma.labTest.groupBy({
-        by: ['status'],
-        _count: { _all: true },
-      }),
-      this.prisma.labTest.count({
-        where: {
-          status: 'VERIFIED',
-          verifiedAt: { gte: todayStart, lt: tomorrow },
-        },
-      }),
-      this.prisma.labTest.findMany({
-        where: {
-          status: { in: ['REQUESTED', 'COLLECTED', 'IN_PROGRESS'] },
-        },
-        orderBy: { createdAt: 'asc' },
-        take: 5,
-        select: {
-          id: true,
-          patientId: true,
-          testName: true,
-          status: true,
-          createdAt: true,
-        },
-      }),
-    ]);
-
+    const [statusCounts, completedToday, queue, urgentPending, trendTests] =
+      await Promise.all([
+        this.prisma.labTest.groupBy({
+          by: ['status'],
+          where: scope,
+          _count: { _all: true },
+        }),
+        this.prisma.labTest.count({
+          where: {
+            ...scope,
+            status: 'VERIFIED',
+            verifiedAt: { gte: todayStart, lt: tomorrow },
+          },
+        }),
+        this.prisma.labTest.findMany({
+          where: {
+            ...scope,
+            status: { in: ['REQUESTED', 'COLLECTED', 'IN_PROGRESS'] },
+          },
+          orderBy: { createdAt: 'asc' },
+          take: 5,
+          select: {
+            id: true,
+            patientId: true,
+            testName: true,
+            status: true,
+            createdAt: true,
+          },
+        }),
+        this.prisma.labTest.count({
+          where: {
+            ...scope,
+            status: { in: ['REQUESTED', 'COLLECTED', 'IN_PROGRESS', 'COMPLETED'] },
+            priority: { in: ['URGENT', 'STAT'] },
+          },
+        }),
+        this.prisma.labTest.findMany({
+          where: {
+            ...scope,
+            OR: [
+              { createdAt: { gte: window[0].date } },
+              { verifiedAt: { gte: window[0].date } },
+            ],
+          },
+          select: { createdAt: true, verifiedAt: true },
+        }),
+      ]);
     const patientIds = [...new Set(queue.map((test) => test.patientId))];
     const patients =
       patientIds.length > 0
         ? await this.prisma.patient.findMany({
             where: { id: { in: patientIds } },
-            select: { id: true, firstName: true, lastName: true },
+            select: {
+              id: true,
+              firstName: true,
+              lastName: true,
+              photoUrl: true,
+            },
           })
         : [];
     const patientNames = new Map(
@@ -414,6 +687,9 @@ export class DashboardService {
         patient.id,
         `${patient.firstName} ${patient.lastName}`,
       ]),
+    );
+    const patientPhotos = new Map(
+      patients.map((patient) => [patient.id, patient.photoUrl]),
     );
 
     const counts = new Map(
@@ -423,14 +699,37 @@ export class DashboardService {
     const collected = counts.get('COLLECTED') ?? 0;
     const inProgress = counts.get('IN_PROGRESS') ?? 0;
 
+    const requestedCounts = countByDay(
+      trendTests.map((test) => test.createdAt),
+      window,
+    );
+    const releasedCounts = countByDay(
+      trendTests.flatMap((test) => (test.verifiedAt ? [test.verifiedAt] : [])),
+      window,
+    );
+
     return {
       pending: requested + collected + inProgress,
       inProgress,
       completedToday,
+      awaitingVerification: counts.get('COMPLETED') ?? 0,
+      urgentPending,
+      statusBreakdown: LAB_STATUS_ORDER.map((status) => ({
+        status,
+        label: LAB_STATUS_LABELS[status] ?? status,
+        count: counts.get(status) ?? 0,
+      })),
+      trend: window.map((day, index) => ({
+        date: day.key,
+        label: day.label,
+        requested: requestedCounts[index] ?? 0,
+        released: releasedCounts[index] ?? 0,
+      })),
       queue: queue.map((test) => ({
         id: test.id,
         testName: test.testName,
         patientName: patientNames.get(test.patientId) ?? 'Patient',
+        patientPhotoUrl: patientPhotos.get(test.patientId) ?? null,
         status: test.status,
         statusLabel: LAB_STATUS_LABELS[test.status] ?? test.status,
         requestedAt: test.createdAt.toISOString(),
@@ -438,16 +737,78 @@ export class DashboardService {
     };
   }
 
-  private async getPharmacy(now: Date) {
+  private async getPharmacy(now: Date, doctorId?: string) {
+    const prescriptionScope = doctorId ? { medicalRecord: { doctorId } } : {};
     const expiryLimit = addDays(now, EXPIRY_WINDOW_DAYS);
-    const medicines = await this.prisma.medicine.findMany({
-      select: {
-        id: true,
-        name: true,
-        stockQuantity: true,
-        expiryDate: true,
-      },
-    });
+    const todayStart = startOfDay(now);
+    const tomorrow = addDays(todayStart, 1);
+    const window = buildChartWindow(now);
+    const [
+      medicines,
+      prescriptionsPending,
+      dispensedToday,
+      dispensedPrescriptions,
+      pendingPrescriptionRows,
+    ] = await Promise.all([
+      this.prisma.medicine.findMany({
+        select: {
+          id: true,
+          name: true,
+          stockQuantity: true,
+          expiryDate: true,
+        },
+      }),
+      this.prisma.prescription.count({
+        where: { ...prescriptionScope, status: 'PENDING' },
+      }),
+      this.prisma.prescription.count({
+        where: {
+          ...prescriptionScope,
+          status: 'DISPENSED',
+          dispensedAt: { gte: todayStart, lt: tomorrow },
+        },
+      }),
+      this.prisma.prescription.findMany({
+        where: {
+          ...prescriptionScope,
+          status: 'DISPENSED',
+          dispensedAt: { gte: window[0].date },
+        },
+        select: { dispensedAt: true },
+      }),
+      this.prisma.prescription.findMany({
+        where: { ...prescriptionScope, status: 'PENDING' },
+        orderBy: { createdAt: 'asc' },
+        take: 5,
+        select: {
+          id: true,
+          createdAt: true,
+          notes: true,
+          items: {
+            select: {
+              id: true,
+              quantity: true,
+              dosage: true,
+              medicine: { select: { name: true } },
+            },
+          },
+          medicalRecord: {
+            select: {
+              patient: {
+                select: { firstName: true, lastName: true, photoUrl: true },
+              },
+              doctor: {
+                select: {
+                  firstName: true,
+                  lastName: true,
+                  user: { select: { email: true } },
+                },
+              },
+            },
+          },
+        },
+      }),
+    ]);
 
     const alertItems = medicines
       .map((medicine) => {
@@ -511,6 +872,38 @@ export class DashboardService {
         a.stockQuantity - b.stockQuantity,
     );
 
+    const healthCounts = {
+      healthy: 0,
+      expiring: 0,
+      low: 0,
+      critical: 0,
+      outOfStock: 0,
+      expired: 0,
+    };
+
+    for (const medicine of medicines) {
+      const expired = medicine.expiryDate.getTime() < now.getTime();
+      const expiring =
+        !expired && medicine.expiryDate.getTime() <= expiryLimit.getTime();
+      const outOfStock = medicine.stockQuantity <= 0;
+      const critical = !outOfStock && medicine.stockQuantity <= 10;
+      const low = !outOfStock && !critical && medicine.stockQuantity <= 20;
+
+      if (expired) healthCounts.expired += 1;
+      else if (outOfStock) healthCounts.outOfStock += 1;
+      else if (critical) healthCounts.critical += 1;
+      else if (low) healthCounts.low += 1;
+      else if (expiring) healthCounts.expiring += 1;
+      else healthCounts.healthy += 1;
+    }
+
+    const dispensedCounts = countByDay(
+      dispensedPrescriptions.flatMap((prescription) =>
+        prescription.dispensedAt ? [prescription.dispensedAt] : [],
+      ),
+      window,
+    );
+
     return {
       alertCount: alertItems.length,
       lowStock: medicines.filter((medicine) => medicine.stockQuantity <= 20)
@@ -518,6 +911,42 @@ export class DashboardService {
       expiringSoon: medicines.filter(
         (medicine) => medicine.expiryDate.getTime() <= expiryLimit.getTime(),
       ).length,
+      totalMedicines: medicines.length,
+      healthyStock: healthCounts.healthy,
+      prescriptionsPending,
+      dispensedToday,
+      stockHealth: [
+        { key: 'healthy', label: 'Healthy', count: healthCounts.healthy },
+        { key: 'expiring', label: 'Expiring soon', count: healthCounts.expiring },
+        { key: 'low', label: 'Low stock', count: healthCounts.low },
+        { key: 'critical', label: 'Critical stock', count: healthCounts.critical },
+        { key: 'out-of-stock', label: 'Out of stock', count: healthCounts.outOfStock },
+        { key: 'expired', label: 'Expired', count: healthCounts.expired },
+      ],
+      dispensingTrend: window.map((day, index) => ({
+        date: day.key,
+        label: day.label,
+        dispensed: dispensedCounts[index] ?? 0,
+      })),
+      pendingPrescriptions: pendingPrescriptionRows.map((prescription) => ({
+        id: prescription.id,
+        patientName: `${prescription.medicalRecord.patient.firstName} ${prescription.medicalRecord.patient.lastName}`,
+        patientPhotoUrl: prescription.medicalRecord.patient.photoUrl,
+        doctorName: formatDoctorName(
+          prescription.medicalRecord.doctor.firstName,
+          prescription.medicalRecord.doctor.lastName,
+          prescription.medicalRecord.doctor.user.email,
+        ),
+        itemCount: prescription.items.length,
+        itemsSummary: prescription.items
+          .map(
+            (item) =>
+              `${item.medicine.name} ×${item.quantity}`,
+          )
+          .join(', '),
+        notes: prescription.notes,
+        createdAt: prescription.createdAt.toISOString(),
+      })),
       items: alertItems.slice(0, 5).map((medicine) => ({
         id: medicine.id,
         name: medicine.name,
@@ -525,6 +954,166 @@ export class DashboardService {
         expiryDate: medicine.expiryDate.toISOString(),
         severity: medicine.severity,
         severityLabel: medicine.severityLabel,
+      })),
+    };
+  }
+
+  private async getRecords(now: Date, doctorId: string) {
+    const monthStart = startOfMonth(now);
+
+    const [thisMonth, recent] = await Promise.all([
+      this.prisma.medicalRecord.count({
+        where: { doctorId, createdAt: { gte: monthStart } },
+      }),
+      this.prisma.medicalRecord.findMany({
+        where: { doctorId },
+        orderBy: { createdAt: 'desc' },
+        take: 5,
+        select: {
+          id: true,
+          diagnosis: true,
+          createdAt: true,
+          patient: {
+            select: { firstName: true, lastName: true, photoUrl: true },
+          },
+        },
+      }),
+    ]);
+
+    return {
+      thisMonth,
+      recent: recent.map((record) => ({
+        id: record.id,
+        patientName: `${record.patient.firstName} ${record.patient.lastName}`,
+        patientPhotoUrl: record.patient.photoUrl,
+        diagnosis: record.diagnosis,
+        createdAt: record.createdAt.toISOString(),
+      })),
+    };
+  }
+
+  private async getAdmissions(now: Date) {
+    const todayStart = startOfDay(now);
+    const tomorrow = addDays(todayStart, 1);
+
+    const [
+      active,
+      admittedToday,
+      dischargesToday,
+      beds,
+      occupiedBeds,
+      wards,
+      bedGroups,
+      occupiedGroups,
+      inpatients,
+    ] = await Promise.all([
+      this.prisma.admission.count({ where: { status: 'ADMITTED' } }),
+      this.prisma.admission.count({
+        where: { admissionDate: { gte: todayStart, lt: tomorrow } },
+      }),
+      this.prisma.admission.count({
+        where: { dischargeDate: { gte: todayStart, lt: tomorrow } },
+      }),
+      this.prisma.bed.count({ where: { isActive: true } }),
+      this.prisma.admission.count({
+        where: { status: 'ADMITTED', bedId: { not: null } },
+      }),
+      this.prisma.ward.findMany({
+        where: { isActive: true },
+        orderBy: { name: 'asc' },
+        select: { id: true, name: true },
+      }),
+      this.prisma.bed.groupBy({
+        by: ['wardId'],
+        where: { isActive: true },
+        _count: { _all: true },
+      }),
+      this.prisma.admission.groupBy({
+        by: ['wardId'],
+        where: {
+          status: 'ADMITTED',
+          bedId: { not: null },
+          wardId: { not: null },
+        },
+        _count: { _all: true },
+      }),
+      this.prisma.admission.findMany({
+        where: { status: 'ADMITTED' },
+        orderBy: { admissionDate: 'desc' },
+        take: 5,
+        select: {
+          id: true,
+          roomNumber: true,
+          admissionDate: true,
+          expectedDischargeDate: true,
+          status: true,
+          patient: {
+            select: { firstName: true, lastName: true, photoUrl: true },
+          },
+          ward: { select: { name: true } },
+          bed: { select: { label: true } },
+          doctor: {
+            select: {
+              firstName: true,
+              lastName: true,
+              user: { select: { email: true } },
+            },
+          },
+        },
+      }),
+    ]);
+
+    const bedCounts = new Map(
+      bedGroups.map((group) => [group.wardId, group._count._all]),
+    );
+    const occupiedCounts = new Map(
+      occupiedGroups.map((group) => [group.wardId, group._count._all]),
+    );
+
+    const availableBeds = Math.max(0, beds - occupiedBeds);
+    const occupancyRate = beds > 0 ? Math.round((occupiedBeds / beds) * 100) : 0;
+
+    return {
+      active,
+      admittedToday,
+      dischargesToday,
+      beds,
+      occupiedBeds,
+      availableBeds,
+      occupancyRate,
+      wards: wards.map((ward) => {
+        const totalBeds = bedCounts.get(ward.id) ?? 0;
+        const occupied = occupiedCounts.get(ward.id) ?? 0;
+        const available = Math.max(0, totalBeds - occupied);
+
+        return {
+          id: ward.id,
+          name: ward.name,
+          totalBeds,
+          occupiedBeds: occupied,
+          availableBeds: available,
+          occupancyRate:
+            totalBeds > 0 ? Math.round((occupied / totalBeds) * 100) : 0,
+        };
+      }),
+      inpatients: inpatients.map((admission) => ({
+        id: admission.id,
+        patientName: `${admission.patient.firstName} ${admission.patient.lastName}`,
+        patientPhotoUrl: admission.patient.photoUrl,
+        wardName: admission.ward?.name ?? null,
+        bedLabel: admission.bed?.label ?? null,
+        roomNumber: admission.roomNumber,
+        doctorName: admission.doctor
+          ? formatDoctorName(
+              admission.doctor.firstName,
+              admission.doctor.lastName,
+              admission.doctor.user.email,
+            )
+          : null,
+        admissionDate: admission.admissionDate.toISOString(),
+        expectedDischargeDate:
+          admission.expectedDischargeDate?.toISOString() ?? null,
+        status: admission.status,
       })),
     };
   }

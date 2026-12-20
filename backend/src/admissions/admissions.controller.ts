@@ -131,7 +131,7 @@ export class AdmissionsController {
   }
 
   @Post(':id/notes')
-  @RequirePermissions('admissions:manage')
+  @RequirePermissions('admissions:clinical')
   @Audit('ADMISSION_NOTE_ADDED', 'AdmissionNote')
   addObservation(
     @Param('id') id: string,

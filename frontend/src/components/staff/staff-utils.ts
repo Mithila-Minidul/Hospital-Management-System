@@ -1,5 +1,6 @@
 import type { BadgeTone } from "@/components/ui/badge";
 import type { DoctorSchedule } from "@/lib/api";
+import { formatDateOnly } from "@/lib/format";
 
 export const WEEK_DAYS = [
   "Monday",
@@ -102,4 +103,73 @@ function timeToMinutes(value: string): number {
   if (!Number.isFinite(hours) || !Number.isFinite(minutes)) return 0;
 
   return hours * 60 + minutes;
+}
+
+export function localDateKey(date: Date = new Date()): string {
+  const year = date.getFullYear();
+  const month = String(date.getMonth() + 1).padStart(2, "0");
+  const day = String(date.getDate()).padStart(2, "0");
+  return `${year}-${month}-${day}`;
+}
+
+export function localTimeValue(date: Date = new Date()): string {
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`;
+}
+
+export function combineDateAndTime(dateKey: string, time: string): string {
+  return new Date(`${dateKey}T${time}:00`).toISOString();
+}
+
+export function timeInputFromIso(iso: string): string {
+  return localTimeValue(new Date(iso));
+}
+
+export function addDaysToKey(dateKey: string, amount: number): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  date.setDate(date.getDate() + amount);
+  return localDateKey(date);
+}
+
+export function startOfWeekKey(dateKey: string): string {
+  const date = new Date(`${dateKey}T00:00:00`);
+  const day = date.getDay();
+  const diff = day === 0 ? -6 : 1 - day;
+  date.setDate(date.getDate() + diff);
+  return localDateKey(date);
+}
+
+export function formatDateKeyLabel(dateKey: string): string {
+  return formatDateOnly(`${dateKey}T00:00:00.000Z`);
+}
+
+export function attendanceTone(
+  status: string,
+): "success" | "warning" | "danger" | "neutral" {
+  switch (status) {
+    case "PRESENT":
+      return "success";
+    case "LATE":
+      return "warning";
+    case "ABSENT":
+      return "danger";
+    case "ON_LEAVE":
+      return "neutral";
+    default:
+      return "neutral";
+  }
+}
+
+export function leaveTone(
+  status: string,
+): "success" | "warning" | "danger" | "neutral" {
+  switch (status) {
+    case "APPROVED":
+      return "success";
+    case "PENDING":
+      return "warning";
+    case "REJECTED":
+      return "danger";
+    default:
+      return "neutral";
+  }
 }
