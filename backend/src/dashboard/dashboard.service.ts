@@ -133,6 +133,7 @@ export type DashboardData = {
       invoiceId: string;
       invoiceNumber: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       amount: number;
       method: string;
       methodLabel: string;
@@ -178,6 +179,7 @@ export type DashboardData = {
     pendingPrescriptions: {
       id: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       doctorName: string;
       itemCount: number;
       itemsSummary: string;
@@ -521,7 +523,7 @@ export class DashboardService {
               id: true,
               invoiceNumber: true,
               patient: {
-                select: { firstName: true, lastName: true },
+                select: { firstName: true, lastName: true, photoUrl: true },
               },
             },
           },
@@ -600,6 +602,7 @@ export class DashboardService {
         invoiceId: payment.invoice.id,
         invoiceNumber: payment.invoice.invoiceNumber,
         patientName: `${payment.invoice.patient.firstName} ${payment.invoice.patient.lastName}`,
+        patientPhotoUrl: payment.invoice.patient.photoUrl,
         amount: Number(payment.amount),
         method: payment.paymentMethod,
         methodLabel:
@@ -788,7 +791,7 @@ export class DashboardService {
           medicalRecord: {
             select: {
               patient: {
-                select: { firstName: true, lastName: true },
+                select: { firstName: true, lastName: true, photoUrl: true },
               },
               doctor: {
                 select: {
@@ -924,6 +927,7 @@ export class DashboardService {
       pendingPrescriptions: pendingPrescriptionRows.map((prescription) => ({
         id: prescription.id,
         patientName: `${prescription.medicalRecord.patient.firstName} ${prescription.medicalRecord.patient.lastName}`,
+        patientPhotoUrl: prescription.medicalRecord.patient.photoUrl,
         doctorName: formatDoctorName(
           prescription.medicalRecord.doctor.firstName,
           prescription.medicalRecord.doctor.lastName,

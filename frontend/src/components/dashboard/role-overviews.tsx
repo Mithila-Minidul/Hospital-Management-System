@@ -397,7 +397,11 @@ function PendingPrescriptionsCard({
                 href={`/pharmacy/prescriptions/${prescription.id}`}
                 className="flex items-start gap-3 px-5 py-3.5 transition-colors hover:bg-brand-50/40 sm:px-6"
               >
-                <PatientAvatar name={prescription.patientName} size="sm" />
+                <PatientAvatar
+                  name={prescription.patientName}
+                  src={prescription.patientPhotoUrl}
+                  size="sm"
+                />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-2">
                     <p
@@ -572,9 +576,11 @@ function RecentPaymentsCard({
                 href={`/billing/${payment.invoiceId}`}
                 className="flex items-center gap-3 px-5 py-3.5 transition-colors hover:bg-brand-50/40 sm:px-6"
               >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
-                  <AppIcon name="billing" className="h-4 w-4" />
-                </span>
+                <PatientAvatar
+                  name={payment.patientName}
+                  src={payment.patientPhotoUrl}
+                  size="sm"
+                />
                 <div className="min-w-0 flex-1">
                   <p
                     className="truncate text-[13px] font-semibold text-ink"

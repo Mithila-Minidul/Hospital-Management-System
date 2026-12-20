@@ -1086,6 +1086,7 @@ export type DashboardData = {
       invoiceId: string;
       invoiceNumber: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       amount: number;
       method: string;
       methodLabel: string;
@@ -1140,6 +1141,7 @@ export type DashboardData = {
     pendingPrescriptions: {
       id: string;
       patientName: string;
+      patientPhotoUrl: string | null;
       doctorName: string;
       itemCount: number;
       itemsSummary: string;
