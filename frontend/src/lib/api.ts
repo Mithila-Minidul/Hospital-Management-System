@@ -1343,10 +1343,14 @@ export function registerRequest(input: RegisterInput) {
   });
 }
 
-export function loginRequest(email: string, password: string) {
+export function loginRequest(
+  email: string,
+  password: string,
+  rememberMe = false,
+) {
   return apiFetch<LoginResult>("/auth/login", {
     method: "POST",
-    body: JSON.stringify({ email, password }),
+    body: JSON.stringify({ email, password, rememberMe }),
   });
 }
 
