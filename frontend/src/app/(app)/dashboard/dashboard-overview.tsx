@@ -85,7 +85,14 @@ export function DashboardOverview() {
   const [status, setStatus] = useState<Status>("loading");
   const [refreshing, setRefreshing] = useState(false);
   const [refreshError, setRefreshError] = useState(false);
+  const [lastRefreshedAt, setLastRefreshedAt] = useState<string | null>(null);
+  const [now, setNow] = useState(() => Date.now());
   const dataRef = useRef<DashboardData | null>(null);
+
+  useEffect(() => {
+    const timer = window.setInterval(() => setNow(Date.now()), 15_000);
+    return () => window.clearInterval(timer);
+  }, []);
 
   const load = useCallback(async (background = false) => {
     if (background) {
@@ -99,6 +106,8 @@ export function DashboardOverview() {
       const result = await dashboardRequest();
       dataRef.current = result;
       setData(result);
+      setLastRefreshedAt(new Date().toISOString());
+      setNow(Date.now());
       setStatus("ready");
     } catch {
       if (dataRef.current) {
@@ -119,6 +128,8 @@ export function DashboardOverview() {
         if (!active) return;
         dataRef.current = result;
         setData(result);
+        setLastRefreshedAt(new Date().toISOString());
+        setNow(Date.now());
         setStatus("ready");
       })
       .catch(() => {
@@ -417,9 +428,11 @@ export function DashboardOverview() {
 
             <div className="flex items-center gap-3">
               <span className="hidden text-[12px] text-subtle sm:block">
-                {data
-                  ? formatUpdatedAt(data.generatedAt)
-                  : "Connecting to live data"}
+                {refreshing
+                  ? "Refreshing…"
+                  : lastRefreshedAt
+                    ? formatUpdatedAt(lastRefreshedAt, now)
+                    : "Connecting to live data"}
               </span>
               <Button
                 variant="secondary"
