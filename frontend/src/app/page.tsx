@@ -71,19 +71,6 @@ const departments = [
   },
 ];
 
-const modules = [
-  { name: "Patients", detail: "Demographics, contacts and history" },
-  { name: "Appointments", detail: "Scheduling, check-in and clinic lists" },
-  { name: "Medical records", detail: "Notes, diagnoses and prescriptions" },
-  { name: "Laboratory", detail: "Orders, samples and results" },
-  { name: "Pharmacy", detail: "Stock, dispensing and alerts" },
-  { name: "Billing", detail: "Invoices, payments and balances" },
-  { name: "Admissions", detail: "Beds, transfers and discharge" },
-  { name: "Staff", detail: "Profiles, roles and schedules" },
-  { name: "Reports", detail: "Operational and clinical summaries" },
-  { name: "Administration", detail: "Users, roles and hospital settings" },
-];
-
 const roles = [
   { name: "Administrator", scope: "Approves accounts and controls access" },
   { name: "Doctor", scope: "Leads each patient’s diagnosis and care" },
@@ -352,33 +339,6 @@ export default function HomePage() {
                 </div>
               </article>
             ))}
-          </div>
-
-          <div className="mt-12 rounded-xl border border-line bg-canvas/70 p-6 lg:p-8">
-            <div>
-              <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-brand-700">
-                The full system
-              </p>
-              <h3 className="mt-1 text-[19px] font-semibold tracking-[-0.015em] text-ink">
-                Every module, included.
-              </h3>
-            </div>
-
-            <ul className="mt-6 grid gap-x-10 sm:grid-cols-2">
-              {modules.map((module) => (
-                <li
-                  key={module.name}
-                  className="grid gap-0.5 border-t border-line py-3 sm:grid-cols-[130px_1fr] sm:items-baseline sm:gap-4"
-                >
-                  <span className="text-[13px] font-medium text-ink">
-                    {module.name}
-                  </span>
-                  <span className="text-[11px] text-muted">
-                    {module.detail}
-                  </span>
-                </li>
-              ))}
-            </ul>
           </div>
         </div>
       </section>
