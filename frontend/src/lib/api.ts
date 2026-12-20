@@ -1068,11 +1068,47 @@ export type DashboardData = {
     month: number;
     outstanding: number;
     trend: DashboardRevenuePoint[];
+    invoicesThisMonth: number;
+    openInvoices: number;
+    paymentMethods: {
+      method: string;
+      label: string;
+      total: number;
+      count: number;
+    }[];
+    categories: {
+      category: string;
+      label: string;
+      total: number;
+    }[];
+    recentPayments: {
+      id: string;
+      invoiceId: string;
+      invoiceNumber: string;
+      patientName: string;
+      amount: number;
+      method: string;
+      methodLabel: string;
+      paidAt: string;
+    }[];
   } | null;
   laboratory: {
     pending: number;
     inProgress: number;
     completedToday: number;
+    awaitingVerification: number;
+    urgentPending: number;
+    statusBreakdown: {
+      status: string;
+      label: string;
+      count: number;
+    }[];
+    trend: {
+      date: string;
+      label: string;
+      requested: number;
+      released: number;
+    }[];
     queue: {
       id: string;
       testName: string;
@@ -1087,6 +1123,29 @@ export type DashboardData = {
     alertCount: number;
     lowStock: number;
     expiringSoon: number;
+    totalMedicines: number;
+    healthyStock: number;
+    prescriptionsPending: number;
+    dispensedToday: number;
+    stockHealth: {
+      key: string;
+      label: string;
+      count: number;
+    }[];
+    dispensingTrend: {
+      date: string;
+      label: string;
+      dispensed: number;
+    }[];
+    pendingPrescriptions: {
+      id: string;
+      patientName: string;
+      doctorName: string;
+      itemCount: number;
+      itemsSummary: string;
+      notes: string | null;
+      createdAt: string;
+    }[];
     items: {
       id: string;
       name: string;
@@ -1094,6 +1153,45 @@ export type DashboardData = {
       expiryDate: string;
       severity: "expired" | "out-of-stock" | "critical" | "expiring" | "low";
       severityLabel: string;
+    }[];
+  } | null;
+  records: {
+    thisMonth: number;
+    recent: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      diagnosis: string;
+      createdAt: string;
+    }[];
+  } | null;
+  admissions: {
+    active: number;
+    admittedToday: number;
+    dischargesToday: number;
+    beds: number;
+    occupiedBeds: number;
+    availableBeds: number;
+    occupancyRate: number;
+    wards: {
+      id: string;
+      name: string;
+      totalBeds: number;
+      occupiedBeds: number;
+      availableBeds: number;
+      occupancyRate: number;
+    }[];
+    inpatients: {
+      id: string;
+      patientName: string;
+      patientPhotoUrl: string | null;
+      wardName: string | null;
+      bedLabel: string | null;
+      roomNumber: string;
+      doctorName: string | null;
+      admissionDate: string;
+      expectedDischargeDate: string | null;
+      status: string;
     }[];
   } | null;
 };
