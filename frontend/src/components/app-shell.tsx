@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -21,6 +21,19 @@ import { Button, buttonClassName } from "./ui/button";
 import { Card } from "./ui/card";
 
 type ShellStatus = "loading" | "ready" | "error";
+
+function subscribeFullscreen(onChange: () => void) {
+  document.addEventListener("fullscreenchange", onChange);
+  return () => document.removeEventListener("fullscreenchange", onChange);
+}
+
+function getFullscreenSnapshot() {
+  return Boolean(document.fullscreenElement);
+}
+
+function getFullscreenServerSnapshot() {
+  return false;
+}
 
 function ModuleAccessRestricted({
   moduleName,
@@ -170,6 +183,15 @@ export function AppShell({ children }: { children: ReactNode }) {
   const [signingOut, setSigningOut] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
 
+  const isFullscreen = useSyncExternalStore(
+    subscribeFullscreen,
+    getFullscreenSnapshot,
+    getFullscreenServerSnapshot,
+  );
+  const fullscreenSupported =
+    typeof document !== "undefined" &&
+    typeof document.documentElement.requestFullscreen === "function";
+
   const drawerRef = useRef<HTMLDivElement>(null);
   const menuButtonRef = useRef<HTMLButtonElement>(null);
   const restoreFocusRef = useRef(true);
@@ -210,6 +232,18 @@ export function AppShell({ children }: { children: ReactNode }) {
     return () => {
       window.removeEventListener("hms:session-updated", refresh);
     };
+  }, []);
+
+  const toggleFullscreen = useCallback(async () => {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      // The browser may reject the request (e.g. permissions or gestures).
+    }
   }, []);
 
   const endSession = useCallback(
@@ -436,6 +470,30 @@ export function AppShell({ children }: { children: ReactNode }) {
               </div>
 
               <div className="ml-auto flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void toggleFullscreen();
+                  }}
+                  disabled={!fullscreenSupported}
+                  aria-label={
+                    isFullscreen ? "Exit full screen" : "Enter full screen"
+                  }
+                  aria-pressed={isFullscreen}
+                  title={
+                    fullscreenSupported
+                      ? isFullscreen
+                        ? "Exit full screen"
+                        : "Enter full screen"
+                      : "Full screen is not supported by this browser"
+                  }
+                  className="flex h-9 w-9 items-center justify-center rounded-full border border-transparent text-muted transition-colors hover:border-line hover:bg-slate-50 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2 disabled:cursor-not-allowed disabled:opacity-45 disabled:hover:border-transparent disabled:hover:bg-transparent disabled:hover:text-muted"
+                >
+                  <AppIcon
+                    name={isFullscreen ? "minimize" : "maximize"}
+                    className="h-4 w-4"
+                  />
+                </button>
                 <UserMenu
                   user={user}
                   signingOut={signingOut}
