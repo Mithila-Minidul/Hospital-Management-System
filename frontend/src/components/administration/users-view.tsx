@@ -41,6 +41,7 @@ import {
 import {
   ChangeUserStatusDialog,
   CreateUserDialog,
+  DeleteUserDialog,
   EditUserDialog,
   ResetPasswordDialog,
 } from "./user-dialogs";
@@ -73,6 +74,7 @@ export function UsersView() {
   const [createOpen, setCreateOpen] = useState(false);
   const [editUser, setEditUser] = useState<AdminUser | null>(null);
   const [resetUser, setResetUser] = useState<AdminUser | null>(null);
+  const [deleteUser, setDeleteUser] = useState<AdminUser | null>(null);
   const [statusChange, setStatusChange] = useState<{
     user: AdminUser;
     nextStatus: "ACTIVE" | "SUSPENDED";
@@ -527,6 +529,18 @@ export function UsersView() {
                         </Button>
                       ) : null}
 
+                      {!isSelf && account.status === "PENDING" ? (
+                        <Button
+                          variant="danger"
+                          size="sm"
+                          className="h-8"
+                          onClick={() => setDeleteUser(account)}
+                        >
+                          <AppIcon name="trash" className="h-3.5 w-3.5" />
+                          Delete
+                        </Button>
+                      ) : null}
+
                       {!isSelf && account.status === "ACTIVE" ? (
                         <Button
                           variant="secondary"
@@ -545,20 +559,31 @@ export function UsersView() {
                       ) : null}
 
                       {!isSelf && account.status === "SUSPENDED" ? (
-                        <Button
-                          variant="secondary"
-                          size="sm"
-                          className="h-8"
-                          onClick={() =>
-                            setStatusChange({
-                              user: account,
-                              nextStatus: "ACTIVE",
-                            })
-                          }
-                        >
-                          <AppIcon name="refresh" className="h-3.5 w-3.5" />
-                          Reactivate
-                        </Button>
+                        <>
+                          <Button
+                            variant="secondary"
+                            size="sm"
+                            className="h-8"
+                            onClick={() =>
+                              setStatusChange({
+                                user: account,
+                                nextStatus: "ACTIVE",
+                              })
+                            }
+                          >
+                            <AppIcon name="refresh" className="h-3.5 w-3.5" />
+                            Reactivate
+                          </Button>
+                          <Button
+                            variant="danger"
+                            size="sm"
+                            className="h-8"
+                            onClick={() => setDeleteUser(account)}
+                          >
+                            <AppIcon name="trash" className="h-3.5 w-3.5" />
+                            Delete
+                          </Button>
+                        </>
                       ) : null}
 
                       <Button
@@ -645,6 +670,20 @@ export function UsersView() {
           onSuccess={(message) => {
             setResetUser(null);
             setNotice(message);
+          }}
+        />
+      ) : null}
+
+      {deleteUser ? (
+        <DeleteUserDialog
+          key={deleteUser.id}
+          open
+          user={deleteUser}
+          onClose={() => setDeleteUser(null)}
+          onDeleted={(deleted, message) => {
+            setDeleteUser(null);
+            setNotice(`${deleted.fullName}'s account was deleted. ${message}`);
+            void load();
           }}
         />
       ) : null}

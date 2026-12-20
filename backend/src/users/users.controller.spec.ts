@@ -15,6 +15,7 @@ describe('UsersController', () => {
       UsersController.prototype.update,
       UsersController.prototype.updateStatus,
       UsersController.prototype.resetPassword,
+      UsersController.prototype.remove,
     ]) {
       expect(reflector.get<string[]>(PERMISSIONS_KEY, handler)).toEqual([
         'users:manage',
@@ -35,5 +36,8 @@ describe('UsersController', () => {
     expect(
       reflector.get(AUDIT_KEY, UsersController.prototype.resetPassword),
     ).toEqual({ action: 'USER_PASSWORD_RESET', entity: 'User' });
+    expect(
+      reflector.get(AUDIT_KEY, UsersController.prototype.remove),
+    ).toEqual({ action: 'USER_DELETED', entity: 'User' });
   });
 });

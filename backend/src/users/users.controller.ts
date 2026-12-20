@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
   HttpCode,
   HttpStatus,
@@ -69,6 +70,14 @@ export class UsersController {
     @Body() dto: ResetUserPasswordDto,
   ) {
     return this.users.resetPassword(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('users:manage')
+  @Audit('USER_DELETED', 'User')
+  remove(@Param('id') id: string, @CurrentUser() user: AuthenticatedUser) {
+    return this.users.remove(id, user.id);
   }
 
   @Patch(':id')

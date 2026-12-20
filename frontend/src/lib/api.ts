@@ -2784,6 +2784,15 @@ export function resetAdminUserPasswordRequest(
   );
 }
 
+export function deleteAdminUserRequest(id: string) {
+  return authorizedFetch<{ id: string; message: string }>(
+    `/users/${encodeURIComponent(id)}`,
+    {
+      method: "DELETE",
+    },
+  );
+}
+
 export type AuditLogEntry = {
   id: string;
   action: string;
