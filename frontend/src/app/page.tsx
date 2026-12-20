@@ -247,42 +247,54 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="mt-10 grid gap-10 lg:mt-14 lg:grid-cols-[0.82fr_1.18fr] lg:gap-16">
-            <figure className="reveal">
-              <div className="relative aspect-[4/3] overflow-hidden rounded-xl border border-line bg-surface md:aspect-[16/10] lg:aspect-[4/5]">
-                <Image
-                  src="/images/hospital-hall.jpg"
-                  alt="A stethoscope resting on a patient chart and medical notes"
-                  fill
-                  sizes="(min-width: 1024px) 460px, 100vw"
-                  className="object-cover"
-                />
-              </div>
-              <figcaption className="mt-3 text-[11px] text-subtle">
-                Clinical notes · Diagnostics · Prescriptions
+          <div className="mt-10 grid gap-6 lg:mt-14 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:items-stretch lg:gap-8">
+            <figure className="reveal relative aspect-[4/3] overflow-hidden rounded-2xl border border-line bg-navy-deep shadow-card sm:aspect-[16/9] lg:aspect-auto lg:min-h-[440px]">
+              <Image
+                src="/images/hospital-hall.jpg"
+                alt="A stethoscope resting on a patient chart and medical notes"
+                fill
+                sizes="(min-width: 1024px) 520px, 100vw"
+                className="object-cover object-center"
+              />
+              <div
+                className="absolute inset-0 bg-gradient-to-t from-navy-deep/90 via-navy-deep/35 to-navy-deep/5"
+                aria-hidden="true"
+              />
+              <figcaption className="absolute inset-x-0 bottom-0 p-6 lg:p-7">
+                <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-300">
+                  One shared record
+                </p>
+                <p className="mt-1.5 max-w-[340px] text-[16px] font-semibold leading-snug tracking-[-0.01em] text-white">
+                  Every step stays attached to the same patient visit.
+                </p>
+                <p className="mt-2 text-[11px] text-white/60">
+                  Clinical notes · Diagnostics · Prescriptions
+                </p>
               </figcaption>
             </figure>
 
-            <ol className="reveal border-l border-line">
+            <ol className="reveal flex flex-col gap-3">
               {journey.map((item) => (
                 <li
                   key={item.step}
-                  className="relative pb-8 pl-10 last:pb-0 sm:pl-12"
+                  className="group flex gap-4 rounded-xl border border-line bg-surface p-4 shadow-[0_1px_2px_rgba(7,31,54,0.03)] transition-colors duration-200 hover:border-brand-200 sm:gap-5 sm:p-5"
                 >
-                  <span className="absolute -left-4 top-0 flex h-8 w-8 items-center justify-center rounded-full border border-line bg-surface font-mono text-[10px] font-medium text-brand-800">
+                  <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-brand-50 font-mono text-[11px] font-semibold text-brand-800 ring-1 ring-inset ring-brand-100">
                     {item.step}
                   </span>
-                  <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
-                    <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
-                      {item.title}
-                    </h3>
-                    <span className="text-[9px] font-semibold uppercase tracking-[0.1em] text-subtle">
-                      {item.team}
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1.5">
+                      <h3 className="text-[15px] font-semibold tracking-[-0.01em] text-ink">
+                        {item.title}
+                      </h3>
+                      <span className="inline-flex items-center rounded-full bg-surface-muted px-2.5 py-1 text-[9px] font-semibold uppercase tracking-[0.1em] text-muted">
+                        {item.team}
+                      </span>
+                    </div>
+                    <p className="mt-1.5 text-[13px] leading-6 text-muted">
+                      {item.detail}
+                    </p>
                   </div>
-                  <p className="mt-1.5 max-w-xl text-[13px] leading-6 text-muted">
-                    {item.detail}
-                  </p>
                 </li>
               ))}
             </ol>
