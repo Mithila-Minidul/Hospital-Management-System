@@ -42,7 +42,7 @@ const QUOTES: Quote[] = [
   },
 ];
 
-const ROTATION_MS = 7000;
+const ROTATION_MS = 4000;
 
 export function AuthQuoteCarousel() {
   const [index, setIndex] = useState(0);
