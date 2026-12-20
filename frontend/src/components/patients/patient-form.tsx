@@ -1,10 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import type { FormEvent } from "react";
+import type { FormEvent, ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { AppIcon } from "@/components/app-icon";
+import { AppIcon, type IconName } from "@/components/app-icon";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
 import { patientName } from "@/components/patients/patient-utils";
 import { Badge } from "@/components/ui/badge";
@@ -146,6 +146,47 @@ function agePreview(value: string): number | null {
   }
 
   return age >= 0 ? age : null;
+}
+
+function FormSection({
+  id,
+  icon,
+  title,
+  description,
+  divided = false,
+  children,
+}: {
+  id: string;
+  icon: IconName;
+  title: string;
+  description: string;
+  divided?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <section
+      aria-labelledby={`${id}-heading`}
+      className={cn("min-w-0", divided && "border-t border-line")}
+    >
+      <div className="flex items-start gap-3 px-5 pt-5 sm:px-7">
+        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
+          <AppIcon name={icon} className="h-4 w-4" />
+        </span>
+        <div className="min-w-0">
+          <h2
+            id={`${id}-heading`}
+            className="text-[13px] font-semibold tracking-[-0.01em] text-ink"
+          >
+            {title}
+          </h2>
+          <p className="mt-0.5 text-[11.5px] leading-5 text-muted">
+            {description}
+          </p>
+        </div>
+      </div>
+      <div className="px-5 pb-6 pt-4 sm:px-7">{children}</div>
+    </section>
+  );
 }
 
 export function PatientFormPage({
@@ -395,12 +436,12 @@ export function PatientFormPage({
       : "Update demographics and contact details. Every change is written to the audit trail.";
 
   return (
-    <div className="enter mx-auto w-full max-w-[1040px]">
+    <div className="enter mx-auto w-full max-w-[1060px]">
       <Link
         href={
           mode === "edit" && patientId ? `/patients/${patientId}` : "/patients"
         }
-        className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-ink"
+        className="group inline-flex items-center gap-1.5 text-[11.5px] font-medium text-muted transition-colors hover:text-ink"
       >
         <AppIcon
           name="arrowLeft"
@@ -409,39 +450,41 @@ export function PatientFormPage({
         {mode === "edit" ? "Patient profile" : "Patients"}
       </Link>
 
-      <header className="mt-4 flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-3.5">
+      <header className="mt-4 flex items-start justify-between gap-4">
+        <div className="flex min-w-0 items-start gap-3.5">
           {mode === "edit" && fullName ? (
             <PatientAvatar name={fullName} src={patientPhoto} size="lg" />
-          ) : (
-            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full border border-brand-100 bg-brand-50 text-brand-700">
-              <AppIcon name="plus" className="h-6 w-6" />
-            </span>
-          )}
+          ) : null}
           <div className="min-w-0">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-brand-700">
+            <p className="text-[10px] font-semibold uppercase tracking-[0.14em] text-brand-700">
               {mode === "create" ? "New registration" : "Patient record"}
             </p>
-            <h1 className="mt-1 text-[26px] font-semibold tracking-[-0.03em] text-ink sm:text-[28px]">
+            <h1 className="mt-1 text-[26px] font-semibold leading-tight tracking-[-0.03em] text-ink sm:text-[28px]">
               {mode === "edit" && patientLabel ? patientLabel : title}
             </h1>
-            <p className="mt-1 text-[12.5px] text-muted">{description}</p>
+            <p className="mt-1.5 max-w-[620px] text-[13px] leading-6 text-muted">
+              {description}
+            </p>
           </div>
         </div>
-        <Badge tone="brand" className="hidden h-8 shrink-0 px-3 sm:inline-flex">
-          {mode === "create" ? "Registering" : "Editing"}
+        <Badge
+          tone="brand"
+          className="mt-1 hidden h-7 shrink-0 items-center px-3 sm:inline-flex"
+        >
+          {mode === "create" ? "New record" : "Editing"}
         </Badge>
       </header>
 
-      <div className="mt-7 grid gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
-        <Card className="overflow-hidden">
+      <div className="mt-6 grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_300px]">
+        <Card>
           <form onSubmit={handleSubmit} noValidate>
-            <fieldset className="min-w-0 border-0 border-b border-line px-5 py-5 sm:px-7">
-              <legend className="text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">
-                Personal details
-              </legend>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <FormSection
+              id="personal-details"
+              icon="user"
+              title="Personal details"
+              description="Legal name, date of birth and gender as shown on the patient’s ID."
+            >
+              <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
                 <Field
                   id="firstName"
                   label="First name"
@@ -548,14 +591,16 @@ export function PatientFormPage({
                   </div>
                 </Field>
               </div>
-            </fieldset>
+            </FormSection>
 
-            <fieldset className="min-w-0 border-0 px-5 py-5 sm:px-7">
-              <legend className="text-[11px] font-semibold uppercase tracking-[0.12em] text-subtle">
-                Contact details
-              </legend>
-
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            <FormSection
+              id="contact-details"
+              icon="phone"
+              title="Contact details"
+              description="How the hospital reaches the patient for appointments and follow-up."
+              divided
+            >
+              <div className="grid gap-x-5 gap-y-4 sm:grid-cols-2">
                 <Field
                   id="phone"
                   label="Phone number"
@@ -579,36 +624,34 @@ export function PatientFormPage({
                   />
                 </Field>
 
-                <div className="sm:col-span-2">
-                  <Field
+                <Field
+                  id="address"
+                  label="Address"
+                  error={errors.address}
+                  hint={`${values.address.length}/300 characters`}
+                >
+                  <textarea
                     id="address"
-                    label="Address"
-                    error={errors.address}
-                    hint={`${values.address.length}/300 characters`}
-                  >
-                    <textarea
-                      id="address"
-                      name="address"
-                      value={values.address}
-                      onChange={(event) =>
-                        updateValue("address", event.target.value)
-                      }
-                      rows={3}
-                      maxLength={300}
-                      autoComplete="street-address"
-                      className={cn(
-                        inputClassName,
-                        "h-auto min-h-[92px] py-2.5 leading-6",
-                      )}
-                      aria-invalid={Boolean(errors.address)}
-                      aria-describedby={
-                        describedBy("address") ?? "address-hint"
-                      }
-                    />
-                  </Field>
-                </div>
+                    name="address"
+                    value={values.address}
+                    onChange={(event) =>
+                      updateValue("address", event.target.value)
+                    }
+                    rows={3}
+                    maxLength={300}
+                    autoComplete="street-address"
+                    className={cn(
+                      inputClassName,
+                      "h-auto min-h-[96px] py-2.5 leading-6",
+                    )}
+                    aria-invalid={Boolean(errors.address)}
+                    aria-describedby={
+                      describedBy("address") ?? "address-hint"
+                    }
+                  />
+                </Field>
               </div>
-            </fieldset>
+            </FormSection>
 
             {formError ? (
               <div
@@ -620,7 +663,7 @@ export function PatientFormPage({
               </div>
             ) : null}
 
-            <div className="flex flex-col-reverse gap-2.5 border-t border-line bg-slate-50/60 px-5 py-4 sm:flex-row sm:items-center sm:justify-between sm:px-7">
+            <div className="z-10 flex flex-col-reverse gap-2.5 rounded-b-[11px] border-t border-line bg-surface/95 px-5 py-4 backdrop-blur supports-[backdrop-filter]:bg-surface/85 sm:sticky sm:bottom-0 sm:flex-row sm:items-center sm:justify-between sm:px-7">
               <p className="text-[11px] leading-5 text-subtle">
                 <span className="text-danger" aria-hidden="true">
                   *
@@ -667,32 +710,66 @@ export function PatientFormPage({
           </form>
         </Card>
 
-        <aside className="space-y-4">
+        <aside className="space-y-4 xl:sticky xl:top-20">
+          <Card className="overflow-hidden">
+            <div className="flex items-center gap-3 border-b border-line bg-slate-50/70 px-4 py-3.5">
+              {fullName ? (
+                <PatientAvatar
+                  name={fullName}
+                  src={mode === "edit" ? patientPhoto : null}
+                  size="md"
+                />
+              ) : (
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700 ring-1 ring-inset ring-brand-100">
+                  <AppIcon name="user" className="h-5 w-5" />
+                </span>
+              )}
+              <div className="min-w-0">
+                <p className="truncate text-[13px] font-semibold text-ink">
+                  {fullName || "New patient"}
+                </p>
+                <p className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-subtle">
+                  {mode === "create" ? "Registration preview" : "Patient record"}
+                </p>
+              </div>
+            </div>
+            <dl className="divide-y divide-line px-4 py-1 text-[11.5px]">
+              <div className="flex items-center justify-between gap-3 py-2">
+                <dt className="text-muted">Age</dt>
+                <dd className="font-medium text-ink">
+                  {age !== null ? `${age} years` : "—"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2">
+                <dt className="text-muted">Gender</dt>
+                <dd className="font-medium text-ink">
+                  {values.gender || "—"}
+                </dd>
+              </div>
+              <div className="flex items-center justify-between gap-3 py-2">
+                <dt className="shrink-0 text-muted">Phone</dt>
+                <dd className="truncate font-medium text-ink">
+                  {values.phone.trim() || "—"}
+                </dd>
+              </div>
+            </dl>
+          </Card>
+
           <Card className="p-5">
-            <div className="flex items-start gap-2.5">
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-brand-50 text-brand-700">
+            <div className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
                 <AppIcon name="shield" className="h-4 w-4" />
               </span>
               <div>
                 <p className="text-[12.5px] font-semibold text-ink">
-                  Patient privacy
+                  Before you save
                 </p>
-                <p className="mt-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-subtle">
+                <p className="mt-0.5 text-[9.5px] font-semibold uppercase tracking-[0.12em] text-subtle">
                   Confidential record
                 </p>
               </div>
             </div>
-            <p className="mt-3 text-[11.5px] leading-5 text-muted">
-              Only use information supplied by the patient or their authorised
-              representative. Access is limited by role and audited.
-            </p>
-          </Card>
-
-          <Card className="p-5">
-            <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-subtle">
-              Before you save
-            </p>
-            <ul className="mt-3 space-y-2.5">
+            <ul className="mt-3.5 space-y-2.5">
               {[
                 "Confirm the spelling of the full name.",
                 "Check the date of birth against an ID document.",
@@ -700,7 +777,7 @@ export function PatientFormPage({
               ].map((item) => (
                 <li
                   key={item}
-                  className="flex items-start gap-2 text-[11.5px] leading-5 text-muted"
+                  className="flex items-start gap-2 text-[12px] leading-5 text-muted"
                 >
                   <span className="mt-0.5 flex h-4 w-4 shrink-0 items-center justify-center rounded-full bg-success-soft text-success">
                     <AppIcon name="check" className="h-2.5 w-2.5" />
@@ -709,20 +786,24 @@ export function PatientFormPage({
                 </li>
               ))}
             </ul>
+            <p className="mt-3.5 border-t border-line pt-3 text-[11px] leading-5 text-subtle">
+              Only use information supplied by the patient or their authorised
+              representative. Access is role-limited and audited.
+            </p>
           </Card>
 
           {mode === "create" ? (
             <Card className="p-5">
-              <p className="text-[9px] font-semibold uppercase tracking-[0.14em] text-subtle">
+              <p className="text-[9.5px] font-semibold uppercase tracking-[0.12em] text-subtle">
                 After registration
               </p>
-              <p className="mt-2 text-[11.5px] leading-5 text-muted">
+              <p className="mt-2 text-[12px] leading-5 text-muted">
                 Documents can be uploaded from the patient profile.
                 Appointments, admissions and billing will link back to this
                 record.
               </p>
-              <div className="mt-3 flex items-center gap-2 text-[11.5px] font-medium text-brand-700">
-                <AppIcon name="file" className="h-4 w-4" />
+              <div className="mt-3.5 flex items-center gap-2 rounded-lg bg-brand-50/70 px-3 py-2 text-[11.5px] font-medium text-brand-800">
+                <AppIcon name="file" className="h-4 w-4 shrink-0" />
                 PDF, JPEG and PNG up to 5 MB
               </div>
             </Card>
