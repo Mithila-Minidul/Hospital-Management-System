@@ -41,7 +41,8 @@ function historyTotal(history: PatientHistory | null): number {
 
 export function PatientProfile({ patientId }: { patientId: string }) {
   const user = useAppSession();
-  const canWrite = hasAnyPermission(user.permissions, ["patients:write"]);
+  const canWritePatient = hasAnyPermission(user.permissions, ["patients:write"]);
+  const canManageDocuments = hasAnyPermission(user.permissions, ["patients:documents"]);
   const canWriteRecord = hasAnyPermission(user.permissions, ["records:write"]);
 
   const [patient, setPatient] = useState<PatientDetail | null>(null);
@@ -190,7 +191,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
   const total = historyTotal(patient.history);
   const hasHistory = patient.history !== null;
 
-  const tabs: {
+  const allTabs: {
     id: TabId;
     label: string;
     icon: IconName;
@@ -210,6 +211,9 @@ export function PatientProfile({ patientId }: { patientId: string }) {
       count: patient.documents.length,
     },
   ];
+  const tabs = allTabs.filter(
+    (item) => item.id !== "documents" || canManageDocuments,
+  );
 
   return (
     <div className="enter mx-auto w-full max-w-[1240px]">
@@ -239,7 +243,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
                 size="xl"
                 className="ring-2 ring-brand-100"
               />
-              {canWrite ? (
+              {canWritePatient ? (
                 <>
                   <button
                     type="button"
@@ -307,7 +311,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
                 New record
               </Link>
             ) : null}
-            {canWrite && patient.photoUrl ? (
+            {canWritePatient && patient.photoUrl ? (
               <Button
                 variant="ghost"
                 size="sm"
@@ -318,24 +322,28 @@ export function PatientProfile({ patientId }: { patientId: string }) {
                 Remove photo
               </Button>
             ) : null}
-            {canWrite ? (
+            {canManageDocuments || canWritePatient ? (
               <>
-                <Button
-                  variant="secondary"
-                  size="sm"
-                  onClick={() => setTab("documents")}
-                  className="h-9"
-                >
-                  <AppIcon name="upload" className="h-4 w-4" />
-                  Add document
-                </Button>
-                <Link
-                  href={`/patients/${patient.id}/edit`}
-                  className={buttonClassName({ className: "h-9" })}
-                >
-                  <AppIcon name="edit" className="h-4 w-4" />
-                  Edit patient
-                </Link>
+                {canManageDocuments ? (
+                  <Button
+                    variant="secondary"
+                    size="sm"
+                    onClick={() => setTab("documents")}
+                    className="h-9"
+                  >
+                    <AppIcon name="upload" className="h-4 w-4" />
+                    Add document
+                  </Button>
+                ) : null}
+                {canWritePatient ? (
+                  <Link
+                    href={`/patients/${patient.id}/edit`}
+                    className={buttonClassName({ className: "h-9" })}
+                  >
+                    <AppIcon name="edit" className="h-4 w-4" />
+                    Edit patient
+                  </Link>
+                ) : null}
               </>
             ) : (
               <Badge tone="neutral" className="h-8 px-3 text-[9px]">
@@ -417,6 +425,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
         {tab === "overview" ? (
           <OverviewPanel
             patient={patient}
+            canManageDocuments={canManageDocuments}
             onOpenHistory={() => setTab("history")}
             onOpenDocuments={() => setTab("documents")}
           />
@@ -434,18 +443,18 @@ export function PatientProfile({ patientId }: { patientId: string }) {
                 Clinical history is not available to your role
               </p>
               <p className="mx-auto mt-1 max-w-[420px] text-[12px] leading-5 text-muted">
-                Patient demographics and documents remain available. Ask
-                hospital administration if you need clinical access.
+                Patient demographics remain available. Ask hospital
+                administration if you need clinical access.
               </p>
             </Card>
           )
         ) : null}
 
-        {tab === "documents" ? (
+        {tab === "documents" && canManageDocuments ? (
           <PatientDocumentsPanel
             patientId={patient.id}
             documents={patient.documents}
-            canWrite={canWrite}
+            canWrite={canManageDocuments}
             onChange={(documents) =>
               setPatient((current) =>
                 current ? { ...current, documents } : current,
@@ -460,10 +469,12 @@ export function PatientProfile({ patientId }: { patientId: string }) {
 
 function OverviewPanel({
   patient,
+  canManageDocuments,
   onOpenHistory,
   onOpenDocuments,
 }: {
   patient: PatientDetail;
+  canManageDocuments: boolean;
   onOpenHistory: () => void;
   onOpenDocuments: () => void;
 }) {
@@ -608,38 +619,40 @@ function OverviewPanel({
           ) : (
             <div className="px-5 py-5">
               <p className="text-[12px] leading-5 text-muted">
-                Your role can view demographics and documents. Clinical history
-                is hidden until your role includes clinical access.
+                Your role can view patient demographics. Clinical history is
+                hidden until your role includes clinical access.
               </p>
             </div>
           )}
         </Card>
 
-        <Card className="overflow-hidden">
-          <div className="flex items-center gap-3 px-5 py-4">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
-              <AppIcon name="file" className="h-4 w-4" />
-            </span>
-            <div className="min-w-0 flex-1">
-              <h2 className="text-[14px] font-semibold text-ink">Documents</h2>
-              <p className="mt-0.5 text-[11px] text-subtle">
-                {patient.documents.length}{" "}
-                {patient.documents.length === 1 ? "file" : "files"} on record
-              </p>
+        {canManageDocuments ? (
+          <Card className="overflow-hidden">
+            <div className="flex items-center gap-3 px-5 py-4">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-slate-100 text-slate-600">
+                <AppIcon name="file" className="h-4 w-4" />
+              </span>
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[14px] font-semibold text-ink">Documents</h2>
+                <p className="mt-0.5 text-[11px] text-subtle">
+                  {patient.documents.length}{" "}
+                  {patient.documents.length === 1 ? "file" : "files"} on record
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={onOpenDocuments}
+                className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[11.5px] font-medium text-brand-700 transition-colors hover:bg-brand-50"
+              >
+                Open
+                <AppIcon name="chevronRight" className="h-3.5 w-3.5" />
+              </button>
             </div>
-            <button
-              type="button"
-              onClick={onOpenDocuments}
-              className="inline-flex h-8 items-center gap-1 rounded-md px-2.5 text-[11.5px] font-medium text-brand-700 transition-colors hover:bg-brand-50"
-            >
-              Open
-              <AppIcon name="chevronRight" className="h-3.5 w-3.5" />
-            </button>
-          </div>
-          <div className="border-t border-line px-5 py-3 text-[10.5px] leading-5 text-subtle">
-            Referral letters, scans and reports can be attached to this record.
-          </div>
-        </Card>
+            <div className="border-t border-line px-5 py-3 text-[10.5px] leading-5 text-subtle">
+              Referral letters, scans and reports can be attached to this record.
+            </div>
+          </Card>
+        ) : null}
       </div>
     </div>
   );

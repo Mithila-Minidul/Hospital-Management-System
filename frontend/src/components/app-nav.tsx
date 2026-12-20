@@ -69,15 +69,17 @@ export function AppNav({
           Workspace
         </p>
         <ul className="space-y-0.5">
-          <li>
-            <NavItem
-              href="/dashboard"
-              name="Overview"
-              icon="overview"
-              active={pathname === "/dashboard"}
-              onNavigate={onNavigate}
-            />
-          </li>
+          {hasAnyPermission(user.permissions, ["dashboard:read"]) && (
+            <li>
+              <NavItem
+                href="/dashboard"
+                name="Overview"
+                icon="overview"
+                active={pathname === "/dashboard"}
+                onNavigate={onNavigate}
+              />
+            </li>
+          )}
         </ul>
       </div>
 

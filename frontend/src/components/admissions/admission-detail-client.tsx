@@ -38,6 +38,7 @@ type DialogKind = "transfer" | "discharge" | "edit" | null;
 export function AdmissionDetailClient({ admissionId }: { admissionId: string }) {
   const user = useAppSession();
   const canManage = hasAnyPermission(user.permissions, ["admissions:manage"]);
+  const canAddClinicalNotes = hasAnyPermission(user.permissions, ["admissions:clinical"]);
 
   const [admission, setAdmission] = useState<AdmissionDetail | null>(null);
   const [status, setStatus] = useState<Status>("loading");
@@ -298,7 +299,7 @@ export function AdmissionDetailClient({ admissionId }: { admissionId: string }) 
 
           <ObservationsCard
             observations={admission.observations}
-            canManage={canManage}
+            canAddNote={canAddClinicalNotes}
             note={note}
             onNoteChange={setNote}
             saving={noteSaving}
@@ -522,7 +523,7 @@ function DetailItem({
 
 function ObservationsCard({
   observations,
-  canManage,
+  canAddNote,
   note,
   onNoteChange,
   onSubmit,
@@ -530,7 +531,7 @@ function ObservationsCard({
   error,
 }: {
   observations: AdmissionObservation[];
-  canManage: boolean;
+  canAddNote: boolean;
   note: string;
   onNoteChange: (value: string) => void;
   onSubmit: () => void;
@@ -554,7 +555,7 @@ function ObservationsCard({
       </div>
 
       <div className="p-5">
-        {canManage ? (
+        {canAddNote ? (
           <div className="mb-5 rounded-lg border border-line bg-slate-50/60 p-3">
             <label
               htmlFor="admission-note"

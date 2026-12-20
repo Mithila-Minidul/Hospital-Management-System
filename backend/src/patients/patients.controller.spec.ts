@@ -15,7 +15,6 @@ describe('PatientsController', () => {
     for (const handler of [
       PatientsController.prototype.findAll,
       PatientsController.prototype.findOne,
-      PatientsController.prototype.downloadDocument,
     ]) {
       expect(reflector.get<string[]>(PERMISSIONS_KEY, handler)).toEqual([
         'patients:read',
@@ -27,11 +26,23 @@ describe('PatientsController', () => {
     for (const handler of [
       PatientsController.prototype.create,
       PatientsController.prototype.update,
+      PatientsController.prototype.uploadPhoto,
+      PatientsController.prototype.removePhoto,
+    ]) {
+      expect(reflector.get<string[]>(PERMISSIONS_KEY, handler)).toEqual([
+        'patients:write',
+      ]);
+    }
+  });
+
+  it('protects document routes with patients:documents', () => {
+    for (const handler of [
+      PatientsController.prototype.downloadDocument,
       PatientsController.prototype.uploadDocument,
       PatientsController.prototype.removeDocument,
     ]) {
       expect(reflector.get<string[]>(PERMISSIONS_KEY, handler)).toEqual([
-        'patients:write',
+        'patients:documents',
       ]);
     }
   });

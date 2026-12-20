@@ -320,25 +320,61 @@ export function AppShell({ children }: { children: ReactNode }) {
   }
 
   const currentModule = getModuleByPath(pathname);
-  const requiredPermissions = currentModule
-    ? currentModule.key === "staff" &&
-      (pathname.startsWith("/staff/employees") ||
-        pathname.startsWith("/staff/attendance") ||
-        pathname.startsWith("/staff/leaves"))
-      ? ["staff:read"]
-      : currentModule.key === "staff" &&
-          (pathname.startsWith("/staff/doctors") ||
-            pathname.startsWith("/staff/departments") ||
-            pathname.startsWith("/staff/schedules"))
-        ? ["doctors:read"]
-        : currentModule.permissions
-    : [];
-  const restrictedModule =
-    currentModule &&
-    currentModule.key !== "administration" &&
-    !hasAnyPermission(user.permissions, requiredPermissions)
-      ? currentModule
-      : null;
+  const isDashboard = pathname === "/dashboard";
+
+  const writeGuards: { matches: boolean; permissions: string[] }[] = [
+    {
+      matches:
+        pathname === "/patients/new" ||
+        /\/patients\/[^/]+\/edit$/.test(pathname),
+      permissions: ["patients:write"],
+    },
+    {
+      matches: pathname === "/medical-records/new",
+      permissions: ["records:write"],
+    },
+    {
+      matches:
+        pathname === "/staff/doctors/new" ||
+        /\/staff\/doctors\/[^/]+\/edit$/.test(pathname),
+      permissions: ["doctors:write"],
+    },
+    {
+      matches: pathname === "/admissions/wards",
+      permissions: ["admissions:configure"],
+    },
+    {
+      matches: pathname === "/laboratory/catalog",
+      permissions: ["lab:configure"],
+    },
+  ];
+
+  const writeGuard = writeGuards.find((entry) => entry.matches);
+  const requiredPermissions = isDashboard
+    ? ["dashboard:read"]
+    : writeGuard
+      ? writeGuard.permissions
+      : currentModule
+        ? currentModule.key === "staff" &&
+          (pathname.startsWith("/staff/employees") ||
+            pathname.startsWith("/staff/attendance") ||
+            pathname.startsWith("/staff/leaves"))
+          ? ["staff:read"]
+          : currentModule.key === "staff" &&
+              (pathname.startsWith("/staff/doctors") ||
+                pathname.startsWith("/staff/departments") ||
+                pathname.startsWith("/staff/schedules"))
+            ? ["doctors:read"]
+            : currentModule.permissions
+        : [];
+
+  const restrictedName = hasAnyPermission(user.permissions, requiredPermissions)
+    ? null
+    : isDashboard
+      ? "Overview"
+      : currentModule && currentModule.key !== "administration"
+        ? currentModule.name
+        : null;
   const sectionLabel =
     pathname === "/dashboard"
       ? "Overview"
@@ -416,9 +452,9 @@ export function AppShell({ children }: { children: ReactNode }) {
             tabIndex={-1}
             className="mx-auto w-full max-w-[1400px] px-4 py-6 focus:outline-none sm:px-6 lg:px-8 lg:py-8 print:max-w-none print:px-0 print:py-0"
           >
-            {restrictedModule ? (
+            {restrictedName ? (
               <ModuleAccessRestricted
-                moduleName={restrictedModule.name}
+                moduleName={restrictedName}
                 role={getRoleLabel(user.role)}
               />
             ) : (
