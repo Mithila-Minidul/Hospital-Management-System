@@ -1,6 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { AuthQuoteCarousel } from "@/components/auth-quote-carousel";
 import { Logo } from "@/components/brand/logo";
 
 type AuthPanel = "signin" | "register" | "password";
@@ -99,18 +100,21 @@ export function AuthShell({
             MediCore Hospital
           </p>
 
-          <div className="enter-fade max-w-[440px]">
-            <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300">
-              {content.eyebrow}
-            </p>
-            <h2 className="mt-4 text-[34px] font-semibold leading-[1.14] tracking-[-0.03em] text-white xl:text-[38px]">
-              {content.title}
-            </h2>
-            <p className="mt-4 text-[14px] leading-7 text-white/70">
-              {content.body}
-            </p>
-
-          </div>
+          {panel === "signin" ? (
+            <AuthQuoteCarousel />
+          ) : (
+            <div className="enter-fade max-w-[440px]">
+              <p className="text-[11px] font-semibold uppercase tracking-[0.16em] text-brand-300">
+                {content.eyebrow}
+              </p>
+              <h2 className="mt-4 text-[34px] font-semibold leading-[1.14] tracking-[-0.03em] text-white xl:text-[38px]">
+                {content.title}
+              </h2>
+              <p className="mt-4 text-[14px] leading-7 text-white/70">
+                {content.body}
+              </p>
+            </div>
+          )}
 
           <p className="text-[10px] uppercase tracking-[0.12em] text-white/50">
             Open 24 hours · 7 days a week
