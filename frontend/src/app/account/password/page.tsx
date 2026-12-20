@@ -108,29 +108,11 @@ export default function ChangePasswordPage() {
   }
 
   return (
-    <AuthShell panel="password">
-      <Link
-        href="/dashboard"
-        className="group inline-flex items-center gap-1.5 text-[11px] font-medium text-muted transition-colors hover:text-ink"
-      >
-        <svg
-          viewBox="0 0 20 20"
-          fill="none"
-          aria-hidden="true"
-          className="h-3.5 w-3.5 transition-transform duration-200 group-hover:-translate-x-0.5"
-        >
-          <path
-            d="M16 10H4M9 5l-5 5 5 5"
-            stroke="currentColor"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-            strokeLinejoin="round"
-          />
-        </svg>
-        Back to dashboard
-      </Link>
-
-      <h1 className="mt-5 text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
+    <AuthShell
+      panel="password"
+      back={{ href: "/dashboard", label: "Back to dashboard" }}
+    >
+      <h1 className="text-[30px] font-semibold leading-tight tracking-[-0.03em] text-ink">
         Change password
       </h1>
       <p className="mt-2 text-[13px] leading-6 text-muted">
