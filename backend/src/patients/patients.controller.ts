@@ -4,6 +4,8 @@ import {
   Controller,
   Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   Patch,
   Post,
@@ -64,6 +66,14 @@ export class PatientsController {
   @Audit('PATIENT_UPDATED', 'Patient')
   update(@Param('id') id: string, @Body() dto: UpdatePatientDto) {
     return this.patients.update(id, dto);
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.OK)
+  @RequirePermissions('patients:delete')
+  @Audit('PATIENT_DELETED', 'Patient')
+  remove(@Param('id') id: string) {
+    return this.patients.remove(id);
   }
 
   @Post(':id/documents')

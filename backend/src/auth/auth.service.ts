@@ -13,7 +13,10 @@ import { createHash, randomBytes } from 'node:crypto';
 import type { Prisma } from '../../generated/prisma/client';
 import { PrismaService } from '../prisma/prisma.service';
 import { CloudinaryService, type ImageUpload } from '../cloudinary/cloudinary.service';
-import { REFRESH_TOKEN_TTL_MS } from './auth.constants';
+import {
+  REFRESH_TOKEN_TTL_MS,
+  SESSION_REFRESH_TOKEN_TTL_MS,
+} from './auth.constants';
 import { ChangePasswordDto } from './dto/change-password.dto';
 import { LoginDto } from './dto/login.dto';
 import { RegisterDto } from './dto/register.dto';
@@ -130,10 +133,10 @@ export class AuthService {
       },
     });
 
-    return this.createSession(user);
+    return this.createSession(user, dto.rememberMe === true);
   }
 
-  async refresh(rawToken?: string) {
+  async refresh(rawToken?: string, rememberMe = false) {
     if (!rawToken) {
       throw new UnauthorizedException('Missing refresh token');
     }
@@ -196,7 +199,7 @@ export class AuthService {
         data: {
           token: this.hashToken(newRawToken),
           userId: stored.userId,
-          expiresAt: this.refreshTokenExpiry(),
+          expiresAt: this.refreshTokenExpiry(rememberMe),
         },
       });
 
@@ -375,14 +378,14 @@ export class AuthService {
     return this.toPublicUser(updated);
   }
 
-  private async createSession(user: UserWithRole) {
+  private async createSession(user: UserWithRole, rememberMe = false) {
     const refreshToken = this.generateRefreshToken();
 
     await this.prisma.refreshToken.create({
       data: {
         token: this.hashToken(refreshToken),
         userId: user.id,
-        expiresAt: this.refreshTokenExpiry(),
+        expiresAt: this.refreshTokenExpiry(rememberMe),
       },
     });
 
@@ -432,8 +435,11 @@ export class AuthService {
     return createHash('sha256').update(token).digest('hex');
   }
 
-  private refreshTokenExpiry() {
-    return new Date(Date.now() + REFRESH_TOKEN_TTL_MS);
+  private refreshTokenExpiry(rememberMe = false) {
+    const ttl = rememberMe
+      ? REFRESH_TOKEN_TTL_MS
+      : SESSION_REFRESH_TOKEN_TTL_MS;
+    return new Date(Date.now() + ttl);
   }
 }
 

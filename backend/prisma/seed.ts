@@ -24,6 +24,7 @@ const PERMISSIONS = {
   'dashboard:read': 'View the dashboard',
   'patients:read': 'View patient records',
   'patients:write': 'Create and update patient records',
+  'patients:delete': 'Permanently delete patient records',
   'doctors:read': 'View doctors and schedules',
   'doctors:write': 'Manage doctors and schedules',
   'appointments:read': 'View appointments',

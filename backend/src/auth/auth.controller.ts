@@ -19,6 +19,7 @@ import {
   REFRESH_COOKIE_PATH,
   REFRESH_TOKEN_COOKIE,
   REFRESH_TOKEN_TTL_MS,
+  REMEMBER_ME_COOKIE,
 } from './auth.constants';
 import { AuthService } from './auth.service';
 import type { AuthenticatedUser } from './auth.types';
@@ -57,13 +58,10 @@ export class AuthController {
     @Body() dto: LoginDto,
     @Res({ passthrough: true }) res: Response,
   ) {
+    const rememberMe = dto.rememberMe === true;
     const session = await this.auth.login(dto);
 
-    res.cookie(
-      REFRESH_TOKEN_COOKIE,
-      session.refreshToken,
-      this.refreshCookieOptions(),
-    );
+    this.setSessionCookies(res, session.refreshToken, rememberMe);
 
     return { accessToken: session.accessToken, user: session.user };
   }
@@ -75,15 +73,13 @@ export class AuthController {
     @Req() req: RequestWithCookies,
     @Res({ passthrough: true }) res: Response,
   ) {
+    const rememberMe = req.cookies?.[REMEMBER_ME_COOKIE] === '1';
     const session = await this.auth.refresh(
       req.cookies?.[REFRESH_TOKEN_COOKIE],
+      rememberMe,
     );
 
-    res.cookie(
-      REFRESH_TOKEN_COOKIE,
-      session.refreshToken,
-      this.refreshCookieOptions(),
-    );
+    this.setSessionCookies(res, session.refreshToken, rememberMe);
 
     return { accessToken: session.accessToken, user: session.user };
   }
@@ -96,7 +92,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.auth.logout(req.cookies?.[REFRESH_TOKEN_COOKIE]);
-    res.clearCookie(REFRESH_TOKEN_COOKIE, { path: REFRESH_COOKIE_PATH });
+    this.clearSessionCookies(res);
 
     return { success: true };
   }
@@ -109,7 +105,7 @@ export class AuthController {
     @Res({ passthrough: true }) res: Response,
   ) {
     await this.auth.changePassword(user.id, dto);
-    res.clearCookie(REFRESH_TOKEN_COOKIE, { path: REFRESH_COOKIE_PATH });
+    this.clearSessionCookies(res);
 
     return { message: 'Password changed. Please sign in again.' };
   }
@@ -158,15 +154,36 @@ export class AuthController {
     return this.auth.removeAvatar(user.id);
   }
 
-  private refreshCookieOptions(): CookieOptions {
-    const isProduction = process.env.NODE_ENV === 'production';
+  private setSessionCookies(
+    res: Response,
+    refreshToken: string,
+    rememberMe: boolean,
+  ) {
+    const options = this.refreshCookieOptions(rememberMe);
+    res.cookie(REFRESH_TOKEN_COOKIE, refreshToken, options);
+    res.cookie(REMEMBER_ME_COOKIE, rememberMe ? '1' : '0', options);
+  }
 
-    return {
+  private clearSessionCookies(res: Response) {
+    const options = { path: REFRESH_COOKIE_PATH };
+    res.clearCookie(REFRESH_TOKEN_COOKIE, options);
+    res.clearCookie(REMEMBER_ME_COOKIE, options);
+  }
+
+  private refreshCookieOptions(rememberMe = false): CookieOptions {
+    const isProduction = process.env.NODE_ENV === 'production';
+    const options: CookieOptions = {
       httpOnly: true,
       secure: isProduction,
       sameSite: isProduction ? 'none' : 'lax',
       path: REFRESH_COOKIE_PATH,
-      maxAge: REFRESH_TOKEN_TTL_MS,
     };
+
+    // Without "remember me" the cookies live only for the browser session.
+    if (rememberMe) {
+      options.maxAge = REFRESH_TOKEN_TTL_MS;
+    }
+
+    return options;
   }
 }

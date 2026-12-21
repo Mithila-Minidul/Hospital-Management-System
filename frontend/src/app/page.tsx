@@ -2,6 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
+import { IT_SERVICE_DESK_URL } from "@/lib/site-links";
 
 const journey = [
   {
@@ -461,7 +462,9 @@ export default function HomePage() {
             <p className="text-[12px] text-white/55">
               Need help?{" "}
               <a
-                href="mailto:support@medicore.test"
+                href={IT_SERVICE_DESK_URL}
+                target="_blank"
+                rel="noopener noreferrer"
                 className="font-medium text-white/80 underline decoration-white/25 underline-offset-4 transition-colors hover:text-white"
               >
                 Contact the IT service desk

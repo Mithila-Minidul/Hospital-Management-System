@@ -10,6 +10,7 @@ import { AppSessionProvider } from "@/lib/app-session";
 import { getUserFullName, getRoleLabel } from "@/lib/user";
 import { getModuleByPath } from "@/lib/modules";
 import { hasAnyPermission } from "@/lib/permissions";
+import { IT_SERVICE_DESK_URL } from "@/lib/site-links";
 import { useIdleTimeout } from "@/hooks/use-idle-timeout";
 import { Logo } from "./brand/logo";
 import { AppIcon } from "./app-icon";
@@ -164,7 +165,9 @@ function SidebarFooter() {
         MediCore Hospital
       </p>
       <a
-        href="mailto:support@medicore.test"
+        href={IT_SERVICE_DESK_URL}
+        target="_blank"
+        rel="noopener noreferrer"
         className="mt-1 flex items-center gap-2 rounded-md px-2.5 py-2 text-[11.5px] font-medium text-muted transition-colors hover:bg-slate-50 hover:text-ink"
       >
         <AppIcon name="help" className="h-4 w-4 text-subtle" />

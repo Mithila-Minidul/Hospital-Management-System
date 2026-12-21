@@ -9,6 +9,8 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { DoctorAvatar } from "@/components/staff/doctor-avatar";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
+import { humanizeValue } from "@/components/patients/patient-utils";
+import { PersonCombobox, type PersonOption } from "./person-combobox";
 import { Input, inputClassName } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import {
@@ -129,6 +131,24 @@ export function BookAppointmentModal({
   const patient = patients.find((p) => p.id === values.patientId);
   const doctor = doctors.find((d) => d.id === values.doctorId);
   const selectedSlot = availability?.slots.find((s) => s.start === values.slotStart);
+
+  const patientOptions: PersonOption[] = patients.map((item) => ({
+    id: item.id,
+    name: `${item.firstName} ${item.lastName}`,
+    avatarUrl: item.photoUrl,
+    meta: `${item.age} yrs · ${humanizeValue(item.gender)}${
+      item.phone ? ` · ${item.phone}` : ""
+    }`,
+    searchText: `${item.firstName} ${item.lastName} ${item.phone} ${item.gender}`,
+  }));
+
+  const doctorOptions: PersonOption[] = doctors.map((item) => ({
+    id: item.id,
+    name: item.fullName,
+    avatarUrl: item.avatarUrl,
+    meta: `${item.specialization} · ${item.department.name}`,
+    searchText: `${item.fullName} ${item.specialization} ${item.department.name}`,
+  }));
 
   const today = formatDateInput(startOfDay(new Date()));
 
@@ -280,19 +300,28 @@ export function BookAppointmentModal({
             label="Patient"
             required
             error={errors.patientId}
+            hint={
+              patient
+                ? undefined
+                : "Type to search by name or phone, or scroll the list."
+            }
           >
-            <select
+            <PersonCombobox
+              id="book-patient"
               value={values.patientId}
-              onChange={(event) => handleChange("patientId", event.target.value)}
-              className={cn(inputClassName, "h-9")}
-            >
-              <option value="">Select a patient</option>
-              {patients.map((patient) => (
-                <option key={patient.id} value={patient.id}>
-                  {patient.firstName} {patient.lastName} ({patient.age} yrs, {patient.gender})
-                </option>
-              ))}
-            </select>
+              onChange={(id) => handleChange("patientId", id)}
+              options={patientOptions}
+              placeholder="Search patients by name or phone"
+              invalid={Boolean(errors.patientId)}
+              describedBy={
+                errors.patientId
+                  ? "book-patient-error"
+                  : patient
+                  ? undefined
+                  : "book-patient-hint"
+              }
+              emptyMessage="No patients match your search."
+            />
           </Field>
 
           <Field
@@ -300,35 +329,32 @@ export function BookAppointmentModal({
             label="Doctor"
             required
             error={errors.doctorId}
+            hint={
+              doctor
+                ? undefined
+                : "Type to search by name, specialization or department."
+            }
           >
-            <select
+            <PersonCombobox
+              id="book-doctor"
               value={values.doctorId}
-              onChange={(event) => {
-                handleChange("doctorId", event.target.value);
+              onChange={(id) => {
+                handleChange("doctorId", id);
                 handleChange("scheduleId", "");
                 handleChange("slotStart", "");
               }}
-              className={cn(inputClassName, "h-9")}
-            >
-              <option value="">Select a doctor</option>
-              {doctors.map((doctor) => (
-                <option key={doctor.id} value={doctor.id}>
-                  {doctor.fullName} — {doctor.specialization} ({doctor.department.name})
-                </option>
-              ))}
-            </select>
-            {doctor ? (
-              <div className="mt-2 flex items-center gap-2 rounded-md border border-line bg-slate-50/60 px-2.5 py-2">
-                <DoctorAvatar
-                  name={doctor.fullName}
-                  src={doctor.avatarUrl}
-                  size="xs"
-                />
-                <span className="truncate text-[12px] text-muted">
-                  {doctor.fullName} — {doctor.specialization}
-                </span>
-              </div>
-            ) : null}
+              options={doctorOptions}
+              placeholder="Search doctors by name or specialty"
+              invalid={Boolean(errors.doctorId)}
+              describedBy={
+                errors.doctorId
+                  ? "book-doctor-error"
+                  : doctor
+                  ? undefined
+                  : "book-doctor-hint"
+              }
+              emptyMessage="No doctors match your search."
+            />
           </Field>
 
           <Field

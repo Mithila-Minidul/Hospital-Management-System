@@ -25,6 +25,7 @@ function LoginForm() {
   const searchParams = useSearchParams();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [rememberMe, setRememberMe] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const notice =
@@ -38,8 +39,8 @@ function LoginForm() {
     setLoading(true);
 
     try {
-      const result = await loginRequest(email.trim(), password);
-      saveToken(result.accessToken);
+      const result = await loginRequest(email.trim(), password, rememberMe);
+      saveToken(result.accessToken, rememberMe);
       router.replace("/dashboard");
     } catch (err) {
       setError(
@@ -121,6 +122,16 @@ function LoginForm() {
             placeholder="Your password"
           />
         </Field>
+
+        <label className="flex cursor-pointer items-center gap-2.5 text-[12.5px] font-medium text-ink">
+          <input
+            type="checkbox"
+            checked={rememberMe}
+            onChange={(event) => setRememberMe(event.target.checked)}
+            className="h-4 w-4 rounded border-line-strong accent-brand-700 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand-500 focus-visible:ring-offset-2"
+          />
+          Remember me on this device
+        </label>
 
         {error ? (
           <p

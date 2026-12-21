@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { useAppSession } from "@/lib/app-session";
 import { getModule, type ModuleKey } from "@/lib/modules";
 import { hasAnyPermission } from "@/lib/permissions";
+import { IT_SERVICE_DESK_URL } from "@/lib/site-links";
 import { getRoleLabel } from "@/lib/user";
 
 export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
@@ -150,7 +151,9 @@ export function ModuleWorkspace({ moduleKey }: { moduleKey: ModuleKey }) {
               Back to overview
             </Link>
             <a
-              href="mailto:support@medicore.test"
+              href={IT_SERVICE_DESK_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               className={buttonClassName({
                 variant: "ghost",
                 className: "h-9",

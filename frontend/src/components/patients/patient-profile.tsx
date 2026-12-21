@@ -3,8 +3,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { AppIcon, type IconName } from "@/components/app-icon";
 import { PatientAvatar } from "@/components/patients/patient-avatar";
+import { DeletePatientDialog } from "@/components/patients/patient-delete-dialog";
 import { PatientDocumentsPanel } from "@/components/patients/patient-documents";
 import { PatientHistoryPanel } from "@/components/patients/patient-history";
 import { patientName } from "@/components/patients/patient-utils";
@@ -40,10 +42,12 @@ function historyTotal(history: PatientHistory | null): number {
 }
 
 export function PatientProfile({ patientId }: { patientId: string }) {
+  const router = useRouter();
   const user = useAppSession();
   const canWritePatient = hasAnyPermission(user.permissions, ["patients:write"]);
   const canManageDocuments = hasAnyPermission(user.permissions, ["patients:documents"]);
   const canWriteRecord = hasAnyPermission(user.permissions, ["records:write"]);
+  const canDeletePatient = hasAnyPermission(user.permissions, ["patients:delete"]);
 
   const [patient, setPatient] = useState<PatientDetail | null>(null);
   const [loadState, setLoadState] = useState<LoadState>("loading");
@@ -51,6 +55,7 @@ export function PatientProfile({ patientId }: { patientId: string }) {
   const [tab, setTab] = useState<TabId>("overview");
   const [photoPending, setPhotoPending] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const photoInputRef = useRef<HTMLInputElement>(null);
 
   async function handlePhotoSelected(file: File | undefined) {
@@ -350,6 +355,17 @@ export function PatientProfile({ patientId }: { patientId: string }) {
                 Read-only access
               </Badge>
             )}
+            {canDeletePatient ? (
+              <Button
+                variant="danger"
+                size="sm"
+                onClick={() => setDeleteOpen(true)}
+                className="h-9"
+              >
+                <AppIcon name="trash" className="h-4 w-4" />
+                Delete patient
+              </Button>
+            ) : null}
           </div>
         </div>
       </Card>
@@ -463,6 +479,14 @@ export function PatientProfile({ patientId }: { patientId: string }) {
           />
         ) : null}
       </div>
+
+      <DeletePatientDialog
+        open={deleteOpen}
+        onClose={() => setDeleteOpen(false)}
+        patientId={patient.id}
+        patientName={name}
+        onDeleted={() => router.replace("/patients")}
+      />
     </div>
   );
 }
