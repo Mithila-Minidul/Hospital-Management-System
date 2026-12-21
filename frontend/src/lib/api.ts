@@ -1480,6 +1480,13 @@ export function updatePatientRequest(
   );
 }
 
+export function deletePatientRequest(id: string) {
+  return authorizedFetch<{ id: string; message: string }>(
+    `/patients/${encodeURIComponent(id)}`,
+    { method: "DELETE" },
+  );
+}
+
 export function uploadPatientDocumentRequest(id: string, file: File) {
   const body = new FormData();
   body.append("file", file);

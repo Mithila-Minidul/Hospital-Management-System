@@ -47,6 +47,21 @@ describe('PatientsController', () => {
     }
   });
 
+  it('protects delete routes with patients:delete', () => {
+    expect(
+      reflector.get<string[]>(
+        PERMISSIONS_KEY,
+        PatientsController.prototype.remove,
+      ),
+    ).toEqual(['patients:delete']);
+  });
+
+  it('audits patient deletion', () => {
+    expect(
+      reflector.get(AUDIT_KEY, PatientsController.prototype.remove),
+    ).toEqual({ action: 'PATIENT_DELETED', entity: 'Patient' });
+  });
+
   it('audits patient and document mutations', () => {
     expect(
       reflector.get(AUDIT_KEY, PatientsController.prototype.create),

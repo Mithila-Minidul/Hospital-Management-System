@@ -281,6 +281,40 @@ export class PatientsService {
     return this.serializePatient(patient);
   }
 
+  async remove(id: string) {
+    const existing = await this.prisma.patient.findUnique({
+      where: { id },
+      select: { id: true, photoPublicId: true },
+    });
+
+    if (!existing) {
+      throw new NotFoundException('Patient not found');
+    }
+
+    await this.prisma.$transaction(async (tx) => {
+      // Required Patient relations do not cascade, so clear the linked
+      // clinical and billing records before removing the patient. Prescription
+      // items, admission notes/transfers, invoice items and payments cascade
+      // from their parents.
+      await tx.medicalRecord.deleteMany({ where: { patientId: id } });
+      await tx.labTest.deleteMany({ where: { patientId: id } });
+      await tx.admission.deleteMany({ where: { patientId: id } });
+      await tx.invoice.deleteMany({ where: { patientId: id } });
+      await tx.appointment.deleteMany({ where: { patientId: id } });
+      await tx.patient.delete({ where: { id } });
+    });
+
+    // The photo lives outside the database; remove it after the transaction so
+    // a Cloudinary failure cannot leave a half-deleted patient.
+    await this.cloudinary.deleteImage(existing.photoPublicId);
+
+    return {
+      id,
+      message:
+        'The patient record, linked clinical and billing records, documents and photo were removed.',
+    };
+  }
+
   async addDocument(patientId: string, file?: PatientDocumentUpload) {
     if (!file) {
       throw new BadRequestException('Choose a document to upload');

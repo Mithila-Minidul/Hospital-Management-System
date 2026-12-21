@@ -45,18 +45,20 @@ function patientRecord(overrides: Record<string, unknown> = {}) {
 }
 
 function createPrismaMock() {
-  return {
+  const mock = {
     patient: {
       count: jest.fn(),
       findMany: jest.fn(),
       findUnique: jest.fn(),
       create: jest.fn(),
       update: jest.fn(),
+      delete: jest.fn(),
     },
-    medicalRecord: { findMany: jest.fn() },
-    appointment: { findMany: jest.fn() },
-    admission: { findMany: jest.fn() },
-    labTest: { findMany: jest.fn(), count: jest.fn() },
+    medicalRecord: { findMany: jest.fn(), deleteMany: jest.fn() },
+    appointment: { findMany: jest.fn(), deleteMany: jest.fn() },
+    admission: { findMany: jest.fn(), deleteMany: jest.fn() },
+    invoice: { deleteMany: jest.fn() },
+    labTest: { findMany: jest.fn(), count: jest.fn(), deleteMany: jest.fn() },
     doctor: { findMany: jest.fn() },
     patientDocument: {
       findMany: jest.fn(),
@@ -64,13 +66,36 @@ function createPrismaMock() {
       findFirst: jest.fn(),
       delete: jest.fn(),
     },
+    $transaction: jest.fn(),
   };
+
+  mock.$transaction.mockImplementation(
+    async (
+      input:
+        | ((tx: typeof mock) => Promise<unknown> | unknown)
+        | Promise<unknown>[],
+    ) => {
+      if (typeof input === 'function') return input(mock);
+      return Promise.all(input);
+    },
+  );
+
+  return mock;
+}
+
+function createCloudinaryMock() {
+  return { deleteImage: jest.fn().mockResolvedValue(undefined) };
 }
 
 function createService(mock = createPrismaMock()) {
+  const cloudinary = createCloudinaryMock();
   return {
     mock,
-    service: new PatientsService(mock as unknown as PrismaService),
+    cloudinary,
+    service: new PatientsService(
+      mock as unknown as PrismaService,
+      cloudinary as never,
+    ),
   };
 }
 
@@ -424,6 +449,53 @@ describe('PatientsService', () => {
         select: expect.any(Object),
       });
       expect(result.address).toBeNull();
+    });
+  });
+
+  describe('remove', () => {
+    it('throws when the patient does not exist', async () => {
+      const { mock, cloudinary, service } = createService();
+      mock.patient.findUnique.mockResolvedValue(null);
+
+      await expect(service.remove(PATIENT_ID)).rejects.toThrow(
+        NotFoundException,
+      );
+      expect(mock.patient.delete).not.toHaveBeenCalled();
+      expect(cloudinary.deleteImage).not.toHaveBeenCalled();
+    });
+
+    it('removes linked clinical and billing records before the patient', async () => {
+      const { mock, cloudinary, service } = createService();
+      mock.patient.findUnique.mockResolvedValue({
+        id: PATIENT_ID,
+        photoPublicId: 'Hospital MS/patients/photo-1',
+      });
+      mock.patient.delete.mockResolvedValue({ id: PATIENT_ID });
+
+      const result = await service.remove(PATIENT_ID);
+
+      expect(mock.medicalRecord.deleteMany).toHaveBeenCalledWith({
+        where: { patientId: PATIENT_ID },
+      });
+      expect(mock.labTest.deleteMany).toHaveBeenCalledWith({
+        where: { patientId: PATIENT_ID },
+      });
+      expect(mock.admission.deleteMany).toHaveBeenCalledWith({
+        where: { patientId: PATIENT_ID },
+      });
+      expect(mock.invoice.deleteMany).toHaveBeenCalledWith({
+        where: { patientId: PATIENT_ID },
+      });
+      expect(mock.appointment.deleteMany).toHaveBeenCalledWith({
+        where: { patientId: PATIENT_ID },
+      });
+      expect(mock.patient.delete).toHaveBeenCalledWith({
+        where: { id: PATIENT_ID },
+      });
+      expect(cloudinary.deleteImage).toHaveBeenCalledWith(
+        'Hospital MS/patients/photo-1',
+      );
+      expect(result.id).toBe(PATIENT_ID);
     });
   });
 
