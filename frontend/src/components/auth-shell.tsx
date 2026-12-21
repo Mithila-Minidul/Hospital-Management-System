@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { AuthQuoteCarousel } from "@/components/auth-quote-carousel";
 import { AuthTourVideo } from "@/components/auth-tour-video";
 import { Logo } from "@/components/brand/logo";
+import { IT_SERVICE_DESK_URL } from "@/lib/site-links";
 
 type AuthPanel = "signin" | "register" | "password";
 
@@ -74,7 +75,9 @@ export function AuthShell({
         <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-6 py-5 text-[11px] text-subtle sm:px-10">
           <span>MediCore Hospital · Colombo</span>
           <a
-            href="mailto:support@medicore.test"
+            href={IT_SERVICE_DESK_URL}
+            target="_blank"
+            rel="noopener noreferrer"
             className="transition-colors hover:text-ink"
           >
             IT service desk
